@@ -23,6 +23,9 @@ import {
   toggleGroupHidden,
 } from "../commands";
 import { flashPanel } from "../components/Panel";
+import { addStorey, stepStorey } from "../map/storeys/storeyActions";
+import { storeyBeside } from "../map/storeys/storeyList";
+import { viewStorey } from "../map/viewStorey";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
 import { useCatalogs } from "../catalogs";
@@ -195,6 +198,15 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "view.zoomOut": { run: () => map()?.zoom(1 / 1.2) },
   "view.pan": null,
   "view.fit": { run: () => map()?.fit() },
+
+  "view.storeyUp": { when: ({ state }) => !!storeyBeside(state, 1), run: () => stepStorey(1) },
+  "view.storeyDown": { when: ({ state }) => !!storeyBeside(state, -1), run: () => stepStorey(-1) },
+  "view.storeyAdd": { when: ({ state }) => (state.storeys?.list.length ?? 1) < LIMITS.storeys, run: () => void addStorey() },
+  "view.storeyGuide": {
+    when: ({ state }) => !!storeyBeside(state, -1),
+    run: () => setDicePrefs({ storeyGuide: !useApp.getState().storeyGuide }),
+    on: () => useApp.getState().storeyGuide,
+  },
 
   "combat.start": { when: ({ state }) => !state.battle.combat.active && state.battle.combat.order.length > 0, run: () => void act("combat:start", {}) },
   "combat.next": { when: inCombat, run: () => void act("combat:next", {}) },
@@ -433,6 +445,9 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
       if (scene.id === state.sceneId) continue;
       items.push({ key: `scene:${scene.id}`, label: scene.name, group: "palette.groupScenes", run: () => void switchScene(state, scene) });
     }
+  }
+  for (const { id, name } of state.storeys?.list ?? []) {
+    if (id !== state.storeys?.seen) items.push({ key: `storey:${id}`, label: name, group: "palette.groupStoreys", run: () => void viewStorey(id) });
   }
   for (const table of state.tables ?? []) {
     items.push({

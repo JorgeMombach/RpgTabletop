@@ -46,7 +46,7 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
-import { entryStorey, homeOf, isWatched, storeyById, storeyOf, weatherAt } from "./storey";
+import { entryStorey, homeOf, isWatched, storeyById, storeyBelow, storeyOf, weatherAt } from "./storey";
 
 /** Está no mapa, mas em outro andar que não este (B-88). */
 const isElsewhere = (storey: Storey, { pos, storeyId }: Combatant) => pos !== null && storeyId !== storey.id;
@@ -287,8 +287,17 @@ function storeysFor(store: Store, player: ServerPlayer, seen: Storey): { seen: s
     name: storey.name,
     characters: allies.filter(({ storeyId, summonerId }) => storeyId === storey.id && !summonerId).length,
     ...(gm && storey === entryStorey(battle) && { entry: true as const }),
+    ...(gm && storey.indoor && { indoor: true as const }),
   }));
   return { seen: seen.id, list };
+}
+
+/** O andar de baixo, para o contorno na tela do mestre (B-88): só o que serve para alinhar. */
+function underneath(store: Store, seen: Storey): ClientState["battle"]["under"] {
+  const below = storeyBelow(store.game.battle, seen);
+  if (!below) return undefined;
+  const { wallStyle } = below.map;
+  return { walls: below.walls, stairs: below.stairs.map(({ link: _link, ...stair }) => stair), ...(wallStyle && { wallStyle }) };
 }
 
 /**
@@ -316,6 +325,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
   const visible = currentSight(store, storey);
   const sight = inSight(fog, visible, map.grid);
   const chests = chestsFor(store, storey, gm);
+  const under = gm ? underneath(store, storey) : undefined;
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
   const foesFor = (list: Combatant[]) => (game.rules.hideFoeInitiative ? withoutInitiative(store, forPlayers(storey, list)) : forPlayers(storey, list));
@@ -346,6 +356,7 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     ...(game.battle.storeys.length > 1 && { storeys: storeysFor(store, player, storey) }),
     battle: {
       storeyId: storey.id,
+      ...(under && { under }),
       map: { ...map, hasImage: image !== null },
       mobs,
       npcs,

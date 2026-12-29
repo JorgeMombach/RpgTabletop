@@ -1,6 +1,9 @@
-import { groupRange, type ClientState, type CombatantView, type Condition, type LogEntry, type TableRules } from "@rpg/shared";
+import { type ClientState, type CombatantView, type Condition, type LogEntry, type TableRules } from "@rpg/shared";
+import { currentGroup } from "./combatants";
 import { allLabels, t } from "./i18n";
 import { CONDITION_KEYS } from "./optionLabels";
+
+export { allCombatants, currentGroup } from "./combatants";
 
 export function fmtMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
@@ -22,11 +25,6 @@ export function hpLevel(hp: number, hpMax: number): "full" | "mid" | "low" | "ze
   return r > 0.5 ? "full" : r > 0.25 ? "mid" : "low";
 }
 
-/** Todos os combatentes da sessão: aliados, mobs e NPCs. */
-export function allCombatants(state: ClientState): CombatantView[] {
-  return [...state.allies, ...state.battle.mobs, ...state.battle.npcs];
-}
-
 /** Nome da pessoa; se outra na lista tem o mesmo, diz também o personagem ou a ordem (B-84): "Ana (Lia)", "Ana (2)". */
 export function playerLabel(state: Pick<ClientState, "players" | "allies">, playerId: string): string {
   const player = state.players.find((candidate) => candidate.id === playerId);
@@ -35,15 +33,6 @@ export function playerLabel(state: Pick<ClientState, "players" | "allies">, play
   if (twins.length < 2) return player.name;
   const character = state.allies.find((ally) => ally.ownerId === playerId && !ally.summonerId);
   return `${player.name} (${character?.name ?? twins.indexOf(player) + 1})`;
-}
-
-/** Quem está na vez: o combatente da vez ou, num grupo de mobs iguais, todos eles (agem juntos). */
-export function currentGroup(state: ClientState): CombatantView[] {
-  const { combat } = state.battle;
-  if (!combat.active || combat.order.length === 0) return [];
-  const byId = new Map(allCombatants(state).map((c) => [c.id, c]));
-  const [start, end] = groupRange(combat.order, combat.turnIndex, (id) => byId.get(id));
-  return combat.order.slice(start, end).flatMap((id) => byId.get(id) ?? []);
 }
 
 /**

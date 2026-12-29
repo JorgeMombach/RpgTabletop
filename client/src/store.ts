@@ -84,6 +84,9 @@ type DicePrefs = {
   pingLook: boolean;
   showFps: boolean;
   mapQuality: MapQuality;
+  /** Seletor de andares recolhido, e o contorno do andar de baixo (B-88, mestre). */
+  storeysFolded: boolean;
+  storeyGuide: boolean;
 };
 
 function readPrefs(): DicePrefs {
@@ -103,9 +106,21 @@ function readSavedPrefs(): DicePrefs {
       pingLook: p.pingLook === true,
       showFps: p.showFps === true,
       mapQuality: parseMapQuality(p.mapQuality),
+      storeysFolded: p.storeysFolded === true,
+      storeyGuide: p.storeyGuide !== false,
     };
   } catch {
-    return { diceAnim: true, logDetached: false, reduceFx: false, followTurn: false, pingLook: false, showFps: false, mapQuality: "auto" };
+    return {
+      diceAnim: true,
+      logDetached: false,
+      reduceFx: false,
+      followTurn: false,
+      pingLook: false,
+      showFps: false,
+      mapQuality: "auto",
+      storeysFolded: false,
+      storeyGuide: true,
+    };
   }
 }
 

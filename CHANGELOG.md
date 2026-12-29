@@ -8,12 +8,16 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Adicionado
 
+- **Andares na mesma cena** (mestre): o botão *Andares*, no canto do mapa, cria porão, sótão e o que mais o prédio tiver. A lista mostra quem está em cada andar e, em combate, onde está a vez. Dá para renomear, duplicar, mudar a ordem, escolher por onde o grupo entra e apagar. **Shift + Page Up / Page Down** troca de andar.
+- As paredes do andar de baixo aparecem apagadas, só para o mestre, para alinhar as deste. Um botão na lista liga e desliga.
+- *Lugar fechado* num andar: fica escuro como masmorra, sem chuva nem neve, enquanto os outros seguem ao ar livre.
 - *Esconder a iniciativa dos inimigos* (mestre, *Configurações*, *Mesa*): os jogadores e o telão veem a ordem, mas não o número nem o d20 dos mobs e NPCs. Começa desligada.
 - A área aberta pelo botão da magia mostra o nome dela no mapa (*Bola de Fogo · Esfera 20 ft*), para todos. O nome da magia do mestre só ele lê.
 
 ### Alterado
 
 - **Telão:** na vez de alguém, a câmera enquadra também os adversários à vista por perto e a área que está sendo marcada, até um limite. Quem está na vez não fica mais embaixo da faixa da iniciativa.
+- *Cena fechada*, no relógio do céu, agora se chama *Lugar fechado*.
 - Sessão e cena salvas nesta versão não abrem na 2.25 nem nas anteriores. As antigas abrem aqui normalmente.
 
 ### Corrigido

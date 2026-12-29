@@ -189,12 +189,17 @@ O segredo vem antes de qualquer tela.
 
 ### Fase 3: mestre (M)
 
-1. **Página de teste do seletor e do contorno** do andar de baixo, para aprovar o visual antes (ADR-22). **Página pronta (2026-12-29), à espera da escolha do dono:** [andares-teste.html](andares-teste.html) (`npm run paginas`).
+1. **Página de teste do seletor e do contorno** do andar de baixo, para aprovar o visual antes (ADR-22). **Feita (2026-12-29):** [andares-teste.html](andares-teste.html) (`npm run paginas`). **Escolhido:** o prédio no canto (o dono ficou entre A e B e deixou a decisão pela melhor UX) e o contorno **C**, o fantasma, na força **média** (dono).
    - Seletor: **A** prédio no canto de baixo, à direita (recomendado: tudo à vista, um clique, e a barra do mapa não cresce); **B** botão na barra do mapa (não cabe num mapa de 480 px); **C** elevador, com subir e descer.
    - Contorno: **A** traço azul tracejado (recomendado: mostra a linha exata e não cobre o piso); **B** planta preenchida; **C** as próprias paredes, sem cor (confunde-se com as deste andar).
    - Nos três seletores: com um andar só, um botão *Andares*; quem está em cada andar aparece pela inicial; em combate, o andar da vez tem as espadas; *Apagar* diz por que está bloqueado; andar novo já abre com o nome para escrever.
    - *(minha)* Shift + Page Up / Page Down troca de andar. Page Up / Page Down sozinhas já mudam a altura do token selecionado.
-2. **Seletor de andares**, lugar fechado e contorno, com fotos.
+2. **Seletor de andares**, lugar fechado e contorno, com fotos. **Feita (2026-12-29)**, em `client/src/map/storeys/`.
+   - Andar novo entra logo acima do que está à vista, já com o nome para escrever *(minha)*. Com um andar só, o botão *Andares* abre onde se cria o segundo.
+   - Num andar marcado *Lugar fechado*, a chuva, a neve e o vento não aparecem no mapa *(minha)*. Só vale com mais de um andar: a cena de um andar segue como antes. A marca só vai ao mestre.
+   - Trocar de andar larga a seleção de quem ficou no outro.
+   - O contorno (`battle.under`, só para o mestre) leva paredes, portas e escadas do andar logo abaixo, sem dizer para onde a escada vai. Ele é recortado onde este andar tem parede ou escada.
+   - **Desempenho do contorno:** redesenhado a cada passo do zoom, com 210 paredes embaixo, o p95 ia de 34 a 350 ms. Agora é uma imagem presa ao mapa, pintada um trecho de parede por vez e só com o mapa parado (`ghostSheets.ts`). Com um prédio desses, leva até uns 3 s para aparecer inteiro ao trocar de andar.
 3. ***Levar ao andar…*** e painel da escada, com fotos.
 
 ### Fase 4: jogador (M)
@@ -212,7 +217,9 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
 
 ## Desempenho
 
-Nada medido ainda. A medir no notebook de referência, no build:
+**Contorno do andar de baixo (2026-12-29, notebook, dev, 1600 × 900, 210 paredes embaixo):** zoom e arraste com p95 de ~17 ms, com e sem ele.
+
+Falta medir no notebook de referência, no build:
 
 - cena de um andar só: igual à de hoje, em fps e no envio;
 - cena com 5 andares pesados: arraste e zoom nas metas de sempre (≥ 58 fps, p95 ≤ 17 ms);

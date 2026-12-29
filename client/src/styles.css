@@ -1120,7 +1120,7 @@ abbr.abbr {
   right: 12px;
   z-index: 6;
   width: 280px;
-  max-height: calc(100% - 76px - var(--track-h, 0px));
+  max-height: calc(100% - 76px - var(--track-h, 0px) - var(--storeys-h, 0px) - var(--storeys-lift, 0px));
   overflow-y: auto;
 }
 
@@ -1133,6 +1133,8 @@ abbr.abbr {
 .marker-card.zone-card.at-left:not(.compact) {
   right: auto;
   left: 12px;
+  /* deste lado não há seletor de andares */
+  max-height: calc(100% - 76px - var(--track-h, 0px));
   /* no mapa estreito encosta no aviso de quem entrou, que esconderia o botão de fechar */
   z-index: 8;
 }
@@ -1165,6 +1167,7 @@ abbr.abbr {
 .battle-map .zone-alerts.at-right:not(.compact) {
   right: 12px;
   left: auto;
+  max-height: calc(100% - 76px - var(--track-h, 0px) - var(--storeys-h, 0px) - var(--storeys-lift, 0px));
 }
 
 .zone-alerts.compact {
@@ -1277,6 +1280,102 @@ abbr.abbr {
 
 .sky-clock.low .sky-dial {
   transform-origin: bottom right;
+}
+
+/* ---------- Andares (B-88): a lista do mestre no canto de baixo ---------- */
+
+.storey-picker {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 5;
+  max-width: calc(100% - 24px);
+}
+
+/* O relógio que desceu fica no canto; os andares, por cima dele. */
+.battle-map:has(.sky-clock.low):has(.storey-picker) {
+  --storeys-lift: 60px;
+}
+
+.battle-map:has(.sky-clock.low) .storey-picker {
+  bottom: 72px;
+}
+
+.storeys {
+  width: 224px;
+  max-width: 100%;
+  background: rgb(31 27 37 / 0.94) !important;
+  border-color: var(--mantine-color-dark-4) !important;
+}
+
+.storey-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.storey-row {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding-right: 3px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.storey-row:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.storey-row[data-seen] {
+  background: rgb(216 180 122 / 0.16);
+  box-shadow: inset 3px 0 0 var(--mantine-color-bronze-4);
+}
+
+.storey-go {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 10px;
+}
+
+.storey-mark {
+  display: flex;
+  flex: none;
+  color: var(--mantine-color-dark-2);
+}
+
+.storey-mark.acting {
+  color: var(--mantine-color-bronze-4);
+}
+
+.storey-faces {
+  display: flex;
+  flex: none;
+  margin-left: auto;
+}
+
+.storey-faces > span {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--mantine-color-dark-6);
+  border-radius: 50%;
+  color: #14121a;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.storey-faces > span + span {
+  margin-left: -6px;
+}
+
+.storey-faces > .more {
+  background: var(--mantine-color-dark-4);
+  color: var(--mantine-color-dark-0);
 }
 
 .sky-medal {

@@ -758,7 +758,7 @@ export interface ActionPayloads {
    * personagem dele.
    */
   "storey:view": { id: string };
-  /** Mestre: andar vazio por cima dos outros, com o grid e a moldura do que ele vê. */
+  /** Mestre: andar vazio logo acima do que ele vê, com o grid e a moldura dele. */
   "storey:add": { name: string };
   /** Mestre: cópia do andar, logo acima dele, sem quem está nele. */
   "storey:duplicate": { id: string };
@@ -767,6 +767,8 @@ export interface ActionPayloads {
   "storey:move": { id: string; to: number };
   /** Mestre: o andar que vê quem está sem personagem no mapa. */
   "storey:entry": { id: string };
+  /** Mestre: lugar fechado (sem luz do dia nem clima), em qualquer andar, sem trocar o que ele vê. */
+  "storey:indoor": { id: string; indoor: boolean };
   /** Mestre: apaga um andar sem ninguém (o último não). */
   "storey:remove": { id: string };
   /** Mestre: apaga uma cena guardada (a ativa não). */

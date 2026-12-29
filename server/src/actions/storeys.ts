@@ -1,7 +1,7 @@
 import { LIMITS, type Combatant, type Storey } from "@rpg/shared";
 import { allCombatants } from "../combat";
 import type { ServerPlayer, Store } from "../store";
-import { entryStorey, onStorey, openStoreys, storeyById, storeyOf } from "../storey";
+import { entryStorey, onStorey, openStoreys, setIndoor, storeyById, storeyOf } from "../storey";
 import { fail, requireInt } from "../validate";
 import { cancelCount } from "./chests";
 import { requireGm } from "./combatants";
@@ -41,8 +41,10 @@ export const storeyHandlers: HandlerMap = {
 
   "storey:add": (store, player, payload) => {
     requireRoom(store, player);
-    const storey = blankLike(storeyOf(store, player), storeyName(payload?.name));
-    store.game.battle.storeys.push(storey);
+    const { storeys } = store.game.battle;
+    const seen = storeyOf(store, player);
+    const storey = blankLike(seen, storeyName(payload?.name));
+    storeys.splice(storeys.indexOf(seen) + 1, 0, storey);
     return [storey.id];
   },
 
@@ -77,6 +79,11 @@ export const storeyHandlers: HandlerMap = {
   "storey:entry": (store, player, payload) => {
     requireGm(player);
     setEntry(store, findStorey(store, payload?.id));
+  },
+
+  "storey:indoor": (store, player, payload) => {
+    requireGm(player);
+    setIndoor(findStorey(store, payload?.id), payload.indoor === true);
   },
 
   "storey:remove": (store, player, payload) => {

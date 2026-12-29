@@ -60,6 +60,11 @@ export function nextImageVersion(store: Store): number {
   return Math.max(...store.game.battle.storeys.map(({ map }) => map.imageVersion)) + 1;
 }
 
+/** O andar logo abaixo, na ordem da cena (`undefined` = é o mais baixo). */
+export function storeyBelow({ storeys }: Pick<SceneContent, "storeys">, storey: Storey): Storey | undefined {
+  return storeys[storeys.indexOf(storey) - 1];
+}
+
 /** O andar de entrada de uma cena, aberta ou guardada: o marcado, ou o primeiro. */
 export function entryStorey(scene: Pick<SceneContent, "storeys">): Storey {
   return scene.storeys.find(({ entry }) => entry) ?? scene.storeys[0];

@@ -40,7 +40,7 @@ function frameAt(path: ReturnType<typeof stairPath>, u: number): { point: LightP
 }
 
 /** Contorno da escada em pixels do mapa: a faixa do caminho, o círculo do caracol ou o retângulo da de mão. */
-function outline(stair: StairShapeData, grid: Grid): number[] {
+export function outline(stair: StairShapeData, grid: Grid): number[] {
   const px = toPixels(grid);
   const [first, second] = stair.points;
   if (stair.shape === "spiral") {
@@ -113,6 +113,28 @@ function flatLines(stair: StairShapeData, grid: Grid): number[][] {
     lines.push([...px({ x: point.x + side.x * half, y: point.y + side.y * half }), ...px({ x: point.x - side.x * half, y: point.y - side.y * half })]);
   }
   return lines;
+}
+
+/** As escadas chapadas num canvas, para o contorno do andar de baixo (B-88). `pixel`: um pixel da tela, em unidades do mapa. */
+export function drawFlatStairs(ctx: CanvasRenderingContext2D, stairs: Stair[], grid: Grid, pixel: number) {
+  const trace = (points: number[]) => {
+    ctx.beginPath();
+    for (let index = 0; index < points.length; index += 2) ctx.lineTo(points[index], points[index + 1]);
+  };
+  for (const stair of drawOrder(stairs)) {
+    ctx.fillStyle = STAIR_FLAT_COLOR[stair.material];
+    ctx.strokeStyle = STAIR_LINE_COLOR[stair.material];
+    ctx.lineWidth = 1.5 * pixel;
+    trace(outline(stair, grid));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = pixel;
+    for (const line of flatLines(stair, grid)) {
+      trace(line);
+      ctx.stroke();
+    }
+  }
 }
 
 /**

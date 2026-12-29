@@ -171,6 +171,11 @@ export const COMMANDS = [
   { id: "view.pan", label: "keys.pan", group: "view", keys: k("W", "A", "S", "D"), hintOnly: true },
   { id: "view.fit", label: "keys.fit", group: "view", keys: k("0") },
 
+  { id: "view.storeyUp", label: "keys.storeyUp", group: "view", keys: k("Shift", "&", "PgUp"), gm: true, covers: ["storey:view"] },
+  { id: "view.storeyDown", label: "keys.storeyDown", group: "view", keys: k("Shift", "&", "PgDn"), gm: true, covers: ["storey:view"] },
+  { id: "view.storeyAdd", label: "storeys.addCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },
+  { id: "view.storeyGuide", label: "storeys.guideCommand", words: "storeys.words", group: "view", gm: true },
+
   // Combate.
   { id: "combat.start", label: "init.start", group: "combat", gm: true, covers: ["combat:start"] },
   { id: "combat.next", label: "keys.next", group: "combat", keys: k("N"), gm: true, covers: ["combat:next"] },
@@ -358,7 +363,7 @@ export function hotkeyOf(id: CommandId): { key: string; shift: boolean } | null 
 
 /** Como a tecla aparece na ajuda → como o navegador manda em `KeyboardEvent.key`. */
 function normalizeKey(shown: string): string {
-  const named: Record<string, string> = { Del: "Delete", Esc: "Escape", "−": "-" };
+  const named: Record<string, string> = { Del: "Delete", Esc: "Escape", "−": "-", PgUp: "PageUp", PgDn: "PageDown" };
   return named[shown] ?? (shown.length === 1 ? shown.toLowerCase() : shown);
 }
 
@@ -391,7 +396,12 @@ export const NOT_IN_PALETTE: Partial<Record<ActionName, string>> = {
   "player:remove": "Botão ao lado de quem já saiu, na lista Na sessão.",
   "roll:apply": "Aplicar na linha do log, da cura ou do dano que acabou de sair (B-67).",
   "roll:reopen": "Desfazer ao lado do selo, na linha do log (B-98).",
-  "storey:view": "Vai sozinha, na vez de alguém de outro andar e no Ver no mapa do cartão da zona; o seletor de andares ganha comando (B-88, fase 3).",
+  "storey:duplicate": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:rename": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:move": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:entry": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:indoor": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
+  "storey:remove": "Menu do andar, no seletor do canto do mapa (B-88): precisa dizer qual.",
   "zone:show": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",
   "zone:send": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",
   "zone:dismiss": "Cartão de quem entrou na zona, que aparece sozinho para o mestre (B-93).",

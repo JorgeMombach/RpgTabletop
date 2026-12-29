@@ -319,6 +319,61 @@ describe("agir no andar certo", () => {
   });
 });
 
+describe("montar pela tela (fase 3)", () => {
+  it("o andar novo entra logo acima do que o mestre vê", async () => {
+    const { gm, hall } = await tavern();
+    await done(gm, "storey:view", { id: hall });
+    await done(gm, "storey:add", { name: "Mezanino" });
+    assert.deepEqual(names(), ["Térreo", "Mezanino", "Porão úmido"]);
+  });
+
+  it("fechar um andar não muda os outros nem a hora, e só o mestre fecha", async () => {
+    const { gm, ana, hall, cellar } = await tavern();
+    const { minutes } = battle().weather;
+    await done(gm, "storey:view", { id: hall });
+    await done(gm, "storey:indoor", { id: cellar, indoor: true });
+    assert.deepEqual(
+      [viewOf("Mestre").battle.weather.indoor, viewOf("Ana").battle.weather.indoor, viewOf("Bia").battle.weather.indoor],
+      [undefined, undefined, true],
+    );
+    assert.deepEqual(
+      viewOf("Mestre").storeys?.list.map(({ indoor }) => indoor),
+      [undefined, true],
+    );
+    assert.ok(!JSON.stringify(viewOf("Bia").storeys).includes("indoor"), "a marca na lista é só do mestre");
+    assert.equal(battle().weather.minutes, minutes);
+    await refused(ana, "storey:indoor", { id: hall, indoor: true }, "Sem permissão para essa ação.");
+    await refused(gm, "storey:indoor", { id: "nada", indoor: true }, NOT_FOUND);
+    await done(gm, "storey:indoor", { id: cellar, indoor: false });
+    assert.equal(viewOf("Bia").battle.weather.indoor, undefined);
+  });
+
+  it("o contorno do andar de baixo chega só ao mestre: paredes e escadas, sem o destino delas", async () => {
+    const { gm, hall, cellar } = await tavern();
+    await done(gm, "storey:view", { id: hall });
+    await done(gm, "wall:add", { from: { col: 1, row: 1 }, to: { col: 4, row: 1 } });
+    const [stairs] = await done(gm, "stair:add", {
+      points: [
+        { x: 5, y: 5 },
+        { x: 7, y: 5 },
+      ],
+      shape: "path",
+      material: "wood",
+      width: 1,
+      exit: "down",
+    });
+    await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 3, row: 3 } } });
+    assert.equal(viewOf("Mestre").battle.under, undefined, "não há andar embaixo do térreo");
+    await done(gm, "storey:view", { id: cellar });
+    const { under } = viewOf("Mestre").battle;
+    assert.deepEqual([under?.walls, under?.stairs.map(({ id }) => id)], [battle().storeys[0].walls, [stairs]]);
+    assert.ok(!JSON.stringify(under).includes("link"));
+    assert.equal(viewOf("Bia").battle.under, undefined);
+    await done(gm, "storey:move", { id: cellar, to: 0 });
+    assert.equal(viewOf("Mestre").battle.under, undefined, "quem está embaixo é a ordem que diz");
+  });
+});
+
 describe("arquivo de sessão", () => {
   it("andares, ordem e entrada vão e voltam; entrada repetida num arquivo mexido fica uma só", async () => {
     const { gm, cellar } = await tavern();

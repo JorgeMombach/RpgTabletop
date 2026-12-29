@@ -1119,6 +1119,8 @@ export interface StoreyInfo {
   characters: number;
   /** Só para o mestre. */
   entry?: true;
+  /** Lugar fechado; só para o mestre. */
+  indoor?: true;
 }
 
 /** Nome do andar com que toda cena começa. */
@@ -1399,6 +1401,8 @@ export interface ClientState {
   battle: {
     /** O andar de tudo o que vem aqui (B-88). */
     storeyId: string;
+    /** Só para o mestre: o andar logo abaixo, para o contorno que ajuda a alinhar as paredes. Ausente no mais baixo. */
+    under?: { walls: Wall[]; stairs: Stair[]; wallStyle?: WallStyle };
     /** A imagem do mapa vai num evento separado (`map:image`). */
     map: MapConfig & { imageVersion: number; hasImage: boolean };
     mobs: CombatantView[];

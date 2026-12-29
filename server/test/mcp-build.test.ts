@@ -443,6 +443,7 @@ describe("MCP: o mapa inteiro tem ferramenta", () => {
     "storey:rename": "os andares são do mestre; a IA trabalha no de entrada",
     "storey:move": "os andares são do mestre; a IA trabalha no de entrada",
     "storey:entry": "os andares são do mestre; a IA trabalha no de entrada",
+    "storey:indoor": "os andares são do mestre; a IA trabalha no de entrada",
     "storey:remove": "os andares são do mestre; a IA trabalha no de entrada",
     "kit:save": "a biblioteca de conjuntos é do mestre",
     "kit:rename": "a biblioteca de conjuntos é do mestre",

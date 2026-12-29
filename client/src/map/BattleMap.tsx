@@ -172,6 +172,9 @@ import { MapPropLayer, propSpot, propUnderToken, tokenSpots } from "./MapProps";
 import { scatter } from "./scatter";
 import { toast } from "../notify";
 import { GmWallGuide } from "./GmWallGuide";
+import { StoreyGhost } from "./storeys/StoreyGhost";
+import { weatherInside } from "./storeys/storeyList";
+import { StoreyPicker } from "./storeys/StoreyPicker";
 import { openingAt } from "./openingAt";
 import {
   addBridge,
@@ -339,9 +342,9 @@ const MAP_STATE_KEYS = [
   "turnSeconds",
   "pause",
   "host",
+  "storeys",
 ] as const satisfies readonly (keyof ClientState)[];
 const MAP_STATE_IGNORED = [
-  "storeys",
   "log",
   "scenes",
   "tables",
@@ -355,6 +358,7 @@ const MAP_STATE_IGNORED = [
 ] as const satisfies readonly (keyof ClientState)[];
 const MAP_BATTLE_KEYS = [
   "storeyId",
+  "under",
   "map",
   "mobs",
   "npcs",
@@ -417,6 +421,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const renderStarted = performance.now();
   useLayoutEffect(() => addTime("battleMapRender", performance.now() - renderStarted));
   const t = useT();
+  const weather = useMemo(() => weatherInside(state), [state]);
+  const storeyGuide = useApp((app) => app.storeyGuide);
   const containerRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage>(null);
   // Sem lista de dependências: o palco só monta quando o tamanho chega, e repetir não faz nada.
@@ -901,6 +907,15 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (away) void act("storey:view", { id: away });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turn, followTurn, state.battle.combat.active]);
+
+  // Trocar de andar (B-88) larga quem ficou no outro: o menu e as teclas não mexem em quem não está à vista.
+  useEffect(() => {
+    const { selectedId: chosen } = useApp.getState();
+    const left = allCombatants(state).find(({ id }) => id === chosen);
+    if (left && !left.pos && left.storeyId) select(null);
+    useApp.setState({ selectedDoorId: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.battle.storeyId]);
 
   // "Olhem aqui" do mestre (Passo 7): o mapa desliza até o ping, no zoom de cada um.
   const lookAt = useApp((s) => s.lookAt);
@@ -2379,7 +2394,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const frameRows = state.battle.map.frame?.rows;
   const lightFrame = useMemo(() => (frameCols !== undefined && frameRows !== undefined ? { cols: frameCols, rows: frameRows } : null), [frameCols, frameRows]);
   // Cena fechada (B-32): o mapa acende como noite sem lua, qualquer que seja a hora do jogo.
-  const { minutes: litMinutes, moon: litMoon } = litClock(state.battle.weather);
+  const { minutes: litMinutes, moon: litMoon } = litClock(weather);
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -2415,7 +2430,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           // quem carrega tocha à vista e as tochas fixas: a luz além da visão
           tokens.filter((c) => c.torch && !c.hidden).map((c) => [c.pos?.col, c.pos?.row, c.size ?? ""]),
           litTorches.map((torch) => [torch.col, torch.row]),
-          state.battle.weather.light,
+          weather.light,
           state.battle.map.feetPerCell,
           gm,
         ])
@@ -2429,7 +2444,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     const scene: FogScene = {
       kind: grid.grid,
       feetPerCell: state.battle.map.feetPerCell,
-      light: state.battle.weather.light,
+      light: weather.light,
       range: fogState.range,
       vision: fogState.vision,
     };
@@ -2450,7 +2465,6 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   }, [fogKey, fogDraft, blockers, state.battle.houses, state.battle.props]);
   // Clima vivendo no mapa (docs/design/clima.md): com o chão na placa, a placa desenha o clima; os cômodos (o telhado)
   // são os mesmos da luz, das paredes que este cliente tem.
-  const weatherState = state.battle.weather;
   // Moldura da cena (docs/design/moldura.md): a placa desenha a mesa de fora e a moldura; sem a placa, o Konva.
   const sceneFrame = state.battle.map.frame;
   const sceneTable = state.battle.map.tableStyle ?? "wood";
@@ -2460,23 +2474,23 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   );
   const weatherInput = useMemo<WeatherInput | null>(
     () =>
-      groundLit && weatherState.kind
+      groundLit && weather.kind
         ? {
-            kind: weatherState.kind,
-            intensity: weatherState.intensity,
-            wind: weatherState.wind,
-            startedAt: weatherState.startedAt,
+            kind: weather.kind,
+            intensity: weather.intensity,
+            wind: weather.wind,
+            startedAt: weather.startedAt,
             reduce: reduceFx,
             rooms: roofs.rooms,
           }
         : null,
-    [groundLit, weatherState.kind, weatherState.intensity, weatherState.wind, weatherState.startedAt, reduceFx, roofs.rooms],
+    [groundLit, weather.kind, weather.intensity, weather.wind, weather.startedAt, reduceFx, roofs.rooms],
   );
   // Chuva, neve e afins escurecem com a luz da cena (sem sombra de parede); o que brilha sozinho não muda.
   const sceneLight = sceneLightAt(litMinutes, litMoon);
   // Poeira das dunas (docs/design/relevo.md, etapa 3): com clima de vento, para o lado do vento do clima.
-  const dustLevel = duneDustLevel(state.battle.weather);
-  const dustDirection: 1 | -1 = state.battle.weather.wind < 0 ? -1 : 1;
+  const dustLevel = duneDustLevel(weather);
+  const dustDirection: 1 | -1 = weather.wind < 0 ? -1 : 1;
   const dust = useMemo(() => ({ level: dustLevel, direction: dustDirection }), [dustLevel, dustDirection]);
   const weatherDim = Math.min(
     1,
@@ -2726,8 +2740,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       if (key === TOKEN_KEYS.hide && gm && c.type !== "ally") return (done(), void act("combatant:setHidden", { id: c.id, hidden: !c.hidden }));
       // Com uma ferramenta aberta, o Delete é dela (objeto, ponte, escada): o token escolhido antes fica (B-84).
       if (key === TOKEN_KEYS.remove && !e.defaultPrevented && tool === "move" && (gm || c.type === "ally")) return (done(), void removeCombatant(c));
-      // Altura e direção (Passo 10): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
-      if (c.pos && (key === "PageUp" || key === "PageDown"))
+      // Altura e direção (Passo 10; com Shift, as teclas trocam de andar, StoreyPicker): PgUp/PgDn sobe e desce 5 ft; vírgula e ponto giram 45°.
+      if (c.pos && !e.shiftKey && (key === "PageUp" || key === "PageDown"))
         return (done(), void act("token:pose", { id: c.id, elevation: (c.elevation ?? 0) + (key === "PageUp" ? 5 : -5) }));
       if (c.pos && (key === "," || key === ".")) return (done(), void act("token:pose", { id: c.id, facing: (c.facing ?? 0) + (key === "." ? 45 : -45) }));
       if (isArrowKey(key) && c.pos && canMove(c)) {
@@ -2921,7 +2935,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
               effects={groundLit ? state.battle.effects : null}
               weatherInput={weatherInput}
               frameInput={frameInput}
-              weather={state.battle.weather}
+              weather={weather}
             />
           )}
 
@@ -3204,14 +3218,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             selectedId={selectedPropId}
             tokens={tokens}
             tokenKey={tokenKey}
-            weather={state.battle.weather}
+            weather={weather}
             gpu={groundLit}
           />
 
           {/* Tochas: brilho quente em volta de quem tem tocha acesa. Abaixo da névoa: a luz só aparece
               onde se vê (não "vaza" pela parede para dentro de um cômodo coberto). */}
           {/* com o chão na placa, o corpo das fontes de luz e as chamas saem no bloco das estruturas */}
-          {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={state.battle.weather.light} />}
+          {!groundLit && <TorchGlowLayer tokens={tokens} torches={state.battle.torches} grid={grid} light={weather.light} />}
           <MapTorchLayer
             torches={state.battle.torches}
             grid={grid}
@@ -3234,6 +3248,9 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
 
           {/* Alcance e aura: abaixo dos tokens. A poeira do pouso dos tokens (B-29) também. */}
           <Layer listening={false}>
+            {gm && !readOnly && storeyGuide && !photoArea && state.battle.under && (
+              <StoreyGhost under={state.battle.under} walls={state.battle.walls} stairs={state.battle.stairs} grid={grid} />
+            )}
             {gm && !readOnly && fogState.enabled && <GmWallGuide walls={state.battle.walls} grid={grid} scale={view.scale} />}
             {tokens.map((c) => (
               <AuraShape key={c.id} c={c} grid={grid} />
@@ -3328,7 +3345,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             selectedId={selectedPropId}
             tokens={tokens}
             tokenKey={tokenKey}
-            weather={state.battle.weather}
+            weather={weather}
             gpu={groundLit}
           />
 
@@ -3458,7 +3475,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {!reduceFx && <div className="map-vignette" />}
       {/* Clima e luz (E26): por cima do mapa e dos tokens, abaixo da barra e dos avisos. */}
       <WeatherOverlay
-        weather={state.battle.weather}
+        weather={weather}
         lights={groundLit ? [] : screenLights(tokens, state.battle.torches, grid, view)}
         film={!groundLit}
         dim={groundLit ? weatherDim : 1}
@@ -3500,6 +3517,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {!compact && !bigScreen && (
         <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
       )}
+      {gm && !readOnly && !photoArea && !bigScreen && <StoreyPicker state={state} compact={compact} />}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
       <SceneLoading />
