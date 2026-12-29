@@ -8,7 +8,7 @@ import { exportScene, sceneFileHandlers } from "../src/actions/sceneFiles";
 import { sceneHandlers } from "../src/actions/scenes";
 import { exportSession, importSession, parseSceneFile } from "../src/session-file";
 import { Store, type ServerPlayer } from "../src/store";
-import { emptyStorey, storeyOf } from "../src/storey";
+import { emptyStorey, entryStorey } from "../src/storey";
 import { viewFor } from "../src/view";
 
 // B-88: o mapa e as peças passaram para dentro de andares. As amostras saíram da 2.25, com todos os campos preenchidos:
@@ -19,7 +19,7 @@ const HOST: HostInfo = { port: 0, addresses: [], gmKey: "" };
 function table() {
   const store = new Store(6);
   // a mesa em que a amostra foi aberta já tinha mostrado três imagens: a versão conta a partir daí
-  storeyOf(store).map.imageVersion = 3;
+  entryStorey(store.game.battle).map.imageVersion = 3;
   const seat = (id: string, name: string, role: ServerPlayer["role"]): ServerPlayer => {
     const player: ServerPlayer = { id, name, role, token: id, sockets: new Set() };
     store.players.set(id, player);
@@ -96,7 +96,7 @@ describe("arquivos da 2.25", () => {
     const { store, gm } = table();
     importSession(store, gm, sample("session"));
     store.game.battle.combat.active = false;
-    const cellar = { ...emptyStorey({ ...storeyOf(store).map, image: null }, "Porão"), indoor: true as const };
+    const cellar = { ...emptyStorey({ ...entryStorey(store.game.battle).map, image: null }, "Porão"), indoor: true as const };
     store.game.battle.storeys.push(cellar);
     const mob = store.game.battle.mobs.find((one) => one.pos) ?? assert.fail();
     const ally = store.game.allies.find((one) => one.pos) ?? assert.fail();

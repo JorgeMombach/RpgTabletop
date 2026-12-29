@@ -4,7 +4,7 @@ import { KIND_LEVELS, SCENE_KINDS } from "@rpg/shared";
 import { applyAction } from "../src/actions/apply";
 import { exportSession, importSession } from "../src/session-file";
 import { Store } from "../src/store";
-import { storeyOf } from "../src/storey";
+import { entryStorey } from "../src/storey";
 
 // Campo e deserto têm cerca e muro baixo como parede padrão. A leitura do arquivo recusava as duas, e a sessão salva não abria.
 describe("cena gerada no arquivo de sessão", () => {
@@ -22,9 +22,9 @@ describe("cena gerada no arquivo de sessão", () => {
       });
       assert.ok(made.ok && made.ids);
       assert.ok(applyAction(store, gm, "scene:switch", { id: made.ids[0] }).ok);
-      const saved = structuredClone(storeyOf(store));
+      const saved = structuredClone(entryStorey(store.game.battle));
       importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
-      const opened = storeyOf(store);
+      const opened = entryStorey(store.game.battle);
       assert.equal(opened.map.wallStyle ?? "stone", saved.map.wallStyle ?? "stone");
       assert.deepEqual(opened.walls, saved.walls);
     });

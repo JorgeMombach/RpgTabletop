@@ -9,6 +9,7 @@ import {
   type HazardWarning,
   type LogPart,
   type MapEffect,
+  type Storey,
 } from "@rpg/shared";
 import { allCombatants } from "../combat";
 import { roll } from "../dice";
@@ -18,7 +19,7 @@ import { calledIn, changeHp, editable } from "./combatants";
 import { logRoll, logSystem } from "./dice";
 import { effectLabel } from "./effects";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { homeOf, onStorey } from "../storey";
 
 /**
  * Efeito no chão avisa e rola o dano (B-27). O app não decide quem toma dano (ADR-06): avisa quem começa o turno dentro
@@ -41,8 +42,8 @@ function seenKeys(combat: CombatState): Set<string> {
 }
 
 /** Efeitos que dão aviso: ligados e com dano. */
-function harmful(store: Store): (MapEffect & Required<Pick<MapEffect, "damage">>)[] {
-  return storeyOf(store).effects.filter((e): e is MapEffect & Required<Pick<MapEffect, "damage">> => e.active && !!e.damage);
+function harmful({ effects }: Storey): (MapEffect & Required<Pick<MapEffect, "damage">>)[] {
+  return effects.filter((e): e is MapEffect & Required<Pick<MapEffect, "damage">> => e.active && !!e.damage);
 }
 
 function warn(store: Store, c: Combatant, e: MapEffect & Required<Pick<MapEffect, "damage">>, reason: HazardWarning["reason"]) {
@@ -58,9 +59,9 @@ function warn(store: Store, c: Combatant, e: MapEffect & Required<Pick<MapEffect
 /** Começo do turno de `c` (fora do "voltou a vez de quem atrasou"): um aviso por efeito com dano em que ele está. */
 export function warnStartOfTurn(store: Store, c: Combatant) {
   const { battle } = store.game;
-  const storey = storeyOf(store);
-  if (!battle.combat.active) return;
-  for (const e of harmful(store)) if (combatantInEffect(e, c, storey.map)) warn(store, c, e, "start");
+  const storey = homeOf(store, c);
+  if (!battle.combat.active || !storey) return;
+  for (const e of harmful(storey)) if (combatantInEffect(e, c, storey.map)) warn(store, c, e, "start");
 }
 
 /**
@@ -72,9 +73,9 @@ export function warnStartOfTurn(store: Store, c: Combatant) {
  */
 export function warnOnEnter(store: Store, c: Combatant, path: GridPos[], carried?: ReadonlyMap<string, Area>) {
   const { battle } = store.game;
-  const storey = storeyOf(store);
-  if (!battle.combat.active || path.length < 2) return;
-  for (const e of harmful(store)) {
+  const storey = homeOf(store, c);
+  if (!battle.combat.active || !storey || path.length < 2) return;
+  for (const e of harmful(storey)) {
     if (e.followId === c.id) continue;
     const areaBefore = carried?.get(e.id);
     const walked = areaBefore ? [path[0], path[path.length - 1]] : path;
@@ -87,12 +88,11 @@ export function warnOnEnter(store: Store, c: Combatant, path: GridPos[], carried
  * O efeito `e` foi arrastado (B-60) da área `before` para a atual: quem passou a ficar dentro conta como entrar (decisão
  * do dono), uma vez por turno por efeito, como o token andando. Quem já estava dentro não recebe de novo.
  */
-export function warnOnEffectMove(store: Store, e: MapEffect, before: Area) {
+export function warnOnEffectMove(store: Store, storey: Storey, e: MapEffect, before: Area) {
   const { battle } = store.game;
-  const storey = storeyOf(store);
   if (!battle.combat.active || !e.active || !e.damage) return;
   const damaging = { ...e, damage: e.damage };
-  for (const c of allCombatants(store)) {
+  for (const c of onStorey(storey, allCombatants(store))) {
     if (!combatantInEffect({ area: before }, c, storey.map) && combatantInEffect(e, c, storey.map)) warn(store, c, damaging, "enter");
   }
 }

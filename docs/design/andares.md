@@ -153,7 +153,15 @@ Mexe em quase todo o servidor, então com um andar só **nada pode mudar** para 
 
 O segredo vem antes de qualquer tela.
 
-1. **Andares e quem vê qual:** criar, duplicar, renomear, reordenar e apagar; cada pessoa recebe um andar; quem está em outro chega sem posição.
+1. **Andares e quem vê qual:** criar, duplicar, renomear, reordenar e apagar; cada pessoa recebe um andar; quem está em outro chega sem posição. **Feita (2026-12-29), só no servidor: ainda não há botão.**
+   - Ações `storey:*` (`server/src/actions/storeys.ts`). O jogador só tem `storey:view`, e só para os andares com personagem dele.
+   - `storeyOf(store, pessoa)` é o andar que ela vê, e é onde entra o que ela cria. Peça que já existe é achada em qualquer andar (`pieceStorey`). Ocupação de casa, alvos em área, zonas, avisos de efeito, visão e *Chamar o grupo* só contam quem está no mesmo andar.
+   - **Entrada** *(minha)*: é uma marca no andar (`entry`), não o primeiro da lista. Mudar a ordem não troca a entrada; apagar o de entrada passa a marca para outro.
+   - **O que chega** *(minha)*: com um andar só, o estado é o mesmo de antes. Com mais, vem `storeys`: o andar à vista e a lista (o jogador só recebe os que têm aliado). Colega em outro andar vem sem `pos` e com `storeyId`; inimigo e NPC de outro andar não chegam ao jogador.
+   - Mover quem está em outro andar é recusado ("… está em outro andar"); tirar do mapa sempre pode. Trocar de andar é a tarefa 3.
+   - *Limpar campo* deixa só o andar de entrada. O aviso da tela ainda não diz isso: fase 3.
+   - **Fica para a tarefa 2:** a imagem, o terreno, o relevo e o piso ainda saem iguais para a mesa inteira, os do andar de entrada; régua, ping e área também vão para todos.
+   - **Fica para a tarefa 4:** o cartão de zona só aparece com o mestre no andar dela, e o *Desfazer* de pintura vale no andar à vista.
 2. **Segredo:** imagem, chão, régua, ping, área, visão, log, alvos e animações por andar. Um jogador e um telão num andar, um segredo de cada tipo no outro, procurado em tudo o que chega a eles.
 3. **Trocar de andar:** *Levar ao andar…* (grupo inteiro ou ninguém), escada ligada e liberada, efeitos que andam com o token, zonas e invocados.
 4. **Combate, telão e *Desfazer*:** ordem única com o grupo dividido, andar do telão, e o *Desfazer* que devolve a peça ao andar dela.

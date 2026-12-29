@@ -140,10 +140,12 @@ export function freshScene(store: Store, content: SceneContent, gmId: string): S
   };
 }
 
-function freshStorey(store: Store, storey: Storey, gmId: string, newIds: ReadonlyMap<string, string>): Storey {
+/** Cópia de um andar como preparo, com id novo. `newIds`: o id novo de cada criatura copiada junto. */
+export function freshStorey(store: Store, storey: Storey, gmId: string, newIds: ReadonlyMap<string, string>): Storey {
   const { drawings, fog, markers, zones, currents, ...rest } = structuredClone(storey);
   return {
     ...rest,
+    id: randomUUID(),
     ...freshParts(store, storey, gmId, newIds),
     drawings: renew(drawings.filter((drawing) => !drawing.authorId)),
     markers: renew(markers),

@@ -4,7 +4,7 @@ import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { pieceStorey, storeyOf } from "../storey";
 
 /**
  * Id curto (8 caracteres): o estado vai inteiro a cada ação, e com centenas de objetos o UUID era quase metade do
@@ -59,9 +59,9 @@ function findProp(props: MapProp[], id: unknown): MapProp {
 export const propHandlers: HandlerMap = {
   "prop:add": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const prop: MapProp = { id: newPropId(), ...parseProp(payload) };
-    requirePointsInFrame(store, [{ x: prop.col, y: prop.row }]);
+    requirePointsInFrame(storey, [{ x: prop.col, y: prop.row }]);
     requireOffWall(prop, storey.walls);
     if (storey.props.length >= LIMITS.props) fail("Limite de {n} objetos no mapa.", { n: LIMITS.props });
     storey.props.push(prop);
@@ -70,13 +70,13 @@ export const propHandlers: HandlerMap = {
 
   "prop:addMany": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const items = payload?.items;
     if (!Array.isArray(items) || items.length === 0 || items.length > LIMITS.props) fail("Objeto inválido.");
     // Confere todos antes de pôr algum.
     const added: MapProp[] = items.map((it) => ({ id: newPropId(), ...parseProp(it) }));
     requirePointsInFrame(
-      store,
+      storey,
       added.map((prop) => ({ x: prop.col, y: prop.row })),
     );
     for (const prop of added) requireOffWall(prop, storey.walls);
@@ -87,7 +87,8 @@ export const propHandlers: HandlerMap = {
 
   "prop:update": (store, player, payload) => {
     requireGm(player);
-    const prop = findProp(storeyOf(store).props, payload?.id);
+    const storey = pieceStorey(store, player, "props", payload?.id);
+    const prop = findProp(storey.props, payload?.id);
     // Confere tudo antes de mudar.
     const next: Partial<MapProp> = {};
     if (payload.col !== undefined) next.col = coord(payload.col);
@@ -98,16 +99,16 @@ export const propHandlers: HandlerMap = {
     if (payload.above !== undefined) next.above = flag(payload.above);
     if (payload.blocks !== undefined) next.blocks = flag(payload.blocks);
     // só mudar de lugar ou de tamanho é conferido: objeto antigo em cima de parede ainda pode girar
-    if (next.col !== undefined || next.row !== undefined) requirePointsInFrame(store, [{ x: next.col ?? prop.col, y: next.row ?? prop.row }]);
-    if (next.col !== undefined || next.row !== undefined || next.size !== undefined) requireOffWall({ ...prop, ...next }, storeyOf(store).walls);
+    if (next.col !== undefined || next.row !== undefined) requirePointsInFrame(storey, [{ x: next.col ?? prop.col, y: next.row ?? prop.row }]);
+    if (next.col !== undefined || next.row !== undefined || next.size !== undefined) requireOffWall({ ...prop, ...next }, storey.walls);
     Object.assign(prop, next);
   },
 
   "prop:remove": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
     const ids = payload?.ids;
     if (!Array.isArray(ids) || ids.length === 0 || ids.length > LIMITS.props) fail("Objeto não encontrado.");
+    const storey = pieceStorey(store, player, "props", ids[0]);
     const gone = new Set(ids.map((id) => findProp(storey.props, id).id));
     storey.props = storey.props.filter((p) => !gone.has(p.id));
   },

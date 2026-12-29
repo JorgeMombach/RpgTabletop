@@ -266,6 +266,15 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Desenho não encontrado.": ["Drawing not found.", "Dibujo no encontrado."],
   "Diga o que rolar (ex.: Resistência DES).": ["Say what to roll (e.g.: DEX save).", "Di qué tirar (ej.: Salvación DES)."],
   "Digite uma rolagem, ex.: 1d20+5.": ["Type a roll, e.g.: 1d20+5.", "Escribe una tirada, ej.: 1d20+5."],
+  "Dê um nome ao andar.": ["Give the storey a name.", "Ponle un nombre al piso."],
+  "Andar não encontrado.": ["Storey not found.", "Piso no encontrado."],
+  "Limite de {n} andares por cena.": ["Limit of {n} storeys per scene.", "Límite de {n} pisos por escena."],
+  "A cena precisa de pelo menos um andar.": ["The scene needs at least one storey.", "La escena necesita al menos un piso."],
+  "Ainda há alguém em {storey}: tire do mapa ou leve para outro andar antes de apagar.": [
+    "There is still someone in {storey}: take them off the map or to another storey before deleting it.",
+    "Todavía hay alguien en {storey}: quítalo del mapa o llévalo a otro piso antes de borrarlo.",
+  ],
+  "{name} está em outro andar.": ["{name} is on another storey.", "{name} está en otro piso."],
   "Dê um nome à cena.": ["Give the scene a name.", "Ponle un nombre a la escena."],
   "Efeito de concentração precisa de um conjurador.": ["A concentration effect needs a caster.", "Un efecto de concentración necesita a quien lo lanzó."],
   // Nomes dos tipos de efeito: vão no log quando o efeito não tem nome próprio.

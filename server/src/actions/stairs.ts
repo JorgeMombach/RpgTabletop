@@ -15,7 +15,7 @@ import { fail } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
-import { storeyOf } from "../storey";
+import { pieceStorey, storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como as pontes: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -75,9 +75,9 @@ function findStair(stairs: Stair[], id: unknown): Stair {
 export const stairHandlers: HandlerMap = {
   "stair:add": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const stair: Stair = { id: newId(), ...parseStair(payload) };
-    requirePointsInFrame(store, stair.points);
+    requirePointsInFrame(storey, stair.points);
     if (storey.stairs.length >= LIMITS.stairs) fail("Limite de escadas da cena atingido.");
     storey.stairs.push(stair);
     return [stair.id];
@@ -85,7 +85,8 @@ export const stairHandlers: HandlerMap = {
 
   "stair:update": (store, player, payload) => {
     requireGm(player);
-    const stair = findStair(storeyOf(store).stairs, payload?.id);
+    const storey = pieceStorey(store, player, "stairs", payload?.id);
+    const stair = findStair(storey.stairs, payload?.id);
     // Confere tudo (com o resultado inteiro) antes de mudar.
     const next = parseStair({
       shape: payload.shape ?? stair.shape,
@@ -94,7 +95,7 @@ export const stairHandlers: HandlerMap = {
       material: payload.material ?? stair.material,
       exit: payload.exit ?? stair.exit,
     });
-    requirePointsInFrame(store, next.points);
+    requirePointsInFrame(storey, next.points);
     Object.assign(stair, next);
   },
 
@@ -103,6 +104,6 @@ export const stairHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Escada inválida.");
     const removing = new Set<string>(ids);
-    storeyOf(store).stairs = storeyOf(store).stairs.filter((stair) => !removing.has(stair.id));
+    for (const storey of store.game.battle.storeys) storey.stairs = storey.stairs.filter((stair) => !removing.has(stair.id));
   },
 };

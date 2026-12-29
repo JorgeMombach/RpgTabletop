@@ -728,6 +728,22 @@ export interface ActionPayloads {
   "scene:rename": { id: string; name: string };
   /** Mestre: guarda a cena atual e carrega a outra. Só fora de combate (a iniciativa zera). */
   "scene:switch": { id: string };
+  /**
+   * Andares da cena aberta (B-88, docs/design/andares.md). Ver um andar: o mestre, qualquer um; o jogador, os que têm
+   * personagem dele.
+   */
+  "storey:view": { id: string };
+  /** Mestre: andar vazio por cima dos outros, com o grid e a moldura do que ele vê. */
+  "storey:add": { name: string };
+  /** Mestre: cópia do andar, logo acima dele, sem quem está nele. */
+  "storey:duplicate": { id: string };
+  "storey:rename": { id: string; name: string };
+  /** Mestre: muda a ordem; `to` é o lugar na lista, do mais baixo (0) ao mais alto. */
+  "storey:move": { id: string; to: number };
+  /** Mestre: o andar que vê quem está sem personagem no mapa. */
+  "storey:entry": { id: string };
+  /** Mestre: apaga um andar sem ninguém (o último não). */
+  "storey:remove": { id: string };
   /** Mestre: apaga uma cena guardada (a ativa não). */
   "scene:remove": { id: string };
   /** Mestre: objeto no mapa (cenário). Sem semente, o servidor sorteia; camada e bloqueio vêm do tipo se não vierem. */

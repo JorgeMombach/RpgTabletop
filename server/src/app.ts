@@ -50,7 +50,7 @@ import { trackLastSeen, updateSight } from "./sight";
 import { collectHits, type HpMemory } from "./hits";
 import { createBroadcastQueue } from "./broadcastQueue";
 import { syncTurnClock } from "./turnClock";
-import { storeyOf } from "./storey";
+import { entryStorey } from "./storey";
 
 interface SocketData {
   playerId?: string;
@@ -206,8 +206,11 @@ export function createApp(opts: AppOptions) {
   let sentJournalVersion = 0;
   const hpMemory: HpMemory = new Map();
 
+  /** A imagem e o chão ainda saem iguais para a mesa: são os do andar de entrada. Por andar, na próxima tarefa (B-88). */
+  const sentStorey = () => entryStorey(store.game.battle);
+
   function mapImage() {
-    const { image, imageVersion } = storeyOf(store).map;
+    const { image, imageVersion } = sentStorey().map;
     return { version: imageVersion, image };
   }
 
@@ -236,23 +239,26 @@ export function createApp(opts: AppOptions) {
 
   /** Terreno pintado: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function terrainPayload(reset: boolean): TerrainBroadcast {
-    const terrain = storeyOf(store).terrain ?? {};
-    if (reset || store.terrainDirty === "all") return { reset: true, chunks: { ...terrain } };
-    return { reset: false, chunks: Object.fromEntries([...store.terrainDirty].map((key) => [key, terrain[key] ?? null])) };
+    const terrain = sentStorey().terrain ?? {};
+    const marked = store.terrainDirty.get(sentStorey().id) ?? new Set();
+    if (reset || marked === "all") return { reset: true, chunks: { ...terrain } };
+    return { reset: false, chunks: Object.fromEntries([...marked].map((key) => [key, terrain[key] ?? null])) };
   }
 
   /** Piso: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function floorsPayload(reset: boolean): FloorBroadcast {
-    const floors = storeyOf(store).floors ?? {};
-    if (reset || store.floorsDirty === "all") return { reset: true, chunks: { ...floors } };
-    return { reset: false, chunks: Object.fromEntries([...store.floorsDirty].map((key) => [key, floors[key] ?? null])) };
+    const floors = sentStorey().floors ?? {};
+    const marked = store.floorsDirty.get(sentStorey().id) ?? new Set();
+    if (reset || marked === "all") return { reset: true, chunks: { ...floors } };
+    return { reset: false, chunks: Object.fromEntries([...marked].map((key) => [key, floors[key] ?? null])) };
   }
 
   /** Relevo: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function reliefPayload(reset: boolean): ReliefBroadcast {
-    const relief = storeyOf(store).relief ?? {};
-    if (reset || store.reliefDirty === "all") return { reset: true, chunks: { ...relief } };
-    return { reset: false, chunks: Object.fromEntries([...store.reliefDirty].map((key) => [key, relief[key] ?? null])) };
+    const relief = sentStorey().relief ?? {};
+    const marked = store.reliefDirty.get(sentStorey().id) ?? new Set();
+    if (reset || marked === "all") return { reset: true, chunks: { ...relief } };
+    return { reset: false, chunks: Object.fromEntries([...marked].map((key) => [key, relief[key] ?? null])) };
   }
 
   // As ações juntam os envios de uma rajada num só (B-70); o resto (entrar, carregar, sair...) envia na hora.
@@ -267,12 +273,14 @@ export function createApp(opts: AppOptions) {
 
   function sendState() {
     // Visão dos personagens (névoa): recalcula se alguém andou ou uma porta mexeu, e guarda o explorado.
-    updateSight(store);
-    trackLastSeen(store);
+    for (const storey of store.game.battle.storeys) {
+      updateSight(store, storey);
+      trackLastSeen(store, storey);
+    }
     syncTurnClock(store);
     // A imagem do mapa é pesada: vai à parte e só quando muda (ADR-05).
-    if (storeyOf(store).map.imageVersion !== sentImageVersion) {
-      sentImageVersion = storeyOf(store).map.imageVersion;
+    if (sentStorey().map.imageVersion !== sentImageVersion) {
+      sentImageVersion = sentStorey().map.imageVersion;
       io.to(SESSION_ROOM).emit("map:image", mapImage());
     }
     // O que o mestre mostra para a mesa também vai à parte (pode ter imagem) e só quando muda.
@@ -285,18 +293,18 @@ export function createApp(opts: AppOptions) {
       sentHandout = store.handout;
     }
     // Terreno pintado: fora do estado (é pesado), só os pedaços que mudaram (ou o inteiro, ao trocar de cena).
-    if (store.terrainDirty === "all" || store.terrainDirty.size > 0) {
+    if (store.terrainDirty.has(sentStorey().id)) {
       io.to(SESSION_ROOM).emit("terrain", terrainPayload(false));
-      store.terrainDirty = new Set();
     }
-    if (store.reliefDirty === "all" || store.reliefDirty.size > 0) {
+    store.terrainDirty.clear();
+    if (store.reliefDirty.has(sentStorey().id)) {
       io.to(SESSION_ROOM).emit("relief", reliefPayload(false));
-      store.reliefDirty = new Set();
     }
-    if (store.floorsDirty === "all" || store.floorsDirty.size > 0) {
+    store.reliefDirty.clear();
+    if (store.floorsDirty.has(sentStorey().id)) {
       io.to(SESSION_ROOM).emit("floors", floorsPayload(false));
-      store.floorsDirty = new Set();
     }
+    store.floorsDirty.clear();
     // Diário da campanha (Passo 14): fora do estado, só quando muda; cada um recebe o que pode ler.
     const journalChanged = store.journalVersion !== sentJournalVersion;
     sentJournalVersion = store.journalVersion;
@@ -333,7 +341,7 @@ export function createApp(opts: AppOptions) {
   /** O que vai à parte do estado, para quem acabou de entrar. */
   function sendTable(socket: AppSocket, viewer: ServerPlayer) {
     void socket.join(SESSION_ROOM);
-    if (storeyOf(store).map.image) socket.emit("map:image", mapImage());
+    if (sentStorey().map.image) socket.emit("map:image", mapImage());
     const card = handoutFor(store.handout, viewer);
     if (card) socket.emit("handout", card);
     socket.emit("terrain", terrainPayload(true));

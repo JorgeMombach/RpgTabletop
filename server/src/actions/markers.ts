@@ -6,7 +6,7 @@ import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import { block, line } from "./journal";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { pieceStorey } from "../storey";
 
 function idOf(raw: unknown): string {
   return typeof raw === "string" && raw && raw.length <= 64 ? raw : fail("Marcador inválido.");
@@ -45,12 +45,12 @@ export const markerHandlers: HandlerMap = {
   "marker:put": (store, player, payload) => {
     requireGm(player);
     const { journal } = store.game;
-    const storey = storeyOf(store);
+    const storey = pieceStorey(store, player, "markers", payload?.id);
     const marker = parseSceneMarker(isRecord(payload) ? { ...payload, id: payload.id ?? randomUUID() } : payload);
     const current = storey.markers.find(({ id }) => id === marker.id);
     // Moldura posta depois dele: editar no lugar pode, mover para fora não.
     const moved = current?.col !== marker.col || current.row !== marker.row;
-    if (moved) requirePointsInFrame(store, [{ x: marker.col, y: marker.row }]);
+    if (moved) requirePointsInFrame(storey, [{ x: marker.col, y: marker.row }]);
     if (!current && storey.markers.length >= LIMITS.sceneMarkers) fail("Limite de {n} marcadores na cena: apague algum.", { n: LIMITS.sceneMarkers });
     // Entrada apagada nesse meio-tempo: o marcador fica sem a ligação.
     if (!journal.some(({ id }) => id === marker.journalId)) delete marker.journalId;
@@ -60,7 +60,7 @@ export const markerHandlers: HandlerMap = {
 
   "marker:remove": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = pieceStorey(store, player, "markers", payload?.id);
     const marker = storey.markers.find(({ id }) => id === payload?.id) ?? fail("Esse marcador não existe mais.");
     storey.markers = storey.markers.filter((other) => other !== marker);
   },

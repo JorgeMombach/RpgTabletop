@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { geometryOf, type Combatant, type GridPos, type TriggerZone, type TriggerZoneView, type ZoneAlert, type ZoneEntry } from "@rpg/shared";
 import { byId } from "./combat";
 import type { Store } from "./store";
-import { storeyOf } from "./storey";
+import { homeOf } from "./storey";
 
 /** Um token que andou: `path` são as casas, da saída à chegada (sem caminho, só as duas). */
 export interface ZoneWalk {
@@ -27,7 +27,9 @@ function entriesIn(zone: TriggerZone, walks: { walk: ZoneWalk; stepsAt: Map<stri
 
 /** Os aliados que andaram juntos: um cartão por zona em que alguém entrou, e a zona de uma vez só fica gasta. */
 export function noteZoneEntries(store: Store, moves: ZoneWalk[]) {
-  const storey = storeyOf(store);
+  // Quem anda junto está no mesmo andar.
+  const storey = moves.length > 0 ? homeOf(store, moves[0].combatant) : undefined;
+  if (!storey) return;
   const armed = storey.zones.filter((zone) => !zone.spent);
   const allies = moves.filter(({ combatant, path }) => combatant.type === "ally" && path.length > 1);
   if (armed.length === 0 || allies.length === 0) return;

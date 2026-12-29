@@ -44,7 +44,7 @@ export const weatherHandlers: HandlerMap = {
   "weather:set": (store, player, payload) => {
     requireGm(player);
     const { battle } = store.game;
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const next = weatherAt(battle.weather, storey);
     if (payload?.kind !== undefined) next.kind = weatherKind(payload.kind);
     if (payload?.intensity !== undefined) {

@@ -31,10 +31,10 @@ export function editDraft(content: StoredScene, edit: (draft: SceneDraft) => voi
   Object.assign(store.game.battle, scene);
   edit({
     get storey() {
-      return storeyOf(store);
+      return storeyOf(store, player);
     },
     get weather() {
-      return weatherAt(store.game.battle.weather, storeyOf(store));
+      return weatherAt(store.game.battle.weather, storeyOf(store, player));
     },
     act(name, payload) {
       const result = applyAction(store, player, name, payload);

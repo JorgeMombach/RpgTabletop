@@ -5,7 +5,7 @@ import type { ServerPlayer } from "../store";
 import { fail, requireInt, requireNumber } from "../validate";
 import type { HandlerMap } from "./types";
 import { requireDrawingInFrame } from "./frameRule";
-import { storeyOf } from "../storey";
+import { pieceStorey, storeyOf } from "../storey";
 
 /** Valida um desenho (do mestre ou do arquivo de sessão), sem o id. */
 export function parseDrawing(raw: unknown): Omit<Drawing, "id"> {
@@ -37,10 +37,10 @@ function erasable(player: ServerPlayer, d: Drawing): boolean {
 
 export const drawingHandlers: HandlerMap = {
   "draw:add": (store, player, payload) => {
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const gm = player.role === "gm";
     const drawing: Drawing = { id: randomUUID(), ...parseDrawing(payload) };
-    requireDrawingInFrame(store, drawing.points);
+    requireDrawingInFrame(storey, drawing.points);
     if (!gm) {
       // Jogador: só setas, à vista de todos, com a marca de quem desenhou.
       if (drawing.kind !== "arrow") fail("Jogadores desenham só setas.");
@@ -56,14 +56,14 @@ export const drawingHandlers: HandlerMap = {
   },
 
   "draw:remove": (store, player, payload) => {
-    const storey = storeyOf(store);
+    const storey = pieceStorey(store, player, "drawings", payload?.id);
     const drawing = storey.drawings.find((d) => d.id === payload?.id) ?? fail("Desenho não encontrado.");
     if (!erasable(player, drawing)) fail("Você só apaga as suas setas.");
     storey.drawings = storey.drawings.filter((d) => d !== drawing);
   },
 
   "draw:clear": (store, player) => {
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     storey.drawings = player.role === "gm" ? [] : storey.drawings.filter((d) => d.authorId !== player.id);
   },
 
@@ -74,7 +74,7 @@ export const drawingHandlers: HandlerMap = {
       fail("Caminho da borracha inválido.");
     const radius = requireNumber(payload.radius, "Tamanho da borracha", LIMITS.eraserRadius.min, LIMITS.eraserRadius.max);
     const path = pathOf(raw);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const out: Drawing[] = [];
     for (const d of storey.drawings) {
       const left = erasable(player, d) ? eraseDrawing(d, path, radius, LIMITS.drawingNumbers) : null;

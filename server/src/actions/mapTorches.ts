@@ -17,7 +17,7 @@ import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { pieceStorey, storeyOf } from "../storey";
 
 /** Ponto do mapa, em casas (qualquer lugar, como as pontas das paredes livres), em centésimos. */
 function spot(raw: Record<string, unknown>): { col: number; row: number } {
@@ -69,9 +69,9 @@ export function dropLooseSconces(storey: StoreyContent) {
 export const mapTorchHandlers: HandlerMap = {
   "maptorch:add": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const torch: MapTorch = { id: randomUUID(), ...parseMapTorch(payload) };
-    requirePointsInFrame(store, [{ x: torch.col, y: torch.row }]);
+    requirePointsInFrame(storey, [{ x: torch.col, y: torch.row }]);
     requirePlace(torch.style, torch, storey.walls);
     if (storey.torches.length >= LIMITS.mapTorches) fail("Limite de {n} tochas no mapa: apague algumas.", { n: LIMITS.mapTorches });
     storey.torches.push(torch);
@@ -80,24 +80,26 @@ export const mapTorchHandlers: HandlerMap = {
 
   "maptorch:move": (store, player, payload) => {
     requireGm(player);
-    const torch = storeyOf(store).torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
+    const storey = pieceStorey(store, player, "torches", payload?.id);
+    const torch = storey.torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
     const next = spot(payload as unknown as Record<string, unknown>);
-    requirePointsInFrame(store, [{ x: next.col, y: next.row }]);
-    requirePlace(torch.style, next, storeyOf(store).walls);
+    requirePointsInFrame(storey, [{ x: next.col, y: next.row }]);
+    requirePlace(torch.style, next, storey.walls);
     const facing = torch.style === "sconce" && payload.facing !== undefined ? facingOf(payload.facing) : torch.facing;
     Object.assign(torch, next, facing === undefined ? {} : { facing });
   },
 
   "maptorch:remove": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = pieceStorey(store, player, "torches", payload?.id);
     const torch = storey.torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
     storey.torches = storey.torches.filter((t) => t !== torch);
   },
 
   "maptorch:light": (store, player, payload) => {
     requireGm(player);
-    const torch = storeyOf(store).torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
+    const storey = pieceStorey(store, player, "torches", payload?.id);
+    const torch = storey.torches.find((t) => t.id === payload?.id) ?? fail("Tocha não encontrada.");
     if (payload.lit === true) delete torch.out;
     else torch.out = true;
   },
@@ -111,12 +113,13 @@ export const mapTorchHandlers: HandlerMap = {
     const { min, max } = LIMITS.wallEraserRadius;
     const radius = requireNumber(payload.radius, "Tamanho da borracha", min, max);
     const path = pathOf(raw);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     storey.torches = storey.torches.filter((t) => !eraseMapTorch(t, path, radius));
   },
 
   "maptorch:clear": (store, player) => {
     requireGm(player);
-    storeyOf(store).torches = [];
+    const storey = storeyOf(store, player);
+    storey.torches = [];
   },
 };

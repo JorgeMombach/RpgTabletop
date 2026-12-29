@@ -10,6 +10,7 @@ import {
   type Scene,
   type Stair,
   type StoredScene,
+  type Storey,
   type StoreyPos,
   type Wall,
   type WaterCurrent,
@@ -23,7 +24,7 @@ import { markFloors } from "./floor";
 import { frameOf } from "./map";
 import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
-import { emptyStorey, entryStorey, putBack, sceneWeather, setIndoor, storeyOf } from "../storey";
+import { emptyStorey, entryStorey, putBack, sceneWeather, setIndoor } from "../storey";
 import type { HandlerMap } from "./types";
 import { syncLight } from "./clock";
 
@@ -48,11 +49,15 @@ export function findScene(store: Store, id: unknown): Scene {
   return store.game.scenes.find((s) => s.id === id) ?? fail("Cena não encontrada.");
 }
 
+/** Andar vazio com o grid e a moldura de outro. */
+export function blankLike({ map }: Storey, name?: string): Storey {
+  return emptyStorey({ ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 }, name);
+}
+
 /** Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). */
 export function emptyScene(store: Store): StoredScene {
-  const { map } = storeyOf(store);
   return {
-    storeys: [emptyStorey({ ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 })],
+    storeys: [blankLike(entryStorey(store.game.battle))],
     mobs: [],
     npcs: [],
     weather: sceneWeather(defaultWeather()),
@@ -143,13 +148,15 @@ export const sceneHandlers: HandlerMap = {
 
     const { allyPos, ...content } = next;
     // Versão nova da imagem: o servidor reenvia o mapa a todos.
-    const imageVersion = storeyOf(store).map.imageVersion + 1;
+    const imageVersion = entryStorey(game.battle).map.imageVersion + 1;
     // O terreno, o relevo e o piso vão com os andares: a cena que abre fica com os dela, e todos recebem o inteiro.
     Object.assign(game.battle, content);
-    for (const storey of content.storeys) storey.map = { ...storey.map, imageVersion };
-    markTerrain(store, "all");
-    markRelief(store, "all");
-    markFloors(store, "all");
+    for (const storey of content.storeys) {
+      storey.map = { ...storey.map, imageVersion };
+      markTerrain(store, storey, "all");
+      markRelief(store, storey, "all");
+      markFloors(store, storey, "all");
+    }
     for (const ally of game.allies) putBack(ally, allyPos[ally.id]);
     // O "Desfazer" de remoção e de conjunto é da cena que saiu.
     store.removedMobs.clear();

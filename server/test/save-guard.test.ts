@@ -368,6 +368,7 @@ function fullGame(playerId: string, gmId: string): GameState {
   const hall: Required<Storey> = {
     id: HALL,
     name: "Salão",
+    entry: true,
     indoor: true,
     map: {
       image: PNG,
@@ -501,6 +502,7 @@ function fullGame(playerId: string, gmId: string): GameState {
   const crypt: Required<Storey> = {
     id: CRYPT,
     name: "Cripta",
+    entry: true,
     indoor: true,
     // A versão da imagem de uma cena guardada não importa (zera ao carregar).
     map: { ...battle.storeys[0].map, image: null, imageVersion: 0 },
@@ -773,7 +775,7 @@ describe("aviso de Limpar campo e de apagar cena", () => {
     const { storeys: storeysBefore, ...sceneBefore } = before;
     const { storeys: storeysAfter, ...sceneAfter } = after;
     const { storeys: storeysEmpty, ...sceneEmpty } = empty;
-    const { map: mapBefore, id: _idBefore, name: _nameBefore, ...contentBefore } = storeysBefore[0];
+    const { map: mapBefore, id: _idBefore, name: _nameBefore, entry: _entryBefore, ...contentBefore } = storeysBefore[0];
     const { map: mapAfter, id: _idAfter, name: _nameAfter, ...contentAfter } = storeysAfter[0];
     const { map: _emptyMap, id: _idEmpty, name: _nameEmpty, ...contentEmpty } = storeysEmpty[0];
 

@@ -235,7 +235,7 @@ export interface Combatant {
   avatar?: string;
   color: string;
   pos: GridPos | null;
-  /** O andar em que está (B-88). Só quem está no mapa tem; o servidor não manda ao client. */
+  /** O andar em que está (B-88): só quem está no mapa tem. Ao client só chega o de quem está em outro andar, e sem `pos`. */
   storeyId?: string;
   initiative: number | null;
   initRoll: number | null;
@@ -1107,6 +1107,18 @@ export interface StoreyContent {
 export interface Storey extends StoreyContent {
   id: string;
   name: string;
+  /** O andar de entrada: o que vê quem está sem personagem no mapa. Sem a marca em nenhum, é o primeiro. */
+  entry?: true;
+}
+
+/** Um andar na lista de quem recebe a cena. */
+export interface StoreyInfo {
+  id: string;
+  name: string;
+  /** Quantos personagens há nele, sem contar os invocados. */
+  characters: number;
+  /** Só para o mestre. */
+  entry?: true;
 }
 
 /** Nome do andar com que toda cena começa. */
@@ -1117,7 +1129,7 @@ export type SceneWeather = Omit<WeatherState, "indoor" | "light">;
 
 /** O que muda de uma cena para outra: os andares, as criaturas (cada uma sabe em que andar está) e o clima. */
 export interface SceneContent {
-  /** Sempre há pelo menos um; o primeiro é o de entrada. */
+  /** Do mais baixo ao mais alto. Sempre há pelo menos um. */
   storeys: Storey[];
   mobs: Combatant[];
   /** NPCs neutros: saem ao limpar o campo, como os mobs. */
@@ -1382,6 +1394,8 @@ export interface ClientState {
   maxPlayers: number;
   templates: MobTemplate[];
   allies: Combatant[];
+  /** Só com mais de um andar (B-88): o que a pessoa vê, e os que ela conhece. O mestre conhece todos; o jogador, os que têm aliado. */
+  storeys?: { seen: string; list: StoreyInfo[] };
   battle: {
     /** A imagem do mapa vai num evento separado (`map:image`). */
     map: MapConfig & { imageVersion: number; hasImage: boolean };

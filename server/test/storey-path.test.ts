@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import { emptyFog, type ActionName, type ActionPayloads, type ActionResult, type SceneContent } from "@rpg/shared";
 import { emptyScene } from "../src/actions/scenes";
 import { Store } from "../src/store";
-import { everyStorey, storeyOf } from "../src/storey";
+import { everyStorey, entryStorey } from "../src/storey";
 import { viewFor } from "../src/view";
 import { act, join, useServer } from "./helpers";
 
@@ -27,7 +27,7 @@ describe("caminho único até o andar", () => {
     const sources = files.filter((file) => file.endsWith(".ts") && !file.startsWith("catalog/") && !ALLOWED.has(file));
     assert.ok(sources.length > 60, "a busca tem que achar os arquivos");
     const found = sources.flatMap((file) => shortcuts(readFileSync(path.join(SOURCE, file), "utf8")).map((text) => `${file}: ${text}`));
-    assert.deepEqual(found, [], "use storeyOf(store) e putAt(store, …)");
+    assert.deepEqual(found, [], "use entryStorey(store.game.battle) e putAt(store, …)");
   });
 
   it("a busca pega os jeitos de escrever o atalho", () => {
@@ -39,9 +39,9 @@ describe("caminho único até o andar", () => {
     const store = new Store(6);
     const stored = emptyScene(store);
     store.game.scenes.push({ id: "guardada", name: "Porão", stored });
-    storeyOf(store).fog = { ...emptyFog(), enabled: true };
+    entryStorey(store.game.battle).fog = { ...emptyFog(), enabled: true };
     assert.equal(store.game.battle.storeys[0].fog.enabled, true);
-    assert.deepEqual(everyStorey(store), [storeyOf(store), ...stored.storeys]);
+    assert.deepEqual(everyStorey(store), [entryStorey(store.game.battle), ...stored.storeys]);
     assert.equal(stored.storeys[0].fog.enabled, false);
   });
 });

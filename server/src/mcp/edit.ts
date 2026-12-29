@@ -92,9 +92,9 @@ function putLayers(store: Store, scene: Scene, source: MapLayers, layers: readon
       setIndoor(target, source.weather.indoor);
       continue;
     }
-    if (onTable && layer === "terrain") markTerrain(store, changedChunks(target.terrain, source.terrain));
-    if (onTable && layer === "relief") markRelief(store, changedChunks(target.relief, source.relief));
-    if (onTable && layer === "floors") markFloors(store, changedChunks(target.floors, source.floors));
+    if (onTable && layer === "terrain") markTerrain(store, target, changedChunks(target.terrain, source.terrain));
+    if (onTable && layer === "relief") markRelief(store, target, changedChunks(target.relief, source.relief));
+    if (onTable && layer === "floors") markFloors(store, target, changedChunks(target.floors, source.floors));
     copyLayer(target, source, layer);
   }
   store.revision++;

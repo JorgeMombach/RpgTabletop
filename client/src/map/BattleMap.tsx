@@ -341,6 +341,7 @@ const MAP_STATE_KEYS = [
   "host",
 ] as const satisfies readonly (keyof ClientState)[];
 const MAP_STATE_IGNORED = [
+  "storeys",
   "log",
   "scenes",
   "tables",

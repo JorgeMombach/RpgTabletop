@@ -86,7 +86,7 @@ import { parseZone } from "./actions/zones";
 import { parseMapTorch } from "./actions/mapTorches";
 import { weatherFromFile } from "./actions/weather";
 import type { ServerPlayer, Store } from "./store";
-import { everyStorey, sceneWeather, storeyOf } from "./storey";
+import { entryStorey, everyStorey, sceneWeather } from "./storey";
 import { fail, requireImage, requireInt, requireName, requireNumber, requireString, validArea, validSpellArea } from "./validate";
 
 /** Estado atual em formato de arquivo (ADR-17). Sem tokens nem chave de mestre. */
@@ -832,16 +832,20 @@ function storeysFromFile(b: Obj, ids: Set<string>, indoor: boolean | undefined):
       id: requireString(storey.id, "Andar"),
       name: text(storey.name, "andar", LIMITS.storeyName).trim() || fail("Arquivo inválido: {what}.", { what: "andar" }),
       ...storeyContent(storey, ids),
+      ...(storey.entry !== undefined && bool(storey.entry, "andar") && { entry: true as const }),
       ...(storey.indoor !== undefined && bool(storey.indoor, "andar") && { indoor: true as const }),
     };
   });
   if (storeys.length === 0 || new Set(storeys.map(({ id }) => id)).size !== storeys.length) fail("Arquivo inválido: {what}.", { what: "andares" });
+  // Só um é o de entrada: num arquivo mexido à mão com dois, vale o primeiro.
+  const entry = storeys.find((storey) => storey.entry);
+  for (const storey of storeys) if (storey !== entry) delete storey.entry;
   return storeys;
 }
 
 /** O andar em que alguém está: o do arquivo ou, sem ele (arquivo antigo), o de entrada. */
 function storeyIdFrom(raw: unknown, storeys: Storey[]): string {
-  if (raw === undefined) return storeys[0].id;
+  if (raw === undefined) return entryStorey({ storeys }).id;
   return storeys.find(({ id }) => id === raw)?.id ?? fail("Arquivo inválido: {what}.", { what: "andar" });
 }
 
@@ -991,15 +995,17 @@ export function importSession(store: Store, gm: ServerPlayer, raw: unknown) {
   for (const d of storeys.flatMap(({ drawings }) => drawings)) if (d.authorId) d.authorId = owner(d.authorId);
 
   // A versão nova faz o servidor reenviar a imagem do mapa a todos.
-  const imageVersion = storeyOf(store).map.imageVersion + 1;
+  const imageVersion = entryStorey(store.game.battle).map.imageVersion + 1;
   for (const { map } of game.battle.storeys) map.imageVersion = imageVersion;
   store.game = game;
   syncLight(store);
   // O diário (Passo 14) também vai à parte: a versão nova faz cada um receber o do arquivo.
   store.journalVersion++;
-  markTerrain(store, "all");
-  markRelief(store, "all");
-  markFloors(store, "all");
+  for (const storey of game.battle.storeys) {
+    markTerrain(store, storey, "all");
+    markRelief(store, storey, "all");
+    markFloors(store, storey, "all");
+  }
   // Disputa de loot não vai no arquivo: o baú volta aberto, no modo Pegar.
   store.lootCount = null;
   store.turnClock = null;

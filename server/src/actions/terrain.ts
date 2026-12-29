@@ -1,9 +1,9 @@
-import { decodeLayer, isChunkKey, LIMITS, paintTerrain, TERRAINS, type TerrainChunk, type TerrainChunks, type TerrainStroke } from "@rpg/shared";
+import { decodeLayer, isChunkKey, LIMITS, paintTerrain, TERRAINS, type TerrainChunk, type TerrainChunks, type TerrainStroke, type Storey } from "@rpg/shared";
 import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { markGround, storeyOf } from "../storey";
 
 /**
  * Terreno pintado (criação de mapa, entrega 1): só o mestre pinta. Tudo é validado antes de mexer; os pedaços que
@@ -11,12 +11,8 @@ import { storeyOf } from "../storey";
  */
 
 /** O que mandar aos jogadores no próximo envio: só estes pedaços, ou o terreno inteiro (`"all"`). */
-export function markTerrain(store: Store, keys: Iterable<string> | "all") {
-  if (keys === "all" || store.terrainDirty === "all") {
-    store.terrainDirty = "all";
-    return;
-  }
-  for (const key of keys) store.terrainDirty.add(key);
+export function markTerrain(store: Store, storey: Storey, keys: Iterable<string> | "all") {
+  markGround(store.terrainDirty, storey, keys);
 }
 
 /** Um pedaço vindo de fora (ação ou arquivo): só terrenos conhecidos, cada um com 1024 bytes em base64; não vazio. */
@@ -80,30 +76,31 @@ function parseStroke(raw: unknown): TerrainStroke {
 }
 
 /** Guarda o terreno novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
-function commit(store: Store, next: TerrainChunks, changed: Iterable<string>) {
+function commit(store: Store, storey: Storey, next: TerrainChunks, changed: Iterable<string>) {
   if (Object.keys(next).length > LIMITS.terrainChunks) fail("Limite de terreno pintado na cena: apague uma parte antes de pintar mais.");
-  const storey = storeyOf(store);
   if (Object.keys(next).length > 0) storey.terrain = next;
   else delete storey.terrain;
-  markTerrain(store, changed);
+  markTerrain(store, storey, changed);
 }
 
 export const terrainHandlers: HandlerMap = {
   "terrain:paint": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     const stroke = parseStroke(payload);
     // Numa cópia: os pedaços tocados viram objetos novos, o terreno da cena só muda se tudo der certo.
-    const next: TerrainChunks = { ...storeyOf(store).terrain };
-    const changed = paintTerrain(next, stroke, undefined, storeyOf(store).map.frame);
-    commit(store, next, changed);
+    const next: TerrainChunks = { ...storey.terrain };
+    const changed = paintTerrain(next, stroke, undefined, storey.map.frame);
+    commit(store, storey, next, changed);
   },
 
   // Desfazer do mestre: repõe os pedaços como estavam (`null` = o pedaço não existia).
   "terrain:restore": (store, player, payload) => {
     requireGm(player);
+    const storey = storeyOf(store, player);
     const raw = payload?.chunks;
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail("Terreno inválido.");
-    const next: TerrainChunks = { ...storeyOf(store).terrain };
+    const next: TerrainChunks = { ...storey.terrain };
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Terreno inválido.");
     for (const [key, chunk] of entries) {
@@ -113,6 +110,7 @@ export const terrainHandlers: HandlerMap = {
     }
     commit(
       store,
+      storey,
       next,
       entries.map(([key]) => key),
     );
@@ -120,7 +118,8 @@ export const terrainHandlers: HandlerMap = {
 
   "terrain:clear": (store, player) => {
     requireGm(player);
-    delete storeyOf(store).terrain;
-    markTerrain(store, "all");
+    const storey = storeyOf(store, player);
+    delete storey.terrain;
+    markTerrain(store, storey, "all");
   },
 };

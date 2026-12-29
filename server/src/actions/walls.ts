@@ -5,7 +5,7 @@ import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
-import { storeyOf } from "../storey";
+import { pieceStorey, storeyOf } from "../storey";
 
 /**
  * Ponta da parede, em casas do grid: inteira no canto (traço "nos cantos") ou fracionada (traço livre, L5),
@@ -64,10 +64,10 @@ function findWall(walls: Wall[], id: unknown): Wall {
 export const wallHandlers: HandlerMap = {
   "wall:add": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     if (payload?.door === true && payload.window === true) fail("Escolha porta ou janela, não as duas.");
     const wall: Wall = { id: randomUUID(), ...parseWall({ from: payload?.from, to: payload?.to, thickness: payload?.thickness, style: payload?.style }) };
-    requirePointsInFrame(store, [
+    requirePointsInFrame(storey, [
       { x: wall.from.col, y: wall.from.row },
       { x: wall.to.col, y: wall.to.row },
     ]);
@@ -83,7 +83,7 @@ export const wallHandlers: HandlerMap = {
 
   "wall:remove": (store, player, payload) => {
     requireGm(player);
-    const storey = storeyOf(store);
+    const storey = pieceStorey(store, player, "walls", payload?.id);
     const wall = findWall(storey.walls, payload?.id);
     storey.walls = storey.walls.filter((w) => w !== wall);
   },
@@ -97,7 +97,7 @@ export const wallHandlers: HandlerMap = {
     const { min, max } = LIMITS.wallEraserRadius;
     const radius = requireNumber(payload.radius, "Tamanho da borracha", min, max);
     const path = pathOf(raw);
-    const storey = storeyOf(store);
+    const storey = storeyOf(store, player);
     const out: Wall[] = [];
     const ids: string[] = [];
     for (const w of storey.walls) {
@@ -122,9 +122,10 @@ export const wallHandlers: HandlerMap = {
     requireGm(player);
     const ids = payload?.ids;
     if (!Array.isArray(ids) || ids.length === 0 || ids.length > LIMITS.walls) fail("Paredes inválidas.");
+    const storey = pieceStorey(store, player, "walls", ids[0]);
     const style = payload.style === null ? null : styleOf(payload.style);
     // Confere todas antes de mudar alguma.
-    const targets = ids.map((id) => findWall(storeyOf(store).walls, id));
+    const targets = ids.map((id) => findWall(storey.walls, id));
     for (const w of targets) {
       if (style) w.style = style;
       else delete w.style;
@@ -133,19 +134,22 @@ export const wallHandlers: HandlerMap = {
 
   "wall:clear": (store, player) => {
     requireGm(player);
-    storeyOf(store).walls = [];
+    const storey = storeyOf(store, player);
+    storey.walls = [];
   },
 
   "window:set": (store, player, payload) => {
     requireGm(player);
-    const target = findWall(storeyOf(store).walls, payload?.id);
+    const storey = pieceStorey(store, player, "walls", payload?.id);
+    const target = findWall(storey.walls, payload?.id);
     if (!target.window) fail("Isso é uma parede, não uma janela.");
     if (typeof payload.closed !== "boolean") fail("Valor inválido.");
     target.window = payload.closed ? { closed: true } : {};
   },
 
   "door:set": (store, player, payload) => {
-    const { door } = findWall(storeyOf(store).walls, payload?.id);
+    const storey = pieceStorey(store, player, "walls", payload?.id);
+    const { door } = findWall(storey.walls, payload?.id);
     const gm = player.role === "gm";
     // Para o jogador, a porta secreta é parede: a mesma resposta, para a recusa não entregar qual é.
     if (!door || (!gm && door.secret)) fail("Isso é uma parede, não uma porta.");
