@@ -4,6 +4,7 @@ import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como os objetos: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -49,17 +50,17 @@ function findShip(ships: Ship[], id: unknown): Ship {
 export const shipHandlers: HandlerMap = {
   "ship:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const ship: Ship = { id: newId(), ...parseShip(payload) };
     requirePointsInFrame(store, shipEnds(ship));
-    if (battle.ships.length >= LIMITS.ships) fail("Limite de {n} navios por cena.", { n: LIMITS.ships });
-    battle.ships.push(ship);
+    if (storey.ships.length >= LIMITS.ships) fail("Limite de {n} navios por cena.", { n: LIMITS.ships });
+    storey.ships.push(ship);
     return [ship.id];
   },
 
   "ship:update": (store, player, payload) => {
     requireGm(player);
-    const ship = findShip(store.game.battle.ships, payload?.id);
+    const ship = findShip(storeyOf(store).ships, payload?.id);
     // Confere tudo (com o resultado inteiro) antes de mudar.
     const next = parseShip({
       kind: payload.kind ?? ship.kind,
@@ -81,6 +82,6 @@ export const shipHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Navio inválido.");
     const removing = new Set<string>(ids);
-    store.game.battle.ships = store.game.battle.ships.filter((ship) => !removing.has(ship.id));
+    storeyOf(store).ships = storeyOf(store).ships.filter((ship) => !removing.has(ship.id));
   },
 };

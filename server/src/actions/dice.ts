@@ -28,6 +28,7 @@ import { fail, requireString, fillMessage, validArea, type ErrorParams } from ".
 import { seenByPlayers } from "../view";
 import { applyRollHp, editable, requireGm, undoRollHp } from "./combatants";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /** Aviso à mesa quando o mestre muda as rolagens fora de combate, como nas outras regras. */
 const OUTSIDE_NOTICE: Record<OutsideRolls, string> = {
@@ -230,7 +231,7 @@ function attackTargets(
   if (hasEffect) {
     targetEffectId = requireString(rawEffect, "Efeito");
     const effectId = targetEffectId;
-    if (!store.game.battle.effects.some((e) => e.id === effectId)) fail("Efeito não encontrado.");
+    if (!storeyOf(store).effects.some((e) => e.id === effectId)) fail("Efeito não encontrado.");
   }
   let fx: AttackFx | undefined;
   if (payload.fx !== undefined && payload.fx !== null) {
@@ -254,7 +255,7 @@ function withAreaTargets(
   targets: Pick<LogEntry, "targetIds" | "targetEffectId">,
   marked: Area | undefined,
 ): { targetIds?: string[]; left: number } {
-  const { effects, map } = store.game.battle;
+  const { effects, map } = storeyOf(store);
   const aimed = targets.targetIds ?? [];
   const fixed = effects.find((effect) => effect.id === targets.targetEffectId && effect.active);
   const areas = [...(fixed ? [fixed] : []), ...(marked ? [{ area: marked }] : [])];

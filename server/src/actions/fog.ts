@@ -4,6 +4,7 @@ import { fail, isRecord, requireInt } from "../validate";
 import type { Store } from "../store";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 function fogRect(raw: unknown): FogRect {
   if (!isRecord(raw)) fail("Área da névoa inválida.");
@@ -22,7 +23,7 @@ function fogRect(raw: unknown): FogRect {
 function covered(store: Store, fog: FogState, rects: FogRect[]) {
   const inside = (col: number, row: number) => rects.some((r) => col >= r.col && col < r.col + r.w && row >= r.row && row < r.row + r.h);
   // A marca guarda só o lado da forma: no hex (Passo 16) a forma vem da geometria pelo tamanho.
-  const geometry = geometryOf(store.game.battle.map.grid);
+  const geometry = geometryOf(storeyOf(store).map.grid);
   fog.lastSeen = fog.lastSeen.filter((m) => !geometry.footprint(m.pos, sizeOfSpan(m.span)).some((p) => inside(p.col, p.row)));
   // NPC que ficou embaixo é esquecido (se alguém ainda o vê, a visão encontra de novo).
   const npcs = store.game.battle.npcs;
@@ -39,7 +40,7 @@ export const fogHandlers: HandlerMap = {
   "fog:set": (store, player, payload) => {
     requireGm(player);
     if (typeof payload?.enabled !== "boolean") fail("Informe se a névoa fica ligada.");
-    store.game.battle.fog.enabled = payload.enabled;
+    storeyOf(store).fog.enabled = payload.enabled;
   },
 
   "fog:paint": (store, player, payload) => {
@@ -49,8 +50,8 @@ export const fogHandlers: HandlerMap = {
     if (payload.rects.length > LIMITS.fogRects) fail("Pincelada grande demais: pinte em partes.");
     // Valida tudo antes de pintar.
     const rects = payload.rects.map(fogRect);
-    for (const r of rects) paintFog(store.game.battle.fog, r, payload.reveal);
-    if (!payload.reveal) covered(store, store.game.battle.fog, rects);
+    for (const r of rects) paintFog(storeyOf(store).fog, r, payload.reveal);
+    if (!payload.reveal) covered(store, storeyOf(store).fog, rects);
   },
 
   "fog:room": (store, player, payload) => {
@@ -59,33 +60,33 @@ export const fogHandlers: HandlerMap = {
     const raw: Record<string, unknown> = isRecord(payload.cell) ? payload.cell : {};
     const lim = LIMITS.gridCoord;
     const cell = { col: requireInt(raw.col, "Coluna", -lim, lim), row: requireInt(raw.row, "Linha", -lim, lim) };
-    const { battle } = store.game;
-    const cells = roomCells(cell, battle.walls, LIMITS.fogRoom, battle.map.grid);
+    const storey = storeyOf(store);
+    const cells = roomCells(cell, storey.walls, LIMITS.fogRoom, storey.map.grid);
     if (!cells) fail("Essa área não está fechada por paredes e portas: feche o cômodo ou use o pincel ou o retângulo.");
     const rects = cellsToRects(cells);
-    for (const r of rects) paintFog(battle.fog, r, payload.reveal);
-    if (!payload.reveal) covered(store, battle.fog, rects);
+    for (const r of rects) paintFog(storey.fog, r, payload.reveal);
+    if (!payload.reveal) covered(store, storey.fog, rects);
   },
 
   "fog:vision": (store, player, payload) => {
     requireGm(player);
     if (typeof payload?.enabled !== "boolean") fail("Informe se a visão dos personagens fica ligada.");
-    store.game.battle.fog.vision = payload.enabled;
+    storeyOf(store).fog.vision = payload.enabled;
   },
 
   "fog:range": (store, player, payload) => {
     requireGm(player);
     const feet = payload?.feet === null ? null : requireInt(payload?.feet, "Alcance", LIMITS.visionFeet.min, LIMITS.visionFeet.max);
-    store.game.battle.fog.range = feet;
+    storeyOf(store).fog.range = feet;
     forgetSight(store);
   },
 
   "fog:reset": (store, player) => {
     requireGm(player);
-    store.game.battle.fog.revealed = {};
-    store.game.battle.fog.explored = {};
-    store.game.battle.fog.lastSeen = [];
-    store.game.battle.fog.foundNpcs = [];
+    storeyOf(store).fog.revealed = {};
+    storeyOf(store).fog.explored = {};
+    storeyOf(store).fog.lastSeen = [];
+    storeyOf(store).fog.foundNpcs = [];
     // Quem sumiu porque o mapa foi coberto não deixa "?" (antes era preciso cobrir duas vezes).
     forgetSight(store);
   },

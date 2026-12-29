@@ -24,6 +24,7 @@ import { markFloors } from "./floor";
 import { frameOf } from "./map";
 import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
+import { storeyOf } from "../storey";
 import type { HandlerMap } from "./types";
 import { syncLight } from "./clock";
 
@@ -50,7 +51,7 @@ export function findScene(store: Store, id: unknown): Scene {
 
 /** Cena vazia com o mesmo grid da atual (mapas da mesma campanha costumam ter a mesma escala). */
 export function emptyScene(store: Store): StoredScene {
-  const { map } = store.game.battle;
+  const { map } = storeyOf(store);
   return {
     map: { ...map, image: null, imageVersion: 0, rotation: 0, imageScale: 1 },
     mobs: [],
@@ -77,31 +78,11 @@ export function emptyScene(store: Store): StoredScene {
 /** Tira o conteúdo da cena ativa de `battle` (com as posições dos aliados) para guardar. */
 export function storeActive(store: Store): StoredScene {
   const { battle, allies } = store.game;
+  const { mobs, npcs, weather } = battle;
   const allyPos: Record<string, GridPos> = {};
   for (const a of allies) if (a.pos) allyPos[a.id] = a.pos;
-  const {
-    map,
-    mobs,
-    npcs,
-    effects,
-    drawings,
-    walls,
-    torches,
-    markers,
-    zones,
-    chests,
-    props,
-    bridges,
-    ships,
-    houses,
-    stairs,
-    currents,
-    weather,
-    fog,
-    terrain,
-    relief,
-    floors,
-  } = battle;
+  const { map, effects, drawings, walls, torches, markers, zones, chests, props, bridges, ships, houses, stairs, currents, fog, terrain, relief, floors } =
+    storeyOf(store);
   return {
     map,
     mobs,
@@ -200,15 +181,16 @@ export const sceneHandlers: HandlerMap = {
 
     const { allyPos, ...content } = next;
     // Versão nova da imagem: o servidor reenvia o mapa a todos.
-    const imageVersion = game.battle.map.imageVersion + 1;
+    const imageVersion = storeyOf(store).map.imageVersion + 1;
     Object.assign(game.battle, content, { map: { ...content.map, imageVersion } });
     // Terreno é da cena: a que abre fica com o dela (ou nenhum), e todos recebem o inteiro.
-    if (content.terrain) game.battle.terrain = content.terrain;
-    else delete game.battle.terrain;
-    if (content.relief) game.battle.relief = content.relief;
-    else delete game.battle.relief;
-    if (content.floors) game.battle.floors = content.floors;
-    else delete game.battle.floors;
+    const storey = storeyOf(store);
+    if (content.terrain) storey.terrain = content.terrain;
+    else delete storey.terrain;
+    if (content.relief) storey.relief = content.relief;
+    else delete storey.relief;
+    if (content.floors) storey.floors = content.floors;
+    else delete storey.floors;
     markTerrain(store, "all");
     markRelief(store, "all");
     markFloors(store, "all");

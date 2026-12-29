@@ -34,6 +34,7 @@ import { requireTurnFor } from "./rules";
 import { attacksOf } from "./sheet";
 import { leaveOrder } from "./turn";
 import type { HandlerMap } from "./types";
+import { everyStorey, storeyOf } from "../storey";
 
 /** Janela do "Desfazer" depois de remover um mob. */
 export const UNDO_WINDOW_MS = 60_000;
@@ -83,7 +84,7 @@ function sizeOf(raw: unknown): Size | undefined {
  */
 export function moveOutIfGrown(store: Store, target: Combatant, oldSize: Size | undefined) {
   if (!target.pos || sizeSpan(target.size) <= sizeSpan(oldSize) || sharesCell(target.size)) return;
-  const { grid } = store.game.battle.map;
+  const { grid } = storeyOf(store).map;
   const others = occupiedCells(
     allCombatants(store).filter((c) => c !== target),
     grid,
@@ -414,7 +415,7 @@ function giveAlly(store: Store, ally: Combatant, playerId: string) {
   const from = ally.ownerId;
   const moved = new Set([ally.id, ...store.game.allies.filter((a) => a.summonerId === ally.id).map((a) => a.id)]);
   for (const a of store.game.allies) if (moved.has(a.id)) a.ownerId = playerId;
-  for (const e of store.game.battle.effects) {
+  for (const e of storeyOf(store).effects) {
     if (e.casterId && moved.has(e.casterId) && e.ownerId === from) e.ownerId = playerId;
   }
 }
@@ -461,7 +462,7 @@ function restoreRemoved(store: Store, id: string) {
   const { combat } = store.game.battle;
   const list = store.game.battle[removed.list];
   list.splice(Math.min(removed.index, list.length), 0, removed.mob);
-  for (const e of store.game.battle.effects) if (removed.followerIds.includes(e.id) && e.casterId === id) e.followId = id;
+  for (const e of storeyOf(store).effects) if (removed.followerIds.includes(e.id) && e.casterId === id) e.followId = id;
   // A ordem existe também antes do combate começar (lista de iniciativa já rolada).
   if (removed.orderIndex !== null) {
     const at = Math.min(removed.orderIndex, combat.order.length);
@@ -663,7 +664,7 @@ export const combatantHandlers: HandlerMap = {
     const color = colorOf(payload.color, palette, list.length);
     newCombatant(summoner.type, { ...payload, name: base }, color, player.role === "gm");
 
-    const { grid } = store.game.battle.map;
+    const { grid } = storeyOf(store).map;
     const occupied = () => occupiedCells(allCombatants(store), grid);
     const summons: Combatant[] = [];
     // Vários iguais: "Esqueleto 1", "Esqueleto 2"…, continuando do maior número em uso ("Zumbi 4" se já há
@@ -727,8 +728,8 @@ export const combatantHandlers: HandlerMap = {
     if (gone.sockets.size > 0) fail("{player} está na mesa: só dá para tirar da lista quem já saiu.", { player: gone.name });
     const { game } = store;
     for (const ally of game.allies) if (ally.ownerId === gone.id) delete ally.ownerId;
-    for (const place of [game.battle, ...game.scenes.flatMap((scene) => scene.stored ?? [])]) {
-      for (const effect of place.effects) {
+    for (const storey of everyStorey(store)) {
+      for (const effect of storey.effects) {
         if (effect.ownerId === gone.id) effect.ownerId = player.id;
         if (effect.revertTo?.ownerId === gone.id) effect.revertTo.ownerId = player.id;
       }

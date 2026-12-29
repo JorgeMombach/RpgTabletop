@@ -26,6 +26,7 @@ import { requireTokenInFrame } from "./frameRule";
 import { logSystem, whoIs } from "./dice";
 import { attackFields, elementOf, itemInfoOf, secretOf, sourceOf } from "./sheet";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /** Casa do baú (inteira, uma casa só). */
 function cellOf(raw: Record<string, unknown>): { col: number; row: number } {
@@ -93,28 +94,28 @@ export function parseChest(raw: unknown): MapChest {
 }
 
 function findChest(store: Store, id: unknown): MapChest {
-  return store.game.battle.chests.find((c) => c.id === id) ?? fail("Baú não encontrado.");
+  return storeyOf(store).chests.find((c) => c.id === id) ?? fail("Baú não encontrado.");
 }
 
 function requireFree(store: Store, cell: { col: number; row: number }, except?: string) {
-  const { battle } = store.game;
-  if (battle.chests.some((c) => c.id !== except && c.col === cell.col && c.row === cell.row)) fail("Já tem um baú nessa casa.");
+  const storey = storeyOf(store);
+  if (storey.chests.some((c) => c.id !== except && c.col === cell.col && c.row === cell.row)) fail("Já tem um baú nessa casa.");
   requireTokenInFrame(store, cell, undefined);
   // nada em cima de parede (portas e janelas não contam), pelo centro da casa
-  if (touchesWall(geometryOf(battle.map.grid).center(cell), WALL_CLEARANCE.chest, battle.walls)) fail("Aí tem uma parede.");
+  if (touchesWall(geometryOf(storey.map.grid).center(cell), WALL_CLEARANCE.chest, storey.walls)) fail("Aí tem uma parede.");
 }
 
 /** Baús no mapa (Fase 6, docs/design/baus.md): o mestre põe, edita, move e apaga. */
 export const chestHandlers: HandlerMap = {
   "chest:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const cell = cellOf(payload as unknown as Record<string, unknown>);
     const style = styleOf(payload?.style);
     requireFree(store, cell);
-    if (battle.chests.length >= LIMITS.chests) fail("Limite de {n} baús no mapa.", { n: LIMITS.chests });
+    if (storey.chests.length >= LIMITS.chests) fail("Limite de {n} baús no mapa.", { n: LIMITS.chests });
     const chest: MapChest = { id: randomUUID(), ...cell, name: "Baú", style, loot: [] };
-    battle.chests.push(chest);
+    storey.chests.push(chest);
     return [chest.id];
   },
 
@@ -159,7 +160,7 @@ export const chestHandlers: HandlerMap = {
   "chest:remove": (store, player, payload) => {
     requireGm(player);
     const chest = findChest(store, payload?.id);
-    store.game.battle.chests = store.game.battle.chests.filter((c) => c !== chest);
+    storeyOf(store).chests = storeyOf(store).chests.filter((c) => c !== chest);
     cancelCount(store, chest.id);
   },
 
@@ -318,7 +319,7 @@ export function cancelCount(store: Store, chestId: string) {
 function endCount(store: Store) {
   const count = store.lootCount;
   store.lootCount = null;
-  const chest = count && store.game.battle.chests.find((c) => c.id === count.chestId);
+  const chest = count && storeyOf(store).chests.find((c) => c.id === count.chestId);
   if (!count || !chest) return;
   const charOf = (playerId: string) => store.game.allies.find((a) => a.ownerId === playerId && !a.summonerId);
   const d20 = () => roll("1d20").total;

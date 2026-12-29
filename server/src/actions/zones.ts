@@ -21,6 +21,7 @@ import { showHandout } from "./handout";
 import { block, line } from "./journal";
 import { gridPosOf } from "./map";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 function idOf(raw: unknown): string {
   return typeof raw === "string" && raw && raw.length <= 64 ? raw : fail("Zona inválida.");
@@ -94,7 +95,7 @@ export function parseZone(raw: unknown): TriggerZone {
 }
 
 function findZone(store: Store, id: unknown): TriggerZone {
-  return store.game.battle.zones.find((zone) => zone.id === id) ?? fail("Essa zona não existe mais.");
+  return storeyOf(store).zones.find((zone) => zone.id === id) ?? fail("Essa zona não existe mais.");
 }
 
 function findAlert(store: Store, id: unknown): ZoneAlert {
@@ -103,7 +104,7 @@ function findAlert(store: Store, id: unknown): ZoneAlert {
 
 /** Com moldura, as casas de fora saem (o retângulo pode passar da borda); a zona que já estava lá não muda sozinha. */
 function insideFrame(store: Store, cells: number[]): number[] {
-  const { frame } = store.game.battle.map;
+  const { frame } = storeyOf(store).map;
   if (!frame) return cells;
   const kept: number[] = [];
   for (let index = 0; index + 1 < cells.length; index += 2) {
@@ -136,27 +137,27 @@ export const zoneHandlers: HandlerMap = {
   // Cria ou troca por inteiro; com o `id` de uma apagada, traz de volta (o Desfazer), com a imagem e armada ou não.
   "zone:put": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     // `spent` não vem daqui: editar o texto não arma de novo.
     const zone = parseZone(isRecord(payload) ? { ...payload, id: payload.id ?? randomUUID(), spent: undefined } : payload);
-    const current = battle.zones.find(({ id }) => id === zone.id);
+    const current = storey.zones.find(({ id }) => id === zone.id);
     const before = current ?? store.removedZones.get(zone.id);
     if (JSON.stringify(before?.cells) !== JSON.stringify(zone.cells)) zone.cells = insideFrame(store, zone.cells);
     if (zone.sendTo && !samePlace(before?.sendTo, zone.sendTo)) requireTokenInFrame(store, zone.sendTo, undefined);
-    if (!current && battle.zones.length >= LIMITS.zones) fail("Limite de {n} zonas na cena: apague alguma.", { n: LIMITS.zones });
+    if (!current && storey.zones.length >= LIMITS.zones) fail("Limite de {n} zonas na cena: apague alguma.", { n: LIMITS.zones });
     const image = before?.show?.image;
     if (image && payload.show && payload.show.image === undefined) zone.show = { ...zone.show, image };
     if (before?.spent && !zone.always) zone.spent = true;
-    battle.zones = current ? battle.zones.map((other) => (other === current ? zone : other)) : [...battle.zones, zone];
+    storey.zones = current ? storey.zones.map((other) => (other === current ? zone : other)) : [...storey.zones, zone];
     store.removedZones.delete(zone.id);
     return [zone.id];
   },
 
   "zone:remove": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const zone = findZone(store, payload?.id);
-    battle.zones = battle.zones.filter((other) => other !== zone);
+    storey.zones = storey.zones.filter((other) => other !== zone);
     store.zoneAlerts = store.zoneAlerts.filter((alert) => alert.zoneId !== zone.id);
     store.removedZones.set(zone.id, zone);
   },

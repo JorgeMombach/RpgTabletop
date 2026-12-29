@@ -50,6 +50,7 @@ import { trackLastSeen, updateSight } from "./sight";
 import { collectHits, type HpMemory } from "./hits";
 import { createBroadcastQueue } from "./broadcastQueue";
 import { syncTurnClock } from "./turnClock";
+import { storeyOf } from "./storey";
 
 interface SocketData {
   playerId?: string;
@@ -206,7 +207,7 @@ export function createApp(opts: AppOptions) {
   const hpMemory: HpMemory = new Map();
 
   function mapImage() {
-    const { image, imageVersion } = store.game.battle.map;
+    const { image, imageVersion } = storeyOf(store).map;
     return { version: imageVersion, image };
   }
 
@@ -235,21 +236,21 @@ export function createApp(opts: AppOptions) {
 
   /** Terreno pintado: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function terrainPayload(reset: boolean): TerrainBroadcast {
-    const terrain = store.game.battle.terrain ?? {};
+    const terrain = storeyOf(store).terrain ?? {};
     if (reset || store.terrainDirty === "all") return { reset: true, chunks: { ...terrain } };
     return { reset: false, chunks: Object.fromEntries([...store.terrainDirty].map((key) => [key, terrain[key] ?? null])) };
   }
 
   /** Piso: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function floorsPayload(reset: boolean): FloorBroadcast {
-    const floors = store.game.battle.floors ?? {};
+    const floors = storeyOf(store).floors ?? {};
     if (reset || store.floorsDirty === "all") return { reset: true, chunks: { ...floors } };
     return { reset: false, chunks: Object.fromEntries([...store.floorsDirty].map((key) => [key, floors[key] ?? null])) };
   }
 
   /** Relevo: o inteiro ou só os pedaços que mudaram desde o último envio. */
   function reliefPayload(reset: boolean): ReliefBroadcast {
-    const relief = store.game.battle.relief ?? {};
+    const relief = storeyOf(store).relief ?? {};
     if (reset || store.reliefDirty === "all") return { reset: true, chunks: { ...relief } };
     return { reset: false, chunks: Object.fromEntries([...store.reliefDirty].map((key) => [key, relief[key] ?? null])) };
   }
@@ -270,8 +271,8 @@ export function createApp(opts: AppOptions) {
     trackLastSeen(store);
     syncTurnClock(store);
     // A imagem do mapa é pesada: vai à parte e só quando muda (ADR-05).
-    if (store.game.battle.map.imageVersion !== sentImageVersion) {
-      sentImageVersion = store.game.battle.map.imageVersion;
+    if (storeyOf(store).map.imageVersion !== sentImageVersion) {
+      sentImageVersion = storeyOf(store).map.imageVersion;
       io.to(SESSION_ROOM).emit("map:image", mapImage());
     }
     // O que o mestre mostra para a mesa também vai à parte (pode ter imagem) e só quando muda.
@@ -332,7 +333,7 @@ export function createApp(opts: AppOptions) {
   /** O que vai à parte do estado, para quem acabou de entrar. */
   function sendTable(socket: AppSocket, viewer: ServerPlayer) {
     void socket.join(SESSION_ROOM);
-    if (store.game.battle.map.image) socket.emit("map:image", mapImage());
+    if (storeyOf(store).map.image) socket.emit("map:image", mapImage());
     const card = handoutFor(store.handout, viewer);
     if (card) socket.emit("handout", card);
     socket.emit("terrain", terrainPayload(true));

@@ -5,6 +5,7 @@ import type { ServerPlayer } from "../store";
 import { fail, requireInt, requireNumber } from "../validate";
 import type { HandlerMap } from "./types";
 import { requireDrawingInFrame } from "./frameRule";
+import { storeyOf } from "../storey";
 
 /** Valida um desenho (do mestre ou do arquivo de sessão), sem o id. */
 export function parseDrawing(raw: unknown): Omit<Drawing, "id"> {
@@ -36,7 +37,7 @@ function erasable(player: ServerPlayer, d: Drawing): boolean {
 
 export const drawingHandlers: HandlerMap = {
   "draw:add": (store, player, payload) => {
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const gm = player.role === "gm";
     const drawing: Drawing = { id: randomUUID(), ...parseDrawing(payload) };
     requireDrawingInFrame(store, drawing.points);
@@ -46,24 +47,24 @@ export const drawingHandlers: HandlerMap = {
       delete drawing.hidden;
       drawing.authorId = player.id;
       // Passou do limite: a seta mais antiga dele some.
-      const mine = battle.drawings.filter((d) => d.authorId === player.id);
-      if (mine.length >= LIMITS.playerArrows) battle.drawings = battle.drawings.filter((d) => d !== mine[0]);
+      const mine = storey.drawings.filter((d) => d.authorId === player.id);
+      if (mine.length >= LIMITS.playerArrows) storey.drawings = storey.drawings.filter((d) => d !== mine[0]);
     }
-    if (battle.drawings.length >= LIMITS.drawings) fail("Limite de {n} desenhos no mapa: apague alguns.", { n: LIMITS.drawings });
-    battle.drawings.push(drawing);
+    if (storey.drawings.length >= LIMITS.drawings) fail("Limite de {n} desenhos no mapa: apague alguns.", { n: LIMITS.drawings });
+    storey.drawings.push(drawing);
     return [drawing.id];
   },
 
   "draw:remove": (store, player, payload) => {
-    const { battle } = store.game;
-    const drawing = battle.drawings.find((d) => d.id === payload?.id) ?? fail("Desenho não encontrado.");
+    const storey = storeyOf(store);
+    const drawing = storey.drawings.find((d) => d.id === payload?.id) ?? fail("Desenho não encontrado.");
     if (!erasable(player, drawing)) fail("Você só apaga as suas setas.");
-    battle.drawings = battle.drawings.filter((d) => d !== drawing);
+    storey.drawings = storey.drawings.filter((d) => d !== drawing);
   },
 
   "draw:clear": (store, player) => {
-    const { battle } = store.game;
-    battle.drawings = player.role === "gm" ? [] : battle.drawings.filter((d) => d.authorId !== player.id);
+    const storey = storeyOf(store);
+    storey.drawings = player.role === "gm" ? [] : storey.drawings.filter((d) => d.authorId !== player.id);
   },
 
   "draw:erase": (store, player, payload) => {
@@ -73,15 +74,15 @@ export const drawingHandlers: HandlerMap = {
       fail("Caminho da borracha inválido.");
     const radius = requireNumber(payload.radius, "Tamanho da borracha", LIMITS.eraserRadius.min, LIMITS.eraserRadius.max);
     const path = pathOf(raw);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const out: Drawing[] = [];
-    for (const d of battle.drawings) {
+    for (const d of storey.drawings) {
       const left = erasable(player, d) ? eraseDrawing(d, path, radius, LIMITS.drawingNumbers) : null;
       if (left === null) out.push(d);
       // Os pedaços continuam o mesmo desenho (cor, espessura, oculto, autor), com ids novos.
       else for (const points of left) out.push({ ...d, id: randomUUID(), points });
     }
     if (out.length > LIMITS.drawings) fail("Limite de {n} desenhos no mapa: apague alguns.", { n: LIMITS.drawings });
-    battle.drawings = out;
+    storey.drawings = out;
   },
 };

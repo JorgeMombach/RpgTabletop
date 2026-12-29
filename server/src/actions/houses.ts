@@ -4,6 +4,7 @@ import { fail, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import { requirePointsInFrame } from "./frameRule";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como os objetos: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -48,17 +49,17 @@ function findHouse(houses: House[], id: unknown): House {
 export const houseHandlers: HandlerMap = {
   "house:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const house: House = { id: newId(), ...parseHouse(payload) };
     requirePointsInFrame(store, houseCorners(house));
-    if (battle.houses.length >= LIMITS.houses) fail("Limite de {n} casas de telhado por cena.", { n: LIMITS.houses });
-    battle.houses.push(house);
+    if (storey.houses.length >= LIMITS.houses) fail("Limite de {n} casas de telhado por cena.", { n: LIMITS.houses });
+    storey.houses.push(house);
     return [house.id];
   },
 
   "house:update": (store, player, payload) => {
     requireGm(player);
-    const house = findHouse(store.game.battle.houses, payload?.id);
+    const house = findHouse(storeyOf(store).houses, payload?.id);
     // Confere tudo (com o resultado inteiro) antes de mudar.
     const next = parseHouse({
       model: payload.model ?? house.model,
@@ -80,6 +81,6 @@ export const houseHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Casa inválida.");
     const removing = new Set<string>(ids);
-    store.game.battle.houses = store.game.battle.houses.filter((house) => !removing.has(house.id));
+    storeyOf(store).houses = storeyOf(store).houses.filter((house) => !removing.has(house.id));
   },
 };

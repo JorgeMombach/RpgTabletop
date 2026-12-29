@@ -18,6 +18,7 @@ import { calledIn, changeHp, editable } from "./combatants";
 import { logRoll, logSystem } from "./dice";
 import { effectLabel } from "./effects";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /**
  * Efeito no chão avisa e rola o dano (B-27). O app não decide quem toma dano (ADR-06): avisa quem começa o turno dentro
@@ -41,7 +42,7 @@ function seenKeys(combat: CombatState): Set<string> {
 
 /** Efeitos que dão aviso: ligados e com dano. */
 function harmful(store: Store): (MapEffect & Required<Pick<MapEffect, "damage">>)[] {
-  return store.game.battle.effects.filter((e): e is MapEffect & Required<Pick<MapEffect, "damage">> => e.active && !!e.damage);
+  return storeyOf(store).effects.filter((e): e is MapEffect & Required<Pick<MapEffect, "damage">> => e.active && !!e.damage);
 }
 
 function warn(store: Store, c: Combatant, e: MapEffect & Required<Pick<MapEffect, "damage">>, reason: HazardWarning["reason"]) {
@@ -57,8 +58,9 @@ function warn(store: Store, c: Combatant, e: MapEffect & Required<Pick<MapEffect
 /** Começo do turno de `c` (fora do "voltou a vez de quem atrasou"): um aviso por efeito com dano em que ele está. */
 export function warnStartOfTurn(store: Store, c: Combatant) {
   const { battle } = store.game;
+  const storey = storeyOf(store);
   if (!battle.combat.active) return;
-  for (const e of harmful(store)) if (combatantInEffect(e, c, battle.map)) warn(store, c, e, "start");
+  for (const e of harmful(store)) if (combatantInEffect(e, c, storey.map)) warn(store, c, e, "start");
 }
 
 /**
@@ -70,12 +72,13 @@ export function warnStartOfTurn(store: Store, c: Combatant) {
  */
 export function warnOnEnter(store: Store, c: Combatant, path: GridPos[], carried?: ReadonlyMap<string, Area>) {
   const { battle } = store.game;
+  const storey = storeyOf(store);
   if (!battle.combat.active || path.length < 2) return;
   for (const e of harmful(store)) {
     if (e.followId === c.id) continue;
     const areaBefore = carried?.get(e.id);
     const walked = areaBefore ? [path[0], path[path.length - 1]] : path;
-    const inside = walked.map((pos, step) => combatantInEffect(areaBefore && step === 0 ? { ...e, area: areaBefore } : e, { pos, size: c.size }, battle.map));
+    const inside = walked.map((pos, step) => combatantInEffect(areaBefore && step === 0 ? { ...e, area: areaBefore } : e, { pos, size: c.size }, storey.map));
     if (inside.some((now, step) => now && step > 0 && !inside[step - 1])) warn(store, c, e, "enter");
   }
 }
@@ -86,10 +89,11 @@ export function warnOnEnter(store: Store, c: Combatant, path: GridPos[], carried
  */
 export function warnOnEffectMove(store: Store, e: MapEffect, before: Area) {
   const { battle } = store.game;
+  const storey = storeyOf(store);
   if (!battle.combat.active || !e.active || !e.damage) return;
   const damaging = { ...e, damage: e.damage };
   for (const c of allCombatants(store)) {
-    if (!combatantInEffect({ area: before }, c, battle.map) && combatantInEffect(e, c, battle.map)) warn(store, c, damaging, "enter");
+    if (!combatantInEffect({ area: before }, c, storey.map) && combatantInEffect(e, c, storey.map)) warn(store, c, damaging, "enter");
   }
 }
 

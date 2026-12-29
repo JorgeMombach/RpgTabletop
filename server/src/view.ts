@@ -42,6 +42,7 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
+import { storeyOf } from "./storey";
 
 /** Ficha pessoal (magias, recursos, ataques, inventário, moedas, rolagens salvas): só o dono e o mestre veem (SPEC E6). */
 function withoutSheet<T extends Combatant | CombatantView>({ spells: _s, resources: _r, attacks: _a, inventory: _i, coins: _c, rolls: _o, ...rest }: T) {
@@ -213,9 +214,9 @@ function markerFor(store: Store, { id, col, row, icon, name, text, journalId }: 
 
 /** Baús que cada um recebe: o jogador não recebe o invisível nem o coberto; o conteúdo, só depois da primeira abertura. */
 export function chestsFor(store: Store, gm: boolean): MapChest[] {
-  const { chests, fog } = store.game.battle;
+  const { chests, fog } = storeyOf(store);
   if (gm) return chests;
-  const sight = inSight(fog, currentSight(store), store.game.battle.map.grid);
+  const sight = inSight(fog, currentSight(store), storeyOf(store).map.grid);
   return chests
     .filter((c) => !c.hidden && sight.chest(c))
     .map((c) => ({ ...c, loot: c.opened ? c.loot.map((entry) => (entry.kind === "item" ? withoutSecret(entry) : entry)) : [] }));
@@ -228,7 +229,7 @@ export function chestsFor(store: Store, gm: boolean): MapChest[] {
 export function seenByPlayers(store: Store, c: Combatant): boolean {
   if (c.type === "ally") return true;
   if (c.hidden) return false;
-  const { fog, map } = store.game.battle;
+  const { fog, map } = storeyOf(store);
   return inSight(fog, currentSight(store), map.grid).combatant(c) || knownNpc(fog, c);
 }
 
@@ -246,7 +247,7 @@ function followsUnseen(store: Store, e: MapEffect): boolean {
 
 /** O efeito está na parte do mapa que os jogadores já viram? (Desligado é só do mestre e de quem o criou.) */
 export function effectSeenByPlayers(store: Store, e: MapEffect): boolean {
-  const { fog, map } = store.game.battle;
+  const { fog, map } = storeyOf(store);
   return e.active && inSight(fog, currentSight(store), map.grid).effect(e, map.feetPerCell, followsUnseen(store, e));
 }
 
@@ -257,10 +258,10 @@ export function effectSeenByPlayers(store: Store, e: MapEffect): boolean {
 export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): ClientState {
   const { game } = store;
   const gm = player.role === "gm";
-  const { image, ...map } = game.battle.map;
-  const fog = game.battle.fog;
+  const { image, ...map } = storeyOf(store).map;
+  const fog = storeyOf(store).fog;
   const visible = currentSight(store);
-  const sight = inSight(fog, visible, game.battle.map.grid);
+  const sight = inSight(fog, visible, storeyOf(store).map.grid);
   const chests = chestsFor(store, gm);
   const seesChest = (id: string) => chests.some((c) => c.id === id);
 
@@ -275,7 +276,11 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     const unseenCarrier = !!e.followId && !seen.has(e.followId);
     return (e.ownerId === player.id && !unseenCarrier) || (e.active && sight.effect(e, map.feetPerCell, unseenCarrier));
   };
-  const effects = gm ? game.battle.effects : game.battle.effects.filter(effectShown).map((e) => effectFor(e, seen));
+  const effects = gm
+    ? storeyOf(store).effects
+    : storeyOf(store)
+        .effects.filter(effectShown)
+        .map((e) => effectFor(e, seen));
   const seenEffects = new Set(effects.map((e) => e.id));
 
   const players = [...store.players.values()].map(toPublic).sort((a, b) => Number(b.role === "gm") - Number(a.role === "gm") || a.name.localeCompare(b.name));
@@ -294,29 +299,33 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       rolls: game.battle.rolls,
       effects,
       // Anotação só do mestre não vai para os jogadores.
-      drawings: gm ? game.battle.drawings : game.battle.drawings.filter((d) => !d.hidden && sight.drawing(d, map)),
+      drawings: gm ? storeyOf(store).drawings : storeyOf(store).drawings.filter((d) => !d.hidden && sight.drawing(d, map)),
       // Porta secreta: para o jogador é a parede inteira, até o mestre revelar.
-      walls: gm ? game.battle.walls : disguiseSecretDoors(game.battle.walls).filter(sight.wall),
+      walls: gm ? storeyOf(store).walls : disguiseSecretDoors(storeyOf(store).walls).filter(sight.wall),
       // Tocha na parte coberta nem chega: nem o desenho nem a luz entregam o lugar.
-      torches: gm ? game.battle.torches : game.battle.torches.filter(sight.torch),
+      torches: gm ? storeyOf(store).torches : storeyOf(store).torches.filter(sight.torch),
       // Marcador secreto ou coberto nem chega; o liberado vai sem a nota do mestre.
-      markers: gm ? game.battle.markers : game.battle.markers.filter((m) => m.shared && sight.marker(m)).map((m) => markerFor(store, m)),
+      markers: gm
+        ? storeyOf(store).markers
+        : storeyOf(store)
+            .markers.filter((m) => m.shared && sight.marker(m))
+            .map((m) => markerFor(store, m)),
       // Zona com gatilho (B-93) é segredo sempre: nem a zona nem o cartão de quem entrou.
-      zones: gm ? game.battle.zones.map(zoneView) : [],
+      zones: gm ? storeyOf(store).zones.map(zoneView) : [],
       zoneAlerts: gm ? openZoneAlerts(store) : [],
       // Baú invisível ou coberto nem chega; o conteúdo só depois da primeira abertura (surpresa).
       chests,
       // Objeto do cenário coberto pela névoa nem chega.
-      props: gm ? game.battle.props : game.battle.props.filter(sight.prop),
+      props: gm ? storeyOf(store).props : storeyOf(store).props.filter(sight.prop),
       // Ponte vai para todos, como o chão (a névoa a cobre na tela do jogador).
-      bridges: game.battle.bridges,
+      bridges: storeyOf(store).bridges,
       // Navio também vai para todos: o convés é chão (ADR-26).
-      ships: game.battle.ships,
-      houses: game.battle.houses,
+      ships: storeyOf(store).ships,
+      houses: storeyOf(store).houses,
       // Escada também vai para todos, como as pontes.
-      stairs: game.battle.stairs,
+      stairs: storeyOf(store).stairs,
       // Correnteza vai para todos, como o terreno (que não passa pela névoa): a água corre igual em cada tela.
-      currents: game.battle.currents,
+      currents: storeyOf(store).currents,
       // A disputa do loot vai para todos (o baú abre na tela de cada um).
       // ...mas só de baú que a pessoa recebe (coberto pela névoa, nem a disputa nem o resultado chegam).
       lootCount:
@@ -347,8 +356,9 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
     // Cenas preparadas são do mestre: os jogadores só veem a que está no mapa.
     scenes: gm
       ? game.scenes.map((s) => {
-          const content = s.stored ?? game.battle;
-          return { id: s.id, name: s.name, hasImage: content.map.image !== null, mobs: content.mobs.length };
+          const { map } = s.stored ?? storeyOf(store);
+          const { mobs } = s.stored ?? game.battle;
+          return { id: s.id, name: s.name, hasImage: map.image !== null, mobs: mobs.length };
         })
       : undefined,
     // O telão não abre o mapa do mundo.

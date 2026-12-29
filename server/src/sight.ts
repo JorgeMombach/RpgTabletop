@@ -17,6 +17,7 @@ import {
 import { allCombatants } from "./combat";
 import { disguiseSecretDoors } from "./secretDoors";
 import type { Store } from "./store";
+import { storeyOf } from "./storey";
 
 type Rows = Record<string, number[]>;
 
@@ -26,15 +27,16 @@ const cache = new WeakMap<Store, { key: string; rows: Rows }>();
 function keyOf(store: Store): string {
   const { game } = store;
   const { battle } = game;
+  const storey = storeyOf(store);
   return JSON.stringify([
     game.sceneId,
     battle.weather.light,
-    battle.fog.range,
-    battle.map.feetPerCell,
+    storey.fog.range,
+    storey.map.feetPerCell,
     game.allies.map((a) => (a.pos ? [a.pos.col, a.pos.row, a.size ?? "", a.darkvision ? 1 : 0] : 0)),
     lightsOf(store).map((c) => [c.pos!.col, c.pos!.row, c.size ?? ""]),
-    battle.torches.filter((t) => !t.out).map((t) => [t.col, t.row]),
-    battle.walls.map((w) => [
+    storey.torches.filter((t) => !t.out).map((t) => [t.col, t.row]),
+    storey.walls.map((w) => [
       w.from.col,
       w.from.row,
       w.to.col,
@@ -43,8 +45,8 @@ function keyOf(store: Store): string {
       w.window ? (w.window.closed ? 2 : 1) : 0,
       w.style ?? "",
     ]),
-    battle.props.filter((p) => p.blocks).map((p) => [p.kind, p.col, p.row, p.size]),
-    battle.houses.filter((house) => house.blocks).map((house) => [house.model, house.col, house.row, house.rotation]),
+    storey.props.filter((p) => p.blocks).map((p) => [p.kind, p.col, p.row, p.size]),
+    storey.houses.filter((house) => house.blocks).map((house) => [house.model, house.col, house.row, house.rotation]),
   ]);
 }
 
@@ -59,7 +61,8 @@ function lightsOf(store: Store): Combatant[] {
  */
 export function updateSight(store: Store): Rows {
   const { battle, allies } = store.game;
-  const { fog } = battle;
+  const storey = storeyOf(store);
+  const { fog } = storey;
   if (!fog.enabled || !fog.vision) {
     cache.delete(store);
     return {};
@@ -67,8 +70,8 @@ export function updateSight(store: Store): Rows {
   const key = keyOf(store);
   const hit = cache.get(store);
   if (hit && hit.key === key) return hit.rows;
-  const hex = isHex(battle.map);
-  const geometry = geometryOf(battle.map.grid);
+  const hex = isHex(storey.map);
+  const geometry = geometryOf(storey.map.grid);
   // Alcance da cena: o mesmo para todos, sem luz, visão no escuro nem tocha.
   const feetOf = (a: Combatant) => fog.range ?? visionFeet(battle.weather.light, !!a.darkvision, !!a.torch);
   const viewers = allies.flatMap((a) => (a.pos ? [{ pos: a.pos, span: sizeSpan(a.size), feet: feetOf(a), size: a.size }] : []));
@@ -79,7 +82,7 @@ export function updateSight(store: Store): Rows {
       : [
           ...lightsOf(store).map((c) => ({ pos: c.pos!, span: sizeSpan(c.size), feet: TORCH_FEET, size: c.size })),
           // Tocha fixa: o centro da "casa" de luz cai no ponto exato dela (no hex, o ponto vai em `point`).
-          ...battle.torches
+          ...storey.torches
             .filter((t) => !t.out)
             .map((t) => ({
               pos: hex ? geometry.cellAt({ x: t.col, y: t.row }) : { col: t.col - 0.5, row: t.row - 0.5 },
@@ -90,9 +93,9 @@ export function updateSight(store: Store): Rows {
         ];
   const rows: Rows = {};
   // A porta secreta segura a visão como a parede que ela parece, mesmo aberta, até o mestre revelar.
-  const walls = disguiseSecretDoors(battle.walls);
+  const walls = disguiseSecretDoors(storey.walls);
   for (const r of cellsToRects(
-    sightCells(viewers, walls, battle.map.feetPerCell, lights, undefined, battle.map.grid, sightVolumes(battle.houses, battle.props)),
+    sightCells(viewers, walls, storey.map.feetPerCell, lights, undefined, storey.map.grid, sightVolumes(storey.houses, storey.props)),
   )) {
     paintRows(rows, r, true);
     paintRows(fog.explored, r, true);
@@ -108,7 +111,7 @@ export function currentSight(store: Store): Rows {
 
 /** Casas que um combatente ocupa, pelo lado da forma (no hex, a forma da geometria para esse tamanho). */
 function cellsOf(store: Store, pos: GridPos, span: number): GridPos[] {
-  return geometryOf(store.game.battle.map.grid).footprint(pos, sizeOfSpan(span));
+  return geometryOf(storeyOf(store).map.grid).footprint(pos, sizeOfSpan(span));
 }
 
 /** Inimigos à vista do grupo no último envio (onde estavam), para saber quem acabou de sumir. */
@@ -122,7 +125,7 @@ const inView = new WeakMap<Store, Map<string, { name: string; pos: GridPos; span
  */
 export function trackLastSeen(store: Store) {
   const { battle } = store.game;
-  const { fog } = battle;
+  const { fog } = storeyOf(store);
   if (!fog.enabled || !fog.vision) {
     inView.delete(store);
     return;

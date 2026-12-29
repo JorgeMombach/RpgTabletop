@@ -22,6 +22,7 @@ import { hiddenOf, requireHideable, setHidden } from "./initiative";
 import { addWalked, gridPosOf, occupantsSeenBy, requireNotPaused } from "./map";
 import { requireTurnFor } from "./rules";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /**
  * Ações em lote (B-86, docs/design/selecao-multipla.md): uma ação recebe a lista, confere todos e só então aplica
@@ -54,7 +55,7 @@ interface SpotSeeker {
  * fora do mapa) na casa livre mais perto dele. `others` são os que ocupam casa.
  */
 export function settleSpots(store: Store, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
-  const { map } = store.game.battle;
+  const { map } = storeyOf(store);
   const geometry = geometryOf(map.grid);
   const limit = LIMITS.gridCoord;
   const bounds = map.frame
@@ -105,7 +106,7 @@ export function settleSpots(store: Store, others: Combatant[], seekers: SpotSeek
  * quem pediu.
  */
 function formationSpots(store: Store, player: ServerPlayer, members: Combatant[], leader: Combatant, destination: GridPos): Map<Combatant, GridPos> {
-  const { grid } = store.game.battle.map;
+  const { grid } = storeyOf(store).map;
   const inGroup = new Set(members.map((member) => member.id));
   const counts = occupantsSeenBy(store, player);
   const seekerOf = (member: Combatant): SpotSeeker => {
@@ -130,7 +131,7 @@ function formationSpots(store: Store, player: ServerPlayer, members: Combatant[]
  * cartão de uma zona (B-93), não entram em outra.
  */
 export function walkGroup(store: Store, spots: Map<Combatant, GridPos>, { direct, carried: carriedByGm = false }: { direct: boolean; carried?: boolean }) {
-  const { map, effects } = store.game.battle;
+  const { map, effects } = storeyOf(store);
   const movingIds = new Set([...spots.keys()].map((member) => member.id));
   const carried = new Map(effects.flatMap((effect) => (effect.followId && movingIds.has(effect.followId) ? [[effect.id, effect.area] as const] : [])));
   const walks = [...spots].map(([member, to]) => ({ member, from: member.pos, to }));

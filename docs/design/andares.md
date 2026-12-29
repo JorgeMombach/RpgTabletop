@@ -1,8 +1,8 @@
 # Andares na mesma cena (B-88)
 
-**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e espera a confirmação das *Escolhas*. Nenhum código. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
+**Situação (2026-12-29):** as três decisões principais são do dono; o plano em fases foi conferido no código da 2.25 e as escolhas estão confirmadas. **Fase 1 em andamento**, em `feat/ajustes-2.26`. Decisão de estrutura no [ADR-30](../adr/ADR-30-andares-dentro-da-cena.md).
 
-O que está marcado com *(minha)* é escolha de quem escreveu, para o dono confirmar ou trocar.
+O que está marcado com *(minha)* foi escolha de quem escreveu; ver *Escolhas confirmadas pelo dono*.
 
 ## Objetivo
 
@@ -16,7 +16,7 @@ Hoje cada andar é outra cena. Trocar de cena leva a mesa inteira, zera a inicia
 2. **Nada aparece do andar de baixo:** fora do piso, o andar de cima fica vazio.
 3. **O jogador usa a escada sozinho**, por um botão, nas escadas que o mestre liberou.
 
-O código começa depois que ele confirmar as *Escolhas para o dono confirmar*.
+As outras escolhas dele estão em *Escolhas confirmadas pelo dono*.
 
 ## O que é de cada um
 
@@ -108,20 +108,17 @@ O desenho é de antes da 2.25. O que a leitura do código mudou ou acrescentou:
 - **Efeito que anda com o token** não estava no desenho: quando a pessoa muda de andar, ele vai junto. O efeito fixo fica onde está.
 - **Tamanho do arquivo:** cada imagem de mapa pode ter até 8 MB, e a sessão inteira cabe em 50 MB. Cinco andares com imagem grande quase enchem isso; é o mesmo que cinco cenas hoje.
 
-## Escolhas para o dono confirmar
+## Escolhas confirmadas pelo dono (2026-12-29)
 
-As marcadas com *(minha)* acima, mais as novas abaixo. As que mudam a mesa:
+1. **Colega em outro andar:** o jogador vê só o nome do andar, sem o ponto no mapa.
+2. **Sem personagem no mapa:** vê o andar de entrada.
+3. ***Olhem aqui* com o grupo dividido:** chama só quem está naquele andar; o mestre lê quantos ficaram de fora.
+4. **Efeito que anda com o token** muda de andar com ele; o fixo fica. O invocado nasce no andar de quem conjurou.
+5. **Baú:** a janela do loot abre só para quem está no andar.
+6. **Telão:** escolhe sozinho, como em *Telão*.
+7. **Detalhes:** até 5 andares por cena; andar com alguém dentro não se apaga; andar fechado sem luz do dia e sem clima; escada não soma ao andado; chegar por escada em cima de zona com gatilho dispara; a IA do mestre só mexe no andar de entrada.
 
-| # | Pergunta | Recomendo | Outra opção |
-|---|---|---|---|
-| 1 | O jogador sabe onde está o colega de outro andar? | Só o nome do andar | Ver também o ponto no mapa: entrega o desenho do andar |
-| 2 | Quem está sem personagem no mapa vê o quê? | O andar de entrada | Nada, até entrar |
-| 3 | *Olhem aqui* do mestre com o grupo dividido **(nova)** | Só chama quem está naquele andar, e o mestre lê quantos ficaram de fora | Chamar todos: mostra um andar em que a pessoa não esteve |
-| 4 | Efeito que anda com o token e criatura invocada **(nova)** | Seguem o personagem: o efeito muda de andar com ele, e o invocado nasce no andar de quem conjurou | Perguntar a cada vez |
-| 5 | Baú aberto **(nova)** | A janela do loot abre só para quem está no andar | Abrir para a mesa toda, como hoje |
-| 6 | O telão | Em combate, o andar de quem está na vez; fora dele, o que tem mais personagens | O mestre escolhe o andar do telão à mão |
-
-As demais *(minha)* são detalhes de uso: 5 andares por cena, apagar recusado com gente no andar, trocar de andar limpa a seleção, escada de volta oferecida, escada não soma ao andado, IA do mestre só no andar de entrada.
+Seguem como propostos, sem pergunta ao dono: trocar de andar limpa a seleção, a escada de volta é oferecida, a câmera do mestre vai ao andar da vez, o nome do andar nunca visitado só chega por escada liberada, o texto do log é da mesa, e o mob que troca de andar sai do "visto por último".
 
 ## Fases
 
@@ -131,7 +128,11 @@ Cada tarefa é uma parada, com commit. O mestre só ganha botão de andar na fas
 
 Mexe em quase todo o servidor, então com um andar só **nada pode mudar** para quem joga.
 
-1. **Um caminho só até o mapa.** Todo acesso ao mapa da cena passa por uma função que devolve o andar, sem mover os dados ainda. Vai por grupos de arquivos, com a suíte passando em cada um.
+1. **Um caminho só até o mapa.** Todo acesso ao mapa da cena passa por uma função que devolve o andar, sem mover os dados ainda. **Feita (2026-12-29).**
+   - `storeyOf(store)` em `server/src/storey.ts` devolve o andar; `everyStorey`, os de todas as cenas. `StoreyContent` (`shared/src/types.ts`) diz o que é do andar.
+   - `server/test/storey-path.test.ts` recusa quem pegar mapa, peça ou névoa direto da cena.
+   - Ficaram de fora, para a tarefa 2: criar a cena (`store.ts`), o arquivo de sessão e a IA do mestre, que copiam a cena inteira. O clima ainda é todo da cena: a luz e o *lugar fechado* passam ao andar na tarefa 2.
+   - Na fase 2, `storeyOf` passa a pedir de qual andar se fala, e o compilador aponta cada chamada a decidir.
 2. **Mover os dados.** A cena passa a guardar `storeys`, com um andar; o combatente ganha `storeyId`. Sessão, cena em arquivo, duplicar, gerador, conjuntos e IA do mestre acompanham. Arquivo antigo abre igual.
 3. **Fechar.** Tamanho do estado e desempenho iguais aos de antes, e um circuito do QA nas telas principais.
 

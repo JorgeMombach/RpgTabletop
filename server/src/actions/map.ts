@@ -48,6 +48,7 @@ import { markRelief } from "./relief";
 import { markTerrain } from "./terrain";
 import type { HandlerMap } from "./types";
 import { parseWall } from "./walls";
+import { storeyOf } from "../storey";
 
 export function gridPosOf(raw: unknown): GridPos | null {
   if (raw === null) return null;
@@ -67,7 +68,7 @@ function pathOf(store: Store, c: Combatant, to: GridPos | null, raw: unknown): G
   const path = raw.map((cell) => gridPosOf(cell) ?? fail("Caminho inválido."));
   const [start] = path;
   const end = path[path.length - 1];
-  if (end.col !== to.col || end.row !== to.row || !isTrail(path, store.game.battle.map.grid)) fail("Caminho inválido.");
+  if (end.col !== to.col || end.row !== to.row || !isTrail(path, storeyOf(store).map.grid)) fail("Caminho inválido.");
   if (start.col !== c.pos?.col || start.row !== c.pos.row) fail("{name} saiu do lugar enquanto você movia. Tente de novo.", { name: c.name });
   return path;
 }
@@ -82,7 +83,7 @@ export function requireNotPaused(store: Store, player: ServerPlayer) {
  * (ou o desvio) entregaria que há alguém ali (E21). O mestre separa os dois quando revelar.
  */
 export function occupantsSeenBy(store: Store, player: ServerPlayer): (other: Combatant) => boolean {
-  const { fog, map } = store.game.battle;
+  const { fog, map } = storeyOf(store);
   const geometry = geometryOf(map.grid);
   const sight = currentSight(store);
   const seen = (other: Combatant) =>
@@ -162,33 +163,33 @@ function moveDrawings(drawings: Drawing[], before: GridPlace, now: GridPlace) {
  * era da grade antiga, e ligada os jogadores ficariam sem nada à vista até o mestre revelar de novo.
  */
 function changeGrid(store: Store, grid: GridKind | undefined) {
-  const { battle } = store.game;
-  if (grid) battle.map.grid = grid;
-  else delete battle.map.grid;
-  battle.walls = [];
+  const storey = storeyOf(store);
+  if (grid) storey.map.grid = grid;
+  else delete storey.map.grid;
+  storey.walls = [];
   // O piso acompanha os cômodos das paredes (docs/design/pisos.md): sai junto.
-  delete battle.floors;
+  delete storey.floors;
   markFloors(store, "all");
-  battle.effects = battle.effects.filter((effect) => !effect.cells);
+  storey.effects = storey.effects.filter((effect) => !effect.cells);
   // Área que andava com o token fica parada: o passo de quem segue é contado em casas do quadrado (Fase 2).
-  for (const effect of battle.effects) delete effect.followId;
+  for (const effect of storey.effects) delete effect.followId;
   // Área fixada no hex tem a origem no centro ou vértice do hex (centésimos); no quadrado ela vai para a meia casa
   // mais perto, que é o que o quadrado aceita (inclusive ao carregar o arquivo de sessão).
   if (!grid) {
-    for (const effect of battle.effects) {
+    for (const effect of storey.effects) {
       const anchor = areaAnchor({ x: effect.area.origin.col, y: effect.area.origin.row }, undefined);
       effect.area = { ...effect.area, origin: { col: anchor.x, row: anchor.y } };
     }
   }
   // Alcance e NPCs encontrados não dependem da grade.
-  battle.fog = { ...emptyFog(), range: battle.fog.range, foundNpcs: battle.fog.foundNpcs };
+  storey.fog = { ...emptyFog(), range: storey.fog.range, foundNpcs: storey.fog.foundNpcs };
   forgetSight(store);
 }
 
 export const mapHandlers: HandlerMap = {
   "battle:setMap": (store, player, payload) => {
     requireGm(player);
-    const map = store.game.battle.map;
+    const map = storeyOf(store).map;
     map.image = payload?.image === null ? null : requireImage(payload?.image, "Mapa", LIMITS.mapImageChars);
     // Imagem nova começa sem rotação e no tamanho original.
     Object.assign(map, { rotation: 0, imageScale: 1 });
@@ -202,7 +203,7 @@ export const mapHandlers: HandlerMap = {
     requireGm(player);
     const image = requireImage(payload?.image, "Mapa", LIMITS.mapImageChars);
     const cellPx = Math.round(requireNumber(payload?.cellPx, "Tamanho do quadrado", LIMITS.cellPx.min, LIMITS.cellPx.max) * 100) / 100;
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     let walls: Wall[] | undefined;
     if (payload.walls !== undefined) {
       if (!Array.isArray(payload.walls)) fail("Paredes inválidas.");
@@ -212,22 +213,22 @@ export const mapHandlers: HandlerMap = {
     let torches: MapTorch[] = [];
     if (payload.torches !== undefined) {
       if (!Array.isArray(payload.torches)) fail("Tochas inválidas.");
-      if (battle.torches.length + payload.torches.length > LIMITS.mapTorches) fail("Limite de {n} tochas no mapa: apague algumas.", { n: LIMITS.mapTorches });
+      if (storey.torches.length + payload.torches.length > LIMITS.mapTorches) fail("Limite de {n} tochas no mapa: apague algumas.", { n: LIMITS.mapTorches });
       torches = payload.torches.map((t) => ({ id: randomUUID(), ...parseMapTorch({ ...t, style: "iron" }) }));
     }
-    const map = battle.map;
+    const map = storey.map;
     map.image = image;
     Object.assign(map, { cellPx, offsetX: 0, offsetY: 0, rotation: 0, imageScale: 1 });
     map.imageVersion++;
     // O formato só tem grid quadrado: a cena hex volta a ser quadrada (antes das paredes do arquivo).
     if (map.grid) changeGrid(store, undefined);
-    if (walls) battle.walls = walls;
-    battle.torches.push(...torches);
+    if (walls) storey.walls = walls;
+    storey.torches.push(...torches);
   },
 
   "battle:grid": (store, player, input) => {
     requireGm(player);
-    const map = store.game.battle.map;
+    const map = storeyOf(store).map;
     const { min, max } = LIMITS.cellPx;
     const cellPx = input?.cellPx !== undefined ? requireNumber(input.cellPx, "Tamanho do quadrado", min, max) : map.cellPx;
     const off = (raw: unknown, label: string, current: number) => (raw !== undefined ? requireNumber(raw, label, -max, max) : current);
@@ -255,7 +256,7 @@ export const mapHandlers: HandlerMap = {
       imageScale: Math.round(imageScale * 1000) / 1000,
     });
     // Sem imagem, o desenho acompanha as casas, como o resto da cena (B-84); com imagem, segue a imagem.
-    if (map.image === null) moveDrawings(store.game.battle.drawings, before, map);
+    if (map.image === null) moveDrawings(storeyOf(store).drawings, before, map);
     if (grid !== map.grid) changeGrid(store, grid);
     if (typeof input.showGrid === "boolean") map.showGrid = input.showGrid;
     if (wallStyle) map.wallStyle = wallStyle;
@@ -272,28 +273,29 @@ export const mapHandlers: HandlerMap = {
     requireGm(player);
     const { game } = store;
     const { battle } = game;
+    const storey = storeyOf(store);
     // Grid continua: a próxima batalha costuma usar mapas na mesma escala.
-    Object.assign(battle.map, { image: null, rotation: 0, imageScale: 1 });
-    battle.map.imageVersion++;
+    Object.assign(storey.map, { image: null, rotation: 0, imageScale: 1 });
+    storey.map.imageVersion++;
     battle.mobs = [];
     battle.npcs = [];
-    battle.effects = [];
-    battle.drawings = [];
-    battle.walls = [];
-    battle.torches = [];
-    battle.markers = [];
-    battle.zones = [];
-    battle.chests = [];
-    battle.props = [];
-    battle.bridges = [];
-    battle.ships = [];
-    battle.houses = [];
-    battle.stairs = [];
-    battle.currents = [];
+    storey.effects = [];
+    storey.drawings = [];
+    storey.walls = [];
+    storey.torches = [];
+    storey.markers = [];
+    storey.zones = [];
+    storey.chests = [];
+    storey.props = [];
+    storey.bridges = [];
+    storey.ships = [];
+    storey.houses = [];
+    storey.stairs = [];
+    storey.currents = [];
     // O terreno pintado também é do campo que se limpa.
-    delete battle.terrain;
-    delete battle.relief;
-    delete battle.floors;
+    delete storey.terrain;
+    delete storey.relief;
+    delete storey.floors;
     markRelief(store, "all");
     markFloors(store, "all");
     markTerrain(store, "all");
@@ -303,7 +305,7 @@ export const mapHandlers: HandlerMap = {
     // Cena nova: sem clima (E26), na hora do jogo (relógio único, B-32), e sem névoa.
     battle.weather = defaultWeather();
     syncLight(store);
-    battle.fog = emptyFog();
+    storey.fog = emptyFog();
     resetCombat(store);
     // Conjurados são da batalha: até os dos jogadores somem (E21).
     game.allies = game.allies.filter((a) => !a.summonerId);
@@ -329,12 +331,12 @@ export const mapHandlers: HandlerMap = {
     // Personagens primeiro, perto do ponto; conjurados depois, por fora. Ninguém em cima de mob, NPC ou outro aliado.
     const order = [...allies.filter((a) => !a.summonerId), ...allies.filter((a) => a.summonerId)];
     const placed: Combatant[] = allCombatants(store).filter((c) => c.type !== "ally" && c.pos);
-    const { grid } = store.game.battle.map;
+    const { grid } = storeyOf(store).map;
     const geometry = geometryOf(grid);
     for (const a of order) {
       const pos = freeSpotNear(geometry.centeredOn(at, a.size), occupiedCells(placed, grid), a.size, grid);
       // com moldura, quem não cabe dentro dela fica onde estava
-      const { frame } = store.game.battle.map;
+      const { frame } = storeyOf(store).map;
       if (frame && !cellsInsideFrame(frame, geometry.footprint(pos, a.size))) continue;
       moveFollowers(store, a, a.pos, pos);
       a.pos = pos;
@@ -377,7 +379,7 @@ export const mapHandlers: HandlerMap = {
     // com a moldura ligada, o token inteiro tem que caber dentro (tirar do mapa continua valendo)
     if (pos) requireTokenInFrame(store, pos, c.size);
     // Dois corpos não ocupam o mesmo espaço; criaturas grandes ocupam várias casas e miúdas dividem a casa.
-    const { map } = store.game.battle;
+    const { map } = storeyOf(store);
     const geometry = geometryOf(map.grid);
     const counts = occupantsSeenBy(store, player);
     const other =

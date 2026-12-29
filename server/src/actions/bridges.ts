@@ -4,6 +4,7 @@ import { fail } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame } from "./frameRule";
+import { storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como os objetos: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -43,17 +44,17 @@ function findBridge(bridges: Bridge[], id: unknown): Bridge {
 export const bridgeHandlers: HandlerMap = {
   "bridge:add": (store, player, payload) => {
     requireGm(player);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     const bridge: Bridge = { id: newId(), ...parseBridge(payload) };
     requirePointsInFrame(store, [bridge.from, bridge.to]);
-    if (battle.bridges.length >= LIMITS.bridges) fail("Limite de pontes da cena atingido.");
-    battle.bridges.push(bridge);
+    if (storey.bridges.length >= LIMITS.bridges) fail("Limite de pontes da cena atingido.");
+    storey.bridges.push(bridge);
     return [bridge.id];
   },
 
   "bridge:update": (store, player, payload) => {
     requireGm(player);
-    const bridge = findBridge(store.game.battle.bridges, payload?.id);
+    const bridge = findBridge(storeyOf(store).bridges, payload?.id);
     // Confere tudo (com o resultado inteiro) antes de mudar.
     const next = parseBridge({
       from: payload.from ?? bridge.from,
@@ -70,6 +71,6 @@ export const bridgeHandlers: HandlerMap = {
     const ids = payload?.ids;
     if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) fail("Ponte inválida.");
     const removing = new Set<string>(ids);
-    store.game.battle.bridges = store.game.battle.bridges.filter((bridge) => !removing.has(bridge.id));
+    storeyOf(store).bridges = storeyOf(store).bridges.filter((bridge) => !removing.has(bridge.id));
   },
 };

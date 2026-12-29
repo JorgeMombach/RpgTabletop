@@ -1103,6 +1103,12 @@ export interface SceneContent {
   floors?: FloorChunks;
 }
 
+/**
+ * O que é de cada andar da cena (B-88, docs/design/andares.md): o mapa, as peças e a névoa. Criaturas, clima, iniciativa
+ * e rolagens são da cena. Por enquanto toda cena tem um andar só.
+ */
+export type StoreyContent = Omit<SceneContent, "mobs" | "npcs" | "weather">;
+
 /** Cena guardada (não ativa): o conteúdo dela e onde cada aliado estava nela. */
 export interface StoredScene extends SceneContent {
   allyPos: Record<string, GridPos>;

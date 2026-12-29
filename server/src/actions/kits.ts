@@ -35,6 +35,7 @@ import { gridPosOf } from "./map";
 import { requireOffWall } from "./props";
 import { copyName, freshPieces } from "./sceneFiles";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /**
  * Conjuntos prontos (B-89, docs/design/biblioteca-de-cenas.md): um pedaço da cena guardado na sessão, para pôr em outro
@@ -82,10 +83,17 @@ export function exportKit(store: Store, kitId: unknown): KitFile {
   return { app: "jamals-tabletop", kind: "kit", format: KIT_FILE_FORMAT, appVersion: APP_VERSION, savedAt: new Date().toISOString(), ...kit };
 }
 
+/** O que há na cena: as peças do andar e as criaturas. */
+function piecesOf(store: Store): KitPieces {
+  const { mobs, npcs } = store.game.battle;
+  return { ...storeyOf(store), mobs, npcs };
+}
+
 /** Recusa se alguma peça passar do limite da cena, sair da moldura ou cair em cima de uma parede que já está lá. */
 function requireKitFits(store: Store, pieces: KitPieces) {
-  const { battle } = store.game;
-  const over = (part: keyof KitPieces, limit: number) => battle[part].length + pieces[part].length > limit;
+  const storey = storeyOf(store);
+  const placed = piecesOf(store);
+  const over = (part: keyof KitPieces, limit: number) => placed[part].length + pieces[part].length > limit;
   if (over("walls", LIMITS.walls)) fail("Limite de {n} paredes e portas no mapa.", { n: LIMITS.walls });
   if (over("torches", LIMITS.mapTorches)) fail("Limite de {n} tochas no mapa: apague algumas.", { n: LIMITS.mapTorches });
   if (over("chests", LIMITS.chests)) fail("Limite de {n} baús no mapa.", { n: LIMITS.chests });
@@ -98,21 +106,21 @@ function requireKitFits(store: Store, pieces: KitPieces) {
   // Acima disso o arquivo de sessão não abre.
   if (over("mobs", LIMITS.sceneCreatures) || over("npcs", LIMITS.sceneCreatures)) fail("Limite de {n} mobs ou NPCs por cena.", { n: LIMITS.sceneCreatures });
 
-  const points = kitThingPoints(pieces, battle.map.grid ?? "square");
+  const points = kitThingPoints(pieces, storey.map.grid ?? "square");
   if (points.some(({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) > LIMITS.gridCoord)) fail("Posição inválida.");
   requirePointsInFrame(store, points);
 
-  const geometry = geometryOf(battle.map.grid);
-  for (const prop of pieces.props) requireOffWall(prop, battle.walls);
+  const geometry = geometryOf(storey.map.grid);
+  for (const prop of pieces.props) requireOffWall(prop, storey.walls);
   for (const chest of pieces.chests) {
-    if (battle.chests.some((other) => other.col === chest.col && other.row === chest.row)) fail("Já tem um baú nessa casa.");
-    if (touchesWall(geometry.center(chest), WALL_CLEARANCE.chest, battle.walls)) fail("Aí tem uma parede.");
+    if (storey.chests.some((other) => other.col === chest.col && other.row === chest.row)) fail("Já tem um baú nessa casa.");
+    if (touchesWall(geometry.center(chest), WALL_CLEARANCE.chest, storey.walls)) fail("Aí tem uma parede.");
   }
   for (const torch of pieces.torches) {
     const spot = { x: torch.col, y: torch.row };
     if (torch.style !== "sconce") {
-      if (touchesWall(spot, WALL_CLEARANCE.torch, battle.walls)) fail("Aí tem uma parede.");
-    } else if (!sconceHasWall(spot, [...battle.walls, ...pieces.walls])) fail("A arandela precisa de uma parede.");
+      if (touchesWall(spot, WALL_CLEARANCE.torch, storey.walls)) fail("Aí tem uma parede.");
+    } else if (!sconceHasWall(spot, [...storey.walls, ...pieces.walls])) fail("A arandela precisa de uma parede.");
   }
 }
 
@@ -142,7 +150,8 @@ function renumber(store: Store, creatures: Combatant[]) {
 
 function placeKit(store: Store, kit: SceneKit, spot: GridPos, gmId: string): string {
   const { battle } = store.game;
-  if (kit.grid !== (battle.map.grid ?? "square")) fail("Este conjunto é de uma cena com outro tipo de grid.");
+  const storey = storeyOf(store);
+  if (kit.grid !== (storey.map.grid ?? "square")) fail("Este conjunto é de uma cena com outro tipo de grid.");
   const pieces = freshPieces(store, kitPiecesAt(kit, spot), gmId);
   requireKitFits(store, pieces);
   const creatures = [...pieces.mobs, ...pieces.npcs];
@@ -158,15 +167,15 @@ function placeKit(store: Store, kit: SceneKit, spot: GridPos, gmId: string): str
   battle.mobs.push(...pieces.mobs);
   battle.npcs.push(...pieces.npcs);
   putHiddenLast(store, creatures);
-  battle.props.push(...pieces.props);
-  battle.torches.push(...pieces.torches);
-  battle.chests.push(...pieces.chests);
-  battle.effects.push(...pieces.effects);
-  if (pieces.walls.length > 0) battle.walls = [...battle.walls, ...pieces.walls];
-  battle.houses.push(...pieces.houses);
-  battle.bridges.push(...pieces.bridges);
-  battle.stairs.push(...pieces.stairs);
-  battle.ships.push(...pieces.ships);
+  storey.props.push(...pieces.props);
+  storey.torches.push(...pieces.torches);
+  storey.chests.push(...pieces.chests);
+  storey.effects.push(...pieces.effects);
+  if (pieces.walls.length > 0) storey.walls = [...storey.walls, ...pieces.walls];
+  storey.houses.push(...pieces.houses);
+  storey.bridges.push(...pieces.bridges);
+  storey.stairs.push(...pieces.stairs);
+  storey.ships.push(...pieces.ships);
 
   const placementId = randomUUID();
   store.kitPlacements.set(placementId, new Set(KIT_PARTS.flatMap((part) => pieces[part].map(({ id }) => id))));
@@ -177,19 +186,20 @@ function placeKit(store: Store, kit: SceneKit, spot: GridPos, gmId: string): str
 function undoPlacement(store: Store, placementId: unknown) {
   const placed = (typeof placementId === "string" && store.kitPlacements.get(placementId)) || fail("Não dá mais para desfazer esse conjunto.");
   const { battle } = store.game;
+  const storey = storeyOf(store);
   const creatureIds = [...battle.mobs, ...battle.npcs].flatMap(({ id }) => (placed.has(id) ? [id] : []));
   if (creatureIds.length > 0) removeManyForUndo(store, creatureIds);
   const stays = ({ id }: { id: string }) => !placed.has(id);
-  for (const chest of battle.chests) if (!stays(chest)) cancelCount(store, chest.id);
-  battle.props = battle.props.filter(stays);
-  battle.torches = battle.torches.filter(stays);
-  battle.chests = battle.chests.filter(stays);
-  battle.effects = battle.effects.filter(stays);
-  if (!battle.walls.every(stays)) battle.walls = battle.walls.filter(stays);
-  battle.houses = battle.houses.filter(stays);
-  battle.bridges = battle.bridges.filter(stays);
-  battle.stairs = battle.stairs.filter(stays);
-  battle.ships = battle.ships.filter(stays);
+  for (const chest of storey.chests) if (!stays(chest)) cancelCount(store, chest.id);
+  storey.props = storey.props.filter(stays);
+  storey.torches = storey.torches.filter(stays);
+  storey.chests = storey.chests.filter(stays);
+  storey.effects = storey.effects.filter(stays);
+  if (!storey.walls.every(stays)) storey.walls = storey.walls.filter(stays);
+  storey.houses = storey.houses.filter(stays);
+  storey.bridges = storey.bridges.filter(stays);
+  storey.stairs = storey.stairs.filter(stays);
+  storey.ships = storey.ships.filter(stays);
   store.kitPlacements.delete(String(placementId));
 }
 
@@ -201,10 +211,10 @@ export const kitHandlers: HandlerMap = {
     requireFreeName(store, name);
     if (!isRecord(payload.area)) fail("Área inválida.");
     const area = { from: areaPoint(payload.area.from), to: areaPoint(payload.area.to) };
-    const { battle } = store.game;
-    const grid = battle.map.grid ?? "square";
+    const storey = storeyOf(store);
+    const grid = storey.map.grid ?? "square";
     const playerIds = new Set([...store.players.values()].flatMap(({ id, role }) => (role === "player" ? [id] : [])));
-    const chosen = kitPiecesIn(battle, area, grid, { without: withoutOf(payload.without), playerIds });
+    const chosen = kitPiecesIn(piecesOf(store), area, grid, { without: withoutOf(payload.without), playerIds });
     const pieces = freshPieces(store, chosen, player.id);
     if (kitCreatureCount(pieces) + kitThingCount(pieces) === 0) fail("Não há nada para guardar nessa área.");
     const anchor = geometryOf(grid).cellAt({ x: (area.from.col + area.to.col) / 2, y: (area.from.row + area.to.row) / 2 });

@@ -19,6 +19,7 @@ import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /**
  * Pisos (docs/design/pisos.md): só o mestre pinta. Tudo é validado antes de mexer; os pedaços que mudaram vão por
@@ -105,9 +106,9 @@ function parsePart(raw: unknown): FloorPart {
 /** Guarda o piso novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
 function commit(store: Store, next: FloorChunks, changed: Iterable<string>) {
   if (Object.keys(next).length > LIMITS.terrainChunks) fail("Limite de piso na cena: apague uma parte antes de pintar mais.");
-  const { battle } = store.game;
-  if (Object.keys(next).length > 0) battle.floors = next;
-  else delete battle.floors;
+  const storey = storeyOf(store);
+  if (Object.keys(next).length > 0) storey.floors = next;
+  else delete storey.floors;
   markFloors(store, changed);
 }
 
@@ -115,9 +116,9 @@ export const floorHandlers: HandlerMap = {
   "floor:paint": (store, player, payload) => {
     requireGm(player);
     const stroke = parseStroke(payload);
-    const { battle } = store.game;
+    const storey = storeyOf(store);
     // Numa cópia: o piso da cena só muda se tudo der certo.
-    const next: FloorChunks = { ...battle.floors };
+    const next: FloorChunks = { ...storey.floors };
     // Retângulo pintando: cada pedaço que ele toca ganha piso. Se só isso já passa do limite, recusa antes de varrer
     // a caixa inteira (um retângulo forjado de milhares de casas travaria o servidor).
     if (stroke.shape.kind === "rect" && stroke.material !== "erase" && rectChunks(stroke.shape) > LIMITS.terrainChunks)
@@ -125,11 +126,11 @@ export const floorHandlers: HandlerMap = {
     const changed = paintFloor(
       next,
       stroke,
-      battle.walls,
-      battle.map.wallStyle ?? "stone",
-      battle.map.frame,
+      storey.walls,
+      storey.map.wallStyle ?? "stone",
+      storey.map.frame,
       // ladrilho, mosaico e tapete pulam a água (B-25)
-      battle.terrain,
+      storey.terrain,
     );
     if (!changed) fail("Clique dentro de um lugar fechado por paredes.");
     commit(store, next, changed);
@@ -142,7 +143,7 @@ export const floorHandlers: HandlerMap = {
     if (!isRecord(raw)) fail("Piso inválido.");
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Piso inválido.");
-    const next: FloorChunks = { ...store.game.battle.floors };
+    const next: FloorChunks = { ...storeyOf(store).floors };
     for (const [key, chunk] of entries) {
       if (!isChunkKey(key)) fail("Piso inválido.");
       if (chunk === null) delete next[key];
@@ -158,11 +159,11 @@ export const floorHandlers: HandlerMap = {
   "floor:clear": (store, player, payload) => {
     requireGm(player);
     if (payload?.only !== undefined) {
-      const next: FloorChunks = { ...store.game.battle.floors };
+      const next: FloorChunks = { ...storeyOf(store).floors };
       const changed = clearFloorPart(next, parsePart(payload.only));
       return commit(store, next, changed);
     }
-    delete store.game.battle.floors;
+    delete storeyOf(store).floors;
     markFloors(store, "all");
   },
 };

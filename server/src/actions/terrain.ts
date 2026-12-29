@@ -3,6 +3,7 @@ import type { Store } from "../store";
 import { fail, isRecord, requireNumber } from "../validate";
 import { requireGm } from "./combatants";
 import type { HandlerMap } from "./types";
+import { storeyOf } from "../storey";
 
 /**
  * Terreno pintado (criação de mapa, entrega 1): só o mestre pinta. Tudo é validado antes de mexer; os pedaços que
@@ -81,9 +82,9 @@ function parseStroke(raw: unknown): TerrainStroke {
 /** Guarda o terreno novo da cena (sem campo quando vazio) depois de conferir o limite de pedaços. */
 function commit(store: Store, next: TerrainChunks, changed: Iterable<string>) {
   if (Object.keys(next).length > LIMITS.terrainChunks) fail("Limite de terreno pintado na cena: apague uma parte antes de pintar mais.");
-  const { battle } = store.game;
-  if (Object.keys(next).length > 0) battle.terrain = next;
-  else delete battle.terrain;
+  const storey = storeyOf(store);
+  if (Object.keys(next).length > 0) storey.terrain = next;
+  else delete storey.terrain;
   markTerrain(store, changed);
 }
 
@@ -92,8 +93,8 @@ export const terrainHandlers: HandlerMap = {
     requireGm(player);
     const stroke = parseStroke(payload);
     // Numa cópia: os pedaços tocados viram objetos novos, o terreno da cena só muda se tudo der certo.
-    const next: TerrainChunks = { ...store.game.battle.terrain };
-    const changed = paintTerrain(next, stroke, undefined, store.game.battle.map.frame);
+    const next: TerrainChunks = { ...storeyOf(store).terrain };
+    const changed = paintTerrain(next, stroke, undefined, storeyOf(store).map.frame);
     commit(store, next, changed);
   },
 
@@ -102,7 +103,7 @@ export const terrainHandlers: HandlerMap = {
     requireGm(player);
     const raw = payload?.chunks;
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) fail("Terreno inválido.");
-    const next: TerrainChunks = { ...store.game.battle.terrain };
+    const next: TerrainChunks = { ...storeyOf(store).terrain };
     const entries = Object.entries(raw);
     if (entries.length > LIMITS.terrainChunks) fail("Terreno inválido.");
     for (const [key, chunk] of entries) {
@@ -119,7 +120,7 @@ export const terrainHandlers: HandlerMap = {
 
   "terrain:clear": (store, player) => {
     requireGm(player);
-    delete store.game.battle.terrain;
+    delete storeyOf(store).terrain;
     markTerrain(store, "all");
   },
 };

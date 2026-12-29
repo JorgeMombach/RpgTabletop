@@ -3,6 +3,7 @@ import type { ServerPlayer, Store } from "../store";
 import { ActionError } from "../validate";
 import { handlers } from "./index";
 import { dropLooseSconces } from "./mapTorches";
+import { storeyOf } from "../storey";
 import type { Handler } from "./types";
 
 /** Ações que não mudam o que vai no arquivo de sessão (som, o que o mestre mostra, pausa): não acendem o "Não salvo". */
@@ -29,12 +30,12 @@ export function applyAction(store: Store, player: ServerPlayer, name: ActionName
   if (!handler) return { ok: false, error: "Ação desconhecida." };
 
   try {
-    const battleBefore = store.game.battle;
-    const wallsBefore = battleBefore.walls;
+    const storey = storeyOf(store);
+    const wallsBefore = storey.walls;
     const ids = handler(store, player, payload as never);
     if (!UNSAVED_ACTIONS.has(name)) store.revision++;
     // paredes mudaram na mesma cena: a arandela que ficou solta sai (docs/design/luzes.md)
-    if (store.game.battle === battleBefore && battleBefore.walls !== wallsBefore) dropLooseSconces(battleBefore);
+    if (storeyOf(store) === storey && storey.walls !== wallsBefore) dropLooseSconces(storey);
     return ids ? { ok: true, ids } : { ok: true };
   } catch (err) {
     if (err instanceof ActionError) return failure(err);
