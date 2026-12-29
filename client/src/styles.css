@@ -557,6 +557,38 @@ body {
   opacity: 0;
 }
 
+/* O andar que o telão mostra (B-88). */
+.big-screen-storey {
+  position: absolute;
+  left: 24px;
+  top: 24px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 26vw;
+  color: var(--mantine-color-bronze-4);
+  background: rgb(31 27 37 / 0.94) !important;
+}
+
+.big-screen-storey-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #0b0a0e;
+  pointer-events: none;
+  animation: storey-veil 900ms ease-in both;
+}
+
+@keyframes storey-veil {
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .big-screen-offline {
   position: absolute;
   left: 20px;
@@ -1320,6 +1352,20 @@ abbr.abbr {
 
 .battle-map:has(.sky-clock.low) .storey-picker {
   bottom: 72px;
+}
+
+/* Jogador com aliados em dois andares: menor, e os avisos de baixo sobem para não ficar embaixo dela. */
+.storey-switch .storeys {
+  width: 184px;
+}
+
+.storey-switch[data-compact] .storey-row {
+  height: 44px;
+}
+
+.battle-map:has(.storey-switch) .map-hint:not(.top),
+.battle-map:has(.storey-switch) .map-foot {
+  bottom: max(76px, calc(var(--storeys-h, 0px) + var(--storeys-lift, 0px) + 12px));
 }
 
 .storeys {

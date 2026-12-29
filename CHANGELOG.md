@@ -13,6 +13,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Levar ao andar…* (mestre), no menu do token, no do grupo e no painel *Selecionado*: leva quem está escolhido a outro andar, na mesma casa ou na livre mais perto.
 - A escada pode levar a outro andar (mestre): no painel dela, escolha o destino e a casa de chegada, crie a escada de volta com um clique e diga se os jogadores podem usar.
 - O jogador com o personagem numa escada liberada ganha o botão *Descer* ou *Subir*, no mapa, no menu do token e no Ctrl+K. A tela dele vai junto.
+- Jogador com o personagem num andar e o invocado em outro alterna entre os dois, no canto do mapa ou com **Shift + Page Up / Page Down**.
+- O telão diz em que andar está, quando a cena tem mais de um, e troca de andar com um corte. *Ver como jogador* diz o andar do jogador.
 - As listas de aliados, mobs e iniciativa dizem em que andar está quem não está no seu.
 - *Lugar fechado* num andar: fica escuro como masmorra, sem chuva nem neve, enquanto os outros seguem ao ar livre.
 - *Esconder a iniciativa dos inimigos* (mestre, *Configurações*, *Mesa*): os jogadores e o telão veem a ordem, mas não o número nem o d20 dos mobs e NPCs. Começa desligada.

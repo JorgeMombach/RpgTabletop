@@ -1214,6 +1214,7 @@ export const en: Partial<Messages> = {
   "undo.nothingHere": "Nothing to undo with this tool. With Move, Ctrl+Z undoes the last step of any tool.",
   "undo.elsewhere": "Undone on another storey: {storey}.",
   "storeys.title": "Storeys",
+  "storeys.mine": "Floors with your allies",
   "storeys.single": "This scene has a single storey.",
   "storeys.add": "Storey",
   "storeys.addTip": "New storey, right above this one",

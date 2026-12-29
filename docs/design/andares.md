@@ -214,7 +214,11 @@ O segredo vem antes de qualquer tela.
    - Depois de usar, o botão descansa 0,8 s: a escada de volta aparece no mesmo lugar, e um toque duplo faria a pessoa voltar *(minha)*. Se a chegada ficar fora da tela, a câmera do jogador vai até ela.
    - Quem está em outro andar tem o nome do andar em *Aliados*, *Mobs*, *Iniciativa*, no painel *Selecionado*, na lista "+N" e na dica da trilha, que ganha uma marca de escada. Antes a lista dizia "fora do mapa".
    - O cartão e o lembrete de escuridão empilham (`.map-foot`) e ficam acima dos avisos do rodapé, que cobriam o botão.
-2. **Telão**, *Ver como jogador* e a alternância de quem tem aliados em mais de um andar, com fotos.
+2. **Telão**, *Ver como jogador* e a alternância de quem tem aliados em mais de um andar, com fotos. **Feita (2026-12-29).**
+   - **Alternar:** só com o personagem num andar e um invocado em outro (cada jogador tem um personagem só). Uma lista curta no canto do mapa mostra esses andares, quem dele está em cada um e onde está a vez; **Shift + Page Up / Page Down** e o Ctrl+K também trocam. Colega em outro andar não abre a lista. A câmera vai até o aliado que está ali. Some na pausa.
+   - Na vez de um aliado em outro andar, a tela não troca sozinha: as espadas mostram onde é.
+   - **Telão:** ao trocar de andar, a câmera corta, como ao trocar de cena, atrás de um véu escuro de 0,9 s que esconde o chão se desenhando *(minha)*. Com *Reduzir efeitos*, corta sem véu. O nome do andar fica no canto, só com mais de um na cena *(minha)*.
+   - ***Ver como jogador*:** a faixa diz o andar em que o jogador está, e a câmera vai até o personagem se ele ficou fora da tela. Se o jogador troca, o mestre vai junto.
 
 ### Fase 5: fechamento (P)
 

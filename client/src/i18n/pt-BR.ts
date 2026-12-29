@@ -1217,6 +1217,7 @@ export const ptBR = {
   "undo.nothingHere": "Nada para desfazer com esta ferramenta. Com Mover, Ctrl+Z desfaz o último passo de qualquer uma.",
   "undo.elsewhere": "Desfeito em outro andar: {storey}.",
   "storeys.title": "Andares",
+  "storeys.mine": "Andares com aliados seus",
   "storeys.single": "Esta cena tem um andar só.",
   "storeys.add": "Andar",
   "storeys.addTip": "Novo andar, logo acima deste",

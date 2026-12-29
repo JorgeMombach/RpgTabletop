@@ -48,7 +48,9 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
   const screen = underTrack(size, state.battle.combat.active);
   const box = focus && size.width ? frameOf(focus, state, areas, grid, screen) : null;
   const framed = box ? `${box.x},${box.y},${box.width},${box.height}` : "";
-  const shown = useRef({ scene: "", focus: "" });
+  // Outro andar (B-88) é outro mapa, como outra cena: a câmera corta, porque deslizar passaria por lugares sem relação.
+  const place = `${state.sceneId}:${state.battle.storeyId}`;
+  const shown = useRef({ place: "", focus: "" });
   const lookUntil = useRef(0);
   const looking = useRef(false);
   const frame = useRef(0);
@@ -76,7 +78,7 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
 
   useEffect(() => {
     if (!enabled || !size.width) return;
-    const newScene = shown.current.scene !== state.sceneId;
+    const newPlace = shown.current.place !== place;
     const aim = () => {
       if (!focus || !box) {
         // Ninguém no mapa: a cena inteira. Sem deslize, porque o tamanho dela pode ainda estar chegando.
@@ -84,10 +86,10 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
         dropGlide();
         fit();
       } else {
-        const changed = newScene || looking.current || shown.current.focus !== focus.key;
+        const changed = newPlace || looking.current || shown.current.focus !== focus.key;
         if (changed || !stillInView(box, latest(), grid.cellPx, screen)) {
           const target = viewOn(box, grid.cellPx, screen);
-          if (newScene) {
+          if (newPlace) {
             cancelAnimationFrame(frame.current);
             dropGlide();
             setView(target);
@@ -95,14 +97,14 @@ export function useAutoCamera({ enabled, state, size, image, latest, setView, gl
         }
       }
       looking.current = false;
-      shown.current = { scene: state.sceneId, focus: focus?.key ?? "" };
+      shown.current = { place, focus: focus?.key ?? "" };
     };
-    if (newScene) lookUntil.current = 0;
+    if (newPlace) lookUntil.current = 0;
     const timer = window.setTimeout(aim, Math.max(0, lookUntil.current - performance.now()));
     return () => window.clearTimeout(timer);
-    // Só quando muda quem se acompanha, o que entra no quadro ou a cena; o resto do estado chega a toda hora.
+    // Só quando muda quem se acompanha, o que entra no quadro, a cena ou o andar; o resto do estado chega a toda hora.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, state.sceneId, focus?.key, framed, size.width, size.height, image, grid.cellPx, grid.offsetX, grid.offsetY]);
+  }, [enabled, place, focus?.key, framed, size.width, size.height, image, grid.cellPx, grid.offsetX, grid.offsetY]);
 
   useEffect(() => {
     if (!enabled || !lookAt || !size.width) return;

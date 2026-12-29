@@ -17,23 +17,21 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { LIMITS, type ClientState } from "@rpg/shared";
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { act } from "../../actions";
-import { typingOrDialog } from "../../components/Shortcuts";
 import { confirmAction } from "../../confirm";
 import { useT } from "../../i18n";
-import { requireHotkey } from "../../palette/commandList";
 import { setDicePrefs, useApp } from "../../store";
 import { viewStorey } from "../viewStorey";
-import { addStorey, duplicateStorey, stepStorey, useStoreyPicker } from "./storeyActions";
+import { addStorey, duplicateStorey, useStoreyPicker } from "./storeyActions";
 import { storeyRows, type StoreyRow } from "./storeyList";
+import { usePickerHeight } from "./usePickerHeight";
+import { useStoreyKeys } from "./useStoreyKeys";
 
 /** Quantas iniciais cabem na linha; com mais gente, duas e o "+N". */
 const FACES = 3;
 /** Dos três pontos até o outro lado da lista: o menu abre ao lado dela, sem cobrir os nomes. */
 const MENU_OFFSET = 198;
-const UP_KEY = requireHotkey("view.storeyUp");
-const DOWN_KEY = requireHotkey("view.storeyDown");
 
 /**
  * Seletor de andares do mestre (B-88, docs/design/andares.md): a lista no canto do mapa, do mais alto ao mais baixo, com
@@ -41,47 +39,14 @@ const DOWN_KEY = requireHotkey("view.storeyDown");
  */
 export function StoreyPicker({ state, compact }: { state: ClientState; compact: boolean }) {
   const t = useT();
-  const rootRef = useRef<HTMLDivElement>(null);
+  const rootRef = usePickerHeight();
   const folded = useApp((app) => app.storeysFolded);
   const { open, renaming } = useStoreyPicker();
   const rows = storeyRows(state);
   const seen = rows.find((row) => row.seen);
   const listed = rows.length > 0 ? !folded : open;
 
-  // O cartão da direita encolhe para o seletor continuar à mão (`--storeys-h`, styles.css).
-  useLayoutEffect(() => {
-    const [root, area] = [rootRef.current, rootRef.current?.parentElement];
-    if (!root || !area) return;
-    const measure = () => area.style.setProperty("--storeys-h", `${root.offsetHeight + 8}px`);
-    const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    return () => {
-      observer.disconnect();
-      area.style.removeProperty("--storeys-h");
-    };
-  }, []);
-
-  useEffect(() => {
-    // No meio de um traço, trocar de andar deixaria o resto dele no andar novo.
-    let pressed = false;
-    const onPress = ({ buttons }: PointerEvent) => void (pressed = buttons !== 0);
-    const onKey = (event: KeyboardEvent) => {
-      const step = event.key === UP_KEY.key ? 1 : event.key === DOWN_KEY.key ? -1 : null;
-      if (!step || !event.shiftKey || event.ctrlKey || event.metaKey || event.altKey || pressed || typingOrDialog(event)) return;
-      event.preventDefault();
-      stepStorey(step);
-    };
-    window.addEventListener("pointerdown", onPress, true);
-    window.addEventListener("pointerup", onPress, true);
-    window.addEventListener("pointercancel", onPress, true);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("pointerdown", onPress, true);
-      window.removeEventListener("pointerup", onPress, true);
-      window.removeEventListener("pointercancel", onPress, true);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, []);
+  useStoreyKeys();
 
   const setListed = (shown: boolean) => (rows.length > 0 ? setDicePrefs({ storeysFolded: !shown }) : useStoreyPicker.setState({ open: shown }));
 
@@ -166,7 +131,7 @@ function GuideButton({ rows }: { rows: StoreyRow[] }) {
   );
 }
 
-function Mark({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+export function Mark({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
     <Tooltip label={label}>
       <span className={`storey-mark ${className ?? ""}`} role="img" aria-label={label}>
@@ -206,7 +171,7 @@ function Row({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   );
 }
 
-function Faces({ row: { characters } }: { row: StoreyRow }) {
+export function Faces({ row: { characters } }: { row: StoreyRow }) {
   if (characters.length === 0) return null;
   const shown = characters.length > FACES ? characters.slice(0, FACES - 1) : characters;
   const names = characters.map(({ name }) => name).join(", ");

@@ -12,6 +12,7 @@ import { joinBigScreen } from "../session";
 import { useApp, useVolume } from "../store";
 import { BigScreenCard } from "./BigScreenCard";
 import { ON_TABLE_COMPUTER, useBigScreen } from "./bigScreenMode";
+import { ScreenStorey } from "./ScreenStorey";
 
 /** Sem mexer o mouse por este tempo, o ponteiro e os botões somem. */
 const IDLE_MS = 3000;
@@ -67,6 +68,7 @@ export function BigScreen() {
   return (
     <main className={`map-area big-screen${started && idle ? " idle" : ""}`}>
       <BattleMap state={state} readOnly bigScreen />
+      <ScreenStorey storeys={state.storeys} />
       <DiceOverlay />
       <BigScreenCard />
       {started && <SoundSync sound={state.sound} />}

@@ -14,6 +14,8 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
   const players = useApp((s) => s.state?.players);
   const allies = useApp((s) => s.state?.allies);
   const viewingId = useApp((s) => s.viewAsId);
+  // Só com mais de um andar na cena (B-88): o dele pode não ser o que o mestre via.
+  const storey = useApp(({ preview }) => preview?.storeys?.list.find(({ id }) => id === preview.storeys?.seen)?.name);
   const data = (players ?? [])
     .filter((p) => p.role === "player")
     .map((p) => {
@@ -38,6 +40,11 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
           comboboxProps={{ withinPortal: true }}
           aria-label={t("viewAs.who")}
         />
+        {storey && (
+          <Text size="sm" c="dimmed" truncate maw={160} title={t("row.storey", { storey })}>
+            {t("row.storey", { storey })}
+          </Text>
+        )}
         <Tooltip label={t("map.fit")}>
           <ActionIcon variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
             <IconFocusCentered size={16} />

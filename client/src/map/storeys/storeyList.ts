@@ -16,12 +16,15 @@ export interface StoreyRow {
   acting: boolean;
 }
 
+/** O andar em que está: quem está no que se vê chega com a posição, e não com o andar. */
+const homeId = ({ storeys }: ClientState, { pos, storeyId }: CombatantView): string | undefined => (pos ? storeys?.seen : storeyId);
+
 /** Os andares do mais alto ao mais baixo, como num prédio. Com um andar só, a lista vem vazia. */
 export function storeyRows(state: ClientState): StoreyRow[] {
   const { storeys } = state;
   if (!storeys) return [];
   // Quem está no andar à vista chega com a posição; os de outro, só com o nome do andar.
-  const isIn = ({ pos, storeyId }: CombatantView, id: string) => (pos ? storeys.seen : storeyId) === id;
+  const isIn = (combatant: CombatantView, id: string) => homeId(state, combatant) === id;
   const everyone = allCombatants(state);
   const acting = state.battle.combat.active ? currentGroup(state) : [];
   return storeys.list
@@ -41,10 +44,25 @@ export function storeyRows(state: ClientState): StoreyRow[] {
     .reverse();
 }
 
-/** O andar de cima (`1`) ou de baixo (`-1`) do que está à vista. */
+/**
+ * Os andares entre os que o jogador alterna, do mais alto ao mais baixo, cada um só com os aliados dele (invocados também).
+ * Com todos no mesmo andar, vazio.
+ */
+export function ownRows(state: ClientState): StoreyRow[] {
+  if (state.self.role === "gm") return [];
+  const own = state.allies.filter(({ ownerId }) => ownerId === state.self.id);
+  const rows = storeyRows(state).flatMap((row) => {
+    const characters = own.filter((ally) => homeId(state, ally) === row.id);
+    return characters.length > 0 ? [{ ...row, characters }] : [];
+  });
+  return rows.length > 1 ? rows : [];
+}
+
+/** O andar de cima (`1`) ou de baixo (`-1`) do que está à vista, entre os que a pessoa pode ver. */
 export function storeyBeside(state: ClientState, step: 1 | -1): string | undefined {
-  const { list = [], seen } = state.storeys ?? {};
-  return list[list.findIndex(({ id }) => id === seen) + step]?.id;
+  const rows = state.self.role === "gm" ? storeyRows(state) : ownRows(state);
+  const seen = rows.findIndex((row) => row.seen);
+  return seen < 0 ? undefined : rows[seen - step]?.id;
 }
 
 /** Os andares a que dá para levar estes, do mais alto ao mais baixo: vazio se algum está fora do mapa ou se não há outro andar. */
@@ -52,7 +70,7 @@ export function storeysToGo(state: ClientState, ids: readonly string[]): { id: s
   const { storeys } = state;
   const chosen = allCombatants(state).filter(({ id }) => ids.includes(id));
   if (!storeys || chosen.length === 0) return [];
-  const homes = chosen.map(({ pos, storeyId }) => (pos ? storeys.seen : storeyId));
+  const homes = chosen.map((combatant) => homeId(state, combatant));
   if (homes.includes(undefined)) return [];
   return storeys.list.filter(({ id }) => homes.some((home) => home !== id)).reverse();
 }

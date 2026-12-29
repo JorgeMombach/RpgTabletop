@@ -177,6 +177,7 @@ import { GmWallGuide } from "./GmWallGuide";
 import { StoreyGhost } from "./storeys/StoreyGhost";
 import { weatherInside } from "./storeys/storeyList";
 import { StoreyPicker } from "./storeys/StoreyPicker";
+import { StoreySwitch } from "./storeys/StoreySwitch";
 import { openingAt } from "./openingAt";
 import {
   addBridge,
@@ -944,8 +945,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     const left = allCombatants(state).find(({ id }) => id === chosen);
     if (left && !left.pos && left.storeyId) select(null);
     useApp.setState({ selectedDoorId: null });
-    // O jogador chega aonde o personagem está: se a casa ficou fora da tela, a câmera vai até ela.
-    const own = gm || bigScreen || readOnly ? undefined : state.allies.find((ally) => ally.ownerId === state.self.id && !ally.summonerId && ally.pos);
+    // O jogador (e o mestre em *Ver como jogador*) chega aonde o personagem está, ou o invocado, se só ele está ali: com a
+    // casa fora da tela, a câmera vai até ela.
+    const here = gm || bigScreen || photoArea ? [] : state.allies.filter((ally) => ally.ownerId === state.self.id && ally.pos);
+    const own = here.find(({ summonerId }) => !summonerId) ?? here[0];
     if (own?.pos && !inView(shapeCenterAt(own.pos, own.size, grid))) glideTo(own);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.battle.storeyId]);
@@ -3569,6 +3572,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
       )}
       {gm && !readOnly && !photoArea && !bigScreen && <StoreyPicker state={state} compact={compact} />}
+      {!gm && !readOnly && !state.pause && <StoreySwitch state={state} compact={compact} />}
       <PauseOverlay pause={state.pause} gm={gm} />
       <FpsMeter />
       <SceneLoading />

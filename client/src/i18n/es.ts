@@ -1221,6 +1221,7 @@ export const es: Partial<Messages> = {
   "undo.nothingHere": "Nada que deshacer con esta herramienta. Con Mover, Ctrl+Z deshace el último paso de cualquiera.",
   "undo.elsewhere": "Deshecho en otro piso: {storey}.",
   "storeys.title": "Pisos",
+  "storeys.mine": "Pisos con tus aliados",
   "storeys.single": "Esta escena tiene un solo piso.",
   "storeys.add": "Piso",
   "storeys.addTip": "Piso nuevo, justo encima de este",
