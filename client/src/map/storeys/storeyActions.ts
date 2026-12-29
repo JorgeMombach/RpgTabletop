@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { act } from "../../actions";
+import { allCombatants } from "../../combatants";
 import { t } from "../../i18n";
+import { toast } from "../../notify";
 import { setDicePrefs, useApp } from "../../store";
 import { viewStorey } from "../viewStorey";
 import { storeyBeside } from "./storeyList";
@@ -28,6 +30,17 @@ export async function addStorey() {
 export async function duplicateStorey(id: string) {
   const result = await act("storey:duplicate", { id });
   if (result.ok) await openCreated(result.ids?.[0]);
+}
+
+/** Leva um ou vários a outro andar; a tela do mestre fica onde está, e o aviso oferece ir junto. */
+export async function takeToStorey(ids: string[], storeyId: string) {
+  const { state } = useApp.getState();
+  const storey = state?.storeys?.list.find(({ id }) => id === storeyId)?.name;
+  const first = state && allCombatants(state).find(({ id }) => id === ids[0]);
+  if (!storey || !first || !(await act("group:storey", { ids, storeyId })).ok) return;
+  const text = ids.length === 1 ? t("storeys.taken", { name: first.name, storey }) : t("storeys.takenMany", { n: ids.length, storey });
+  const away = useApp.getState().state?.storeys?.seen !== storeyId;
+  toast({ kind: "success", text, ...(away && { action: { label: t("storeys.goSee"), onward: true, run: () => void viewStorey(storeyId) } }) });
 }
 
 /** Sobe ou desce um andar a partir do que está à vista. */

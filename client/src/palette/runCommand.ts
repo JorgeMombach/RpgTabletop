@@ -23,8 +23,8 @@ import {
   toggleGroupHidden,
 } from "../commands";
 import { flashPanel } from "../components/Panel";
-import { addStorey, stepStorey } from "../map/storeys/storeyActions";
-import { storeyBeside } from "../map/storeys/storeyList";
+import { addStorey, stepStorey, takeToStorey } from "../map/storeys/storeyActions";
+import { storeyBeside, storeysToGo } from "../map/storeys/storeyList";
 import { viewStorey } from "../map/viewStorey";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
@@ -108,6 +108,12 @@ async function goToSheet(id: string, tab?: SheetTab) {
   openSheet(id, tab);
 }
 
+/** Quem está escolhido: o grupo ou o do painel Selecionado. */
+function chosenIds(selected: { id: string } | undefined, group: readonly { id: string }[]): string[] {
+  if (group.length) return group.map(({ id }) => id);
+  return selected ? [selected.id] : [];
+}
+
 /**
  * O que cada comando faz. `null` = só aparece na ajuda de atalhos (gesto). O tipo exige uma entrada para cada ficha
  * de `commandList.ts`: ficha sem execução não compila.
@@ -150,6 +156,10 @@ const RUNNERS: Record<CommandId, Runner | null> = {
       if (group.length) return takeGroupOffMap();
       if (selected) void act("token:move", { id: selected.id, pos: null });
     },
+  },
+  "token.storey": {
+    when: ({ state, selected, group }) => storeysToGo(state, chosenIds(selected, group)).length > 0,
+    run: () => map()?.openTokenMenu("storeys"),
   },
   "token.sheet": {
     when: ({ state, selected }) => !!selected && canOpenSheet(state, selected.id),
@@ -448,6 +458,10 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
   }
   for (const { id, name } of state.storeys?.list ?? []) {
     if (id !== state.storeys?.seen) items.push({ key: `storey:${id}`, label: name, group: "palette.groupStoreys", run: () => void viewStorey(id) });
+  }
+  const chosen = chosenIds(ctx.selected, ctx.group);
+  for (const { id, name } of storeysToGo(state, chosen)) {
+    items.push({ key: `take:${id}`, label: t("storeys.takeTo", { storey: name }), group: "keys.groupToken", run: () => void takeToStorey(chosen, id) });
   }
   for (const table of state.tables ?? []) {
     items.push({

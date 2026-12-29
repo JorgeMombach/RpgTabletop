@@ -3920,3 +3920,14 @@ button[data-disabled] > .ability-cell {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }
+
+/* Painel da escada (B-88): para que andar ela leva, separado do desenho. */
+.stair-destination {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mantine-color-dark-4);
+}
+
+.stair-has-back svg {
+  vertical-align: -2px;
+}

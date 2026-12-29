@@ -17,6 +17,7 @@ import {
   IconUserShare,
   IconWand,
   IconX,
+  IconStairs,
 } from "@tabler/icons-react";
 import { ALLY_COLORS, MOB_COLORS, NPC_COLORS, type ClientState, type Combatant } from "@rpg/shared";
 import { useState, type ReactNode } from "react";
@@ -40,6 +41,8 @@ import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
+import { takeToStorey } from "../map/storeys/storeyActions";
+import { storeysToGo } from "../map/storeys/storeyList";
 import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
@@ -135,6 +138,7 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
   // (e não `disabled`) para o tooltip explicar o porquê.
   const moveLocked = turnLocked(state, "moveOnTurn");
   const summonLocked = turnLocked(state, "summonOnTurn");
+  const targets = gm ? storeysToGo(state, [c.id]) : [];
   return (
     <Group justify="space-between" gap="xs" wrap="nowrap">
       <Group gap={0} wrap="nowrap">
@@ -147,7 +151,8 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
             </Tooltip>
           </Menu.Target>
           <Menu.Dropdown className="more-menu">
-            {c.pos ? (
+            {/* em outro andar (B-88) chega sem a posição, mas está no mapa */}
+            {c.pos || c.storeyId ? (
               <Menu.Item
                 leftSection={<IconArrowBarToDown size={14} />}
                 disabled={moveLocked}
@@ -166,6 +171,20 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
               >
                 {t("selected.onMap")}
               </Menu.Item>
+            )}
+            {targets.length > 0 && (
+              <Menu.Sub>
+                <Menu.Sub.Target>
+                  <Menu.Sub.Item leftSection={<IconStairs size={14} />}>{t("storeys.take")}</Menu.Sub.Item>
+                </Menu.Sub.Target>
+                <Menu.Sub.Dropdown>
+                  {targets.map(({ id, name }) => (
+                    <Menu.Item key={id} onClick={() => void takeToStorey([c.id], id)}>
+                      {name}
+                    </Menu.Item>
+                  ))}
+                </Menu.Sub.Dropdown>
+              </Menu.Sub>
             )}
             {!c.summonerId && (
               <Menu.Item

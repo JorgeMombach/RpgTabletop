@@ -1,4 +1,4 @@
-import type { ClientState, CombatantView, WeatherState } from "@rpg/shared";
+import type { ClientState, StairExit, CombatantView, WeatherState } from "@rpg/shared";
 import { allCombatants, currentGroup } from "../../combatants";
 
 /** Um andar na lista do mestre (B-88), com quem está nele. */
@@ -45,6 +45,22 @@ export function storeyRows(state: ClientState): StoreyRow[] {
 export function storeyBeside(state: ClientState, step: 1 | -1): string | undefined {
   const { list = [], seen } = state.storeys ?? {};
   return list[list.findIndex(({ id }) => id === seen) + step]?.id;
+}
+
+/** Os andares a que dá para levar estes, do mais alto ao mais baixo: vazio se algum está fora do mapa ou se não há outro andar. */
+export function storeysToGo(state: ClientState, ids: readonly string[]): { id: string; name: string }[] {
+  const { storeys } = state;
+  const chosen = allCombatants(state).filter(({ id }) => ids.includes(id));
+  if (!storeys || chosen.length === 0) return [];
+  const homes = chosen.map(({ pos, storeyId }) => (pos ? storeys.seen : storeyId));
+  if (homes.includes(undefined)) return [];
+  return storeys.list.filter(({ id }) => homes.some((home) => home !== id)).reverse();
+}
+
+/** O desenho da escada acompanha o destino: a que leva para baixo desce. Encostar num piso alto já é subir. */
+export function exitToward(exit: StairExit, up: boolean): StairExit {
+  if (up) return exit === "down" ? "up" : exit;
+  return "down";
 }
 
 /** O clima que o mapa desenha: num andar fechado, a chuva fica lá fora. Com um andar só, vale o que o mestre escolheu, como sempre. */

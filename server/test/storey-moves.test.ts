@@ -217,6 +217,36 @@ describe("ligar a escada", () => {
     assert.equal(piece(thorin).storeyId, hall);
   });
 
+  it("o mestre sabe se há escada de volta, e liberar ou fechar vale para as duas", async () => {
+    const { gm, hall, cellar, stairs } = await tavern();
+    const wayOf = (name: string) => viewOf(name).battle.stairs.find(({ id }) => id === stairs)?.way;
+    await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 8, row: 5 } } });
+    assert.deepEqual(wayOf("Mestre"), { name: "Porão", up: false });
+    const [back] = await done(gm, "stair:linkBack", { id: stairs });
+    assert.deepEqual(wayOf("Mestre"), { name: "Porão", up: false, back: true });
+    // outra escada do porão que leva ao térreo, mas a outro canto, não é a de volta
+    const elsewhere = { ...STAIRS, points: STAIRS.points.map(({ x, y }) => ({ x, y: y + 10 })) };
+    await done(gm, "storey:view", { id: cellar });
+    const [other] = await done(gm, "stair:add", elsewhere);
+    await done(gm, "stair:link", { id: other, to: { storeyId: hall, pos: { col: 5, row: 15 } } });
+    await done(gm, "storey:view", { id: hall });
+    await done(gm, "stair:link", { id: stairs, open: true });
+    const opened = () => storeyAt(cellar).stairs.map(({ id, link }) => [id, link?.open ?? false]);
+    assert.deepEqual(opened(), [
+      [back, true],
+      [other, false],
+    ]);
+    assert.deepEqual(wayOf("Ana"), { name: "Porão", up: false }, "que há volta é do mestre");
+    await done(gm, "stair:link", { id: stairs, open: false });
+    assert.deepEqual(opened(), [
+      [back, false],
+      [other, false],
+    ]);
+    // chegada mudada para longe: a de antes deixa de ser a volta
+    await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 20, row: 20 } } });
+    assert.deepEqual(wayOf("Mestre"), { name: "Porão", up: false });
+  });
+
   it("apagar o andar desliga; duplicar a cena liga às cópias; o conjunto e o arquivo guardam o certo", async () => {
     const { gm, hall, cellar, stairs } = await openStairs();
     const file = parseSession(JSON.parse(JSON.stringify(exportSession(store()))));

@@ -7,6 +7,7 @@ import { allCombatants, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { gmActionBlock, groupConditionState, groupMembers, otherConditions, shouldHideGroup } from "./groupActions";
+import { StoreySubmenu } from "./storeys/StoreySubmenu";
 import { ConditionGrid, MenuHpRow, MenuItem, useMenuFrame, type MenuFocus } from "./TokenMenu";
 
 /**
@@ -18,7 +19,8 @@ export function GroupMenu({ state, x, y, focus, onClose }: { state: ClientState;
   const ref = useRef<HTMLDivElement>(null);
   const condRef = useRef<HTMLButtonElement>(null);
   const { pos, attach } = useMenuFrame(ref, x, y, onClose);
-  const [condOpen, setCondOpen] = useState(focus === "conditions");
+  const [sub, setSub] = useState<"conditions" | "storeys" | null>(focus === "conditions" || focus === "storeys" ? focus : null);
+  const condOpen = sub === "conditions";
   const groupIds = useApp((store) => store.groupIds);
   const members = groupMembers(allCombatants(state), groupIds);
   const gone = members.length < 2;
@@ -34,7 +36,7 @@ export function GroupMenu({ state, x, y, focus, onClose }: { state: ClientState;
   const block = gmActionBlock(state.self.role, members);
   const hide = shouldHideGroup(members);
   const title = t("selected.count", { n: members.length });
-  const closeCondition = () => setCondOpen(false);
+  const closeSub = () => setSub(null);
   const run = (action: () => unknown) => () => {
     action();
     onClose();
@@ -64,8 +66,8 @@ export function GroupMenu({ state, x, y, focus, onClose }: { state: ClientState;
           icon={<IconSparkles size={16} />}
           kbd="K"
           open={condOpen}
-          onClick={() => setCondOpen(true)}
-          onMouseEnter={() => setCondOpen(true)}
+          onClick={() => setSub("conditions")}
+          onMouseEnter={() => setSub("conditions")}
           right={<IconChevronRight size={14} color="var(--mantine-color-dark-3)" />}
         >
           {t("menu.conditions")}
@@ -77,19 +79,24 @@ export function GroupMenu({ state, x, y, focus, onClose }: { state: ClientState;
               kbd="H"
               disabled={!!block}
               onClick={() => !block && run(toggleGroupHidden)()}
-              onMouseEnter={closeCondition}
+              onMouseEnter={closeSub}
             >
               {hide ? t("menu.hide") : t("selected.reveal")}
             </MenuItem>
           </Blocked>
         )}
+        {gm && (
+          <StoreySubmenu
+            state={state}
+            ids={members.map(({ id }) => id)}
+            menu={ref}
+            open={sub === "storeys"}
+            onOpen={() => setSub("storeys")}
+            onClose={onClose}
+          />
+        )}
         <Blocked reason={moveLocked ? t("rules.moveLocked") : null}>
-          <MenuItem
-            icon={<IconArrowBarToDown size={16} />}
-            disabled={moveLocked}
-            onClick={() => !moveLocked && run(takeGroupOffMap)()}
-            onMouseEnter={closeCondition}
-          >
+          <MenuItem icon={<IconArrowBarToDown size={16} />} disabled={moveLocked} onClick={() => !moveLocked && run(takeGroupOffMap)()} onMouseEnter={closeSub}>
             {t("selected.offMap")}
           </MenuItem>
         </Blocked>
@@ -97,14 +104,7 @@ export function GroupMenu({ state, x, y, focus, onClose }: { state: ClientState;
           <>
             <div className="token-menu-sep" />
             <Blocked reason={block && t(GROUP_BLOCK_MESSAGE.remove[block])}>
-              <MenuItem
-                danger
-                icon={<IconTrash size={16} />}
-                kbd="Del"
-                disabled={!!block}
-                onClick={() => !block && run(removeGroup)()}
-                onMouseEnter={closeCondition}
-              >
+              <MenuItem danger icon={<IconTrash size={16} />} kbd="Del" disabled={!!block} onClick={() => !block && run(removeGroup)()} onMouseEnter={closeSub}>
                 {t("common.remove")}
               </MenuItem>
             </Blocked>

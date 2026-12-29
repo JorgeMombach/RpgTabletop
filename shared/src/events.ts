@@ -583,7 +583,7 @@ export interface ActionPayloads {
   "stair:remove": { ids: string[] };
   /**
    * Mestre: liga a escada a outro andar (`to`; `null` desliga) e libera ou fecha para os jogadores (`open`, B-88). Muda só o
-   * que vier.
+   * que vier. Liberar ou fechar vale também para a escada de volta: ninguém fica preso do outro lado.
    */
   "stair:link": { id: string; to?: { storeyId: string; pos: GridPos } | null; open?: boolean };
   /** Mestre: põe no andar de destino a escada de volta, já ligada a este. */

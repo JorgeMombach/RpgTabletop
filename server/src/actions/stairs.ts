@@ -28,7 +28,7 @@ import { changeStorey } from "./storeyMoves";
 import { findStorey } from "./storeys";
 import type { HandlerMap } from "./types";
 import { requirePointsInFrame, requireTokenInFrame } from "./frameRule";
-import { homeOf, onStorey, pieceStorey, storeyById, storeyOf } from "../storey";
+import { homeOf, onStorey, pieceStorey, stairBack, storeyById, storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como as pontes: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -160,9 +160,14 @@ export const stairHandlers: HandlerMap = {
       delete stair.link;
       return;
     }
+    const back = to === undefined && open !== undefined ? stairBack(store, storey, stair) : undefined;
     const target = to === undefined ? (stair.link ?? noWay()) : targetOf(store, storey, to);
     const released = open ?? stair.link?.open ?? false;
     stair.link = { storeyId: target.storeyId, pos: target.pos, ...(released && { open: true as const }) };
+    if (back?.link) {
+      const { open: _open, ...way } = back.link;
+      back.link = { ...way, ...(released && { open: true as const }) };
+    }
   },
 
   "stair:linkBack": (store, player, payload) => {

@@ -46,6 +46,8 @@ export interface StairLink {
 export interface StairWay {
   name: string;
   up: boolean;
+  /** Só para o mestre: já há, lá, uma escada que volta para esta. */
+  back?: true;
 }
 
 /** A escada como cada pessoa recebe: `way` só quando ela pode usar a escada. */

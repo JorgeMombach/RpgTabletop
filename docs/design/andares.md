@@ -200,7 +200,11 @@ O segredo vem antes de qualquer tela.
    - Trocar de andar larga a seleção de quem ficou no outro.
    - O contorno (`battle.under`, só para o mestre) leva paredes, portas e escadas do andar logo abaixo, sem dizer para onde a escada vai. Ele é recortado onde este andar tem parede ou escada.
    - **Desempenho do contorno:** redesenhado a cada passo do zoom, com 210 paredes embaixo, o p95 ia de 34 a 350 ms. Agora é uma imagem presa ao mapa, pintada um trecho de parede por vez e só com o mapa parado (`ghostSheets.ts`). Com um prédio desses, leva até uns 3 s para aparecer inteiro ao trocar de andar.
-3. ***Levar ao andar…*** e painel da escada, com fotos.
+3. ***Levar ao andar…*** e painel da escada, com fotos. **Feita (2026-12-29).**
+   - *Levar ao andar…* está no menu do token, no do grupo, no painel *Selecionado* e no Ctrl+K. Só aparece com outro andar para ir e com todos no mapa. A tela do mestre fica onde está; o aviso oferece *Ver* *(minha)*.
+   - Escada escolhida: *Leva a* escolhe o andar. A chegada começa embaixo da outra ponta da escada, e o sentido do desenho (sobe ou desce) acompanha o destino *(minha)*. *Chegada* vai ao outro andar para o mestre clicar na casa e volta sozinho.
+   - Ligar, liberar e criar a de volta não entram no Ctrl+Z: desfazem-se no próprio painel. O sentido que mudou junto entra.
+   - Com a escada de volta criada, o botão dá lugar a um aviso. Liberar ou fechar vale para as duas, para ninguém ficar preso do outro lado *(minha)*. "De volta" é a que está onde esta chega e leva até ela: com a chegada longe, deixa de ser.
 
 ### Fase 4: jogador (M)
 

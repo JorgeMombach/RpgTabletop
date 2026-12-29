@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import {
   emptyFog,
   FIRST_STOREY_NAME,
+  isOnStair,
   lightBand,
   type Combatant,
   type GameState,
   type GridPos,
   type SceneContent,
   type SceneWeather,
+  type Stair,
   type Storey,
   type StoreyContent,
   type StoreyPos,
@@ -63,6 +65,19 @@ export function nextImageVersion(store: Store): number {
 /** O andar logo abaixo, na ordem da cena (`undefined` = é o mais baixo). */
 export function storeyBelow({ storeys }: Pick<SceneContent, "storeys">, storey: Storey): Storey | undefined {
   return storeys[storeys.indexOf(storey) - 1];
+}
+
+/** A escada de volta: está onde esta chega e leva até ela. */
+export function stairBack(store: Store, storey: Storey, stair: Stair): Stair | undefined {
+  const { link } = stair;
+  const target = link && storeyById(store, link.storeyId);
+  if (!target) return undefined;
+  return target.stairs.find(
+    (other) =>
+      other.link?.storeyId === storey.id &&
+      isOnStair(stair, other.link.pos, undefined, storey.map.grid) &&
+      isOnStair(other, link.pos, undefined, target.map.grid),
+  );
 }
 
 /** O andar de entrada de uma cena, aberta ou guardada: o marcado, ou o primeiro. */

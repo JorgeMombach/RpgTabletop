@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionName, ActionPayloads } from "@rpg/shared";
-import { storeyBeside, storeyRows, weatherInside } from "../../client/src/map/storeys/storeyList";
+import { exitToward, storeyBeside, storeyRows, storeysToGo, weatherInside } from "../../client/src/map/storeys/storeyList";
 import { viewFor } from "../src/view";
 import { act, join, useServer } from "./helpers";
 
@@ -68,6 +68,27 @@ describe("seletor de andares", () => {
     await done(gm, "combat:next", {});
     assert.deepEqual(acting(), ["Térreo"]);
     assert.deepEqual([storeyBeside(state(), -1), storeyBeside(state(), 1)], [cellar, undefined]);
+  });
+
+  it("levar oferece os outros andares, do mais alto ao mais baixo, também a quem está fora da vista", async () => {
+    const { gm, state, hall, cellar, thorin, lia } = await tavern();
+    const [attic] = await done(gm, "storey:add", { name: "Sótão" });
+    await done(gm, "storey:view", { id: hall });
+    const targets = (...ids: string[]) => storeysToGo(state(), ids).map(({ id }) => id);
+    assert.deepEqual(targets(thorin), [attic, cellar]);
+    assert.deepEqual(targets(lia), [attic, hall], "está no porão, que o mestre não vê agora");
+    assert.deepEqual(targets(thorin, lia), [attic, hall, cellar], "em dois andares, juntam-se em qualquer um");
+    await done(gm, "group:storey", { ids: [thorin, lia], storeyId: cellar });
+    assert.deepEqual(targets(thorin, lia), [attic, hall]);
+    const [outside] = await done(gm, "mob:add", { name: "Rato", hpMax: 1, dexMod: 0 });
+    assert.deepEqual([targets(outside), targets(thorin, outside), targets()], [[], [], []], "fora do mapa não se leva");
+  });
+
+  it("o desenho da escada segue o destino", () => {
+    assert.deepEqual(
+      [exitToward("up", false), exitToward("down", true), exitToward("landing", true), exitToward("landing", false)],
+      ["down", "up", "landing", "down"],
+    );
   });
 
   it("no andar fechado a chuva fica fora do mapa, e volta no aberto; com um andar só, nada muda", async () => {

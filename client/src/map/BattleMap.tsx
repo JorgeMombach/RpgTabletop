@@ -125,6 +125,7 @@ import { GM_FLOOR, litClock, sceneLightAt } from "./ground/sceneLight";
 import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
+import { endArrival, placeArrival, useStairArrival } from "./stair/stairArrival";
 import { StairLayer } from "./stair/StairLayer";
 import { insertStairPoint, spiralEdge, stairSizeWarning } from "./stair/stairArt";
 import { CURRENT_CONTINUE, CURRENT_ERASER, CURRENT_STEP, currentsNear, simplifyCurrent, type CurrentDraft } from "./water/currentTool";
@@ -605,8 +606,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const kitStep = useKitTool((kit) => (kit.step?.kind === "review" ? null : (kit.step?.kind ?? null)));
   // Zonas com gatilho (B-93): desenhando as casas ou escolhendo para onde levar.
   const zoneOpen = useZoneTool((zoneTool) => zoneTool.step !== null);
-  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada). */
-  const clickTaken = !!placing || kitStep !== null || zoneOpen;
+  // Onde a escada chega (B-88): o próximo clique, no andar de destino.
+  const arrival = useStairArrival((picking) => picking.arrival);
+  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada, a chegada de uma escada). */
+  const clickTaken = !!placing || !!arrival || kitStep !== null || zoneOpen;
   const rulerMode = !clickTaken && (tool === "ruler" || (tool === "move" && shiftHeld));
   // Próximo da fila que já chegou no estado e está fora do mapa (a resposta da ação pode vir antes do estado).
   const placingNext = placing ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos) : undefined;
@@ -620,6 +623,23 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [gathering]);
+
+  // Chegada da escada (B-88): Esc volta para ela sem mudar nada; ir a outro andar ou abrir uma ferramenta larga a escolha.
+  useEffect(() => {
+    if (!arrival) return;
+    const esc = (e: KeyboardEvent) => {
+      if (!escapesMap(e)) return;
+      e.stopPropagation();
+      void endArrival();
+    };
+    window.addEventListener("keydown", esc, true);
+    return () => window.removeEventListener("keydown", esc, true);
+  }, [arrival]);
+  useEffect(() => {
+    setHoverCell(null);
+    if (arrival && (tool !== "move" || placing || gathering || readOnly || state.battle.storeyId !== arrival.storeyId))
+      useStairArrival.setState({ arrival: null });
+  }, [arrival, tool, placing, gathering, readOnly, state.battle.storeyId]);
 
   // Conjunto (B-89): Esc desiste, venha de onde vier; a escolha do token fica para o Esc seguinte.
   const kitOpen = useKitTool((kit) => kit.step !== null);
@@ -1968,6 +1988,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       lasso.current.pressed = lasso.current.dragged = true;
       return pressZone(stageRef.current, e.evt);
     }
+    if (arrival) {
+      const cell = cellAt(p, grid);
+      // Dedo: o primeiro toque mostra a casa; tocar de novo nela confirma.
+      if (e.evt.pointerType === "touch" && !sameCell(hoverCell, cell)) return setHoverCell(cell);
+      // Este clique já foi usado: não abre a porta nem escolhe o token que está embaixo.
+      lasso.current.pressed = lasso.current.dragged = true;
+      return void placeArrival(cell);
+    }
     if (kitStep === "area") return startMapLasso(e.evt, reviewKit);
     if (kitStep === "place") {
       const cell = cellAt(p, grid);
@@ -2228,7 +2256,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       setStroke(strokeRef.current);
       return;
     }
-    if (placing) {
+    if (placing || arrival) {
       const cell = cellAt(p, grid);
       setHoverCell((h) => (sameCell(h, cell) ? h : cell));
       return;
@@ -2759,7 +2787,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const mapCursor = toolCursor({
     tool,
     gm,
-    placing: !!placing || gathering || kitStep === "place" || zoneOpen,
+    placing: !!placing || !!arrival || gathering || kitStep === "place" || zoneOpen,
     rulerMode,
     terrainBrush,
     floorMode: floorBrush.mode,
@@ -3429,6 +3457,16 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 cellOnly={!placingFrom?.pos}
               />
             )}
+            {arrival && (
+              <RulerShape
+                ruler={{ from: hoverCell ?? arrival.now, to: hoverCell ?? arrival.now }}
+                grid={grid}
+                scale={view.scale}
+                label={t("stair.arrival")}
+                color="#d8b47a"
+                cellOnly
+              />
+            )}
             {/* Laço (B-86): posto direto no Konva, em `lasso.ts`. */}
             <Rect ref={lassoShape} visible={false} stroke="#d8b47a" fill="#d8b47a1f" />
             {gm && !readOnly && <KitOnMap state={state} scale={view.scale} />}
@@ -3564,6 +3602,18 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
       {compact && !readOnly && <AimBar />}
+      {arrival && (
+        <Paper className="map-hint top" px="md" py="sm" shadow="md">
+          <MText size="sm" c="bronze.4" ta="center">
+            {t(compact ? "stair.arrivalTap" : "stair.arrivalClick")}
+          </MText>
+          <MGroup justify="center" mt={6}>
+            <Button size="compact-sm" variant="default" onClick={() => void endArrival()}>
+              {t("place.cancel")}
+            </Button>
+          </MGroup>
+        </Paper>
+      )}
       {placing && placingNext && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">

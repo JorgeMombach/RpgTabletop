@@ -10,6 +10,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 - **Andares na mesma cena** (mestre): o botão *Andares*, no canto do mapa, cria porão, sótão e o que mais o prédio tiver. A lista mostra quem está em cada andar e, em combate, onde está a vez. Dá para renomear, duplicar, mudar a ordem, escolher por onde o grupo entra e apagar. **Shift + Page Up / Page Down** troca de andar.
 - As paredes do andar de baixo aparecem apagadas, só para o mestre, para alinhar as deste. Um botão na lista liga e desliga.
+- *Levar ao andar…* (mestre), no menu do token, no do grupo e no painel *Selecionado*: leva quem está escolhido a outro andar, na mesma casa ou na livre mais perto.
+- A escada pode levar a outro andar (mestre): no painel dela, escolha o destino e a casa de chegada, crie a escada de volta com um clique e diga se os jogadores podem usar.
 - *Lugar fechado* num andar: fica escuro como masmorra, sem chuva nem neve, enquanto os outros seguem ao ar livre.
 - *Esconder a iniciativa dos inimigos* (mestre, *Configurações*, *Mesa*): os jogadores e o telão veem a ordem, mas não o número nem o d20 dos mobs e NPCs. Começa desligada.
 - A área aberta pelo botão da magia mostra o nome dela no mapa (*Bola de Fogo · Esfera 20 ft*), para todos. O nome da magia do mestre só ele lê.

@@ -615,6 +615,7 @@ export const OPTIONS_NOT_IN_PALETTE: Record<string, string> = {
   "map/DrawingShape.tsx:draw.eraserLabel+draw.widthLabel": SIZE,
   "map/bridge/BridgeOptions.tsx:bridge.width": SIZE,
   "map/stair/StairOptions.tsx:stair.diameter+stair.width": SIZE,
+  "map/stair/StairDestination.tsx:stair.leadsTo": "Da escada escolhida no mapa.",
   "map/terrain/ReliefOptions.tsx:relief.level": SIZE,
   "map/Fog.tsx:fog.brushSizeLabel": SIZE,
   "map/MapProps.tsx:fog.brushSizeLabel": SIZE,

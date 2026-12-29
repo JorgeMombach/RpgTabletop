@@ -46,7 +46,7 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
-import { entryStorey, homeOf, isWatched, storeyById, storeyBelow, storeyOf, weatherAt } from "./storey";
+import { entryStorey, homeOf, isWatched, storeyById, stairBack, storeyBelow, storeyOf, weatherAt } from "./storey";
 
 /** Está no mapa, mas em outro andar que não este (B-88). */
 const isElsewhere = (storey: Storey, { pos, storeyId }: Combatant) => pos !== null && storeyId !== storey.id;
@@ -308,7 +308,8 @@ function stairFor(store: Store, storey: Storey, { link, ...stair }: Stair, gm: b
   const target = link && (gm || link.open) ? storeyById(store, link.storeyId) : undefined;
   if (!link || !target) return stair;
   const { storeys } = store.game.battle;
-  const way = { name: target.name, up: storeys.indexOf(target) > storeys.indexOf(storey) };
+  const back = gm && stairBack(store, storey, { ...stair, link });
+  const way = { name: target.name, up: storeys.indexOf(target) > storeys.indexOf(storey), ...(back && { back: true as const }) };
   return { ...stair, ...(gm && { link }), way };
 }
 
