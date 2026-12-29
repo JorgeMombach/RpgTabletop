@@ -5,7 +5,7 @@ import type { FogState } from "./fog";
 import type { Bridge } from "./bridge";
 import type { House } from "./house";
 import type { Ship } from "./ship";
-import type { Stair } from "./stair";
+import type { Stair, StairView } from "./stair";
 import type { FloorChunks } from "./floor";
 import type { ReliefChunks } from "./relief";
 import type { TerrainChunks } from "./terrain";
@@ -1421,7 +1421,7 @@ export interface ClientState {
     /** Casas só de telhado (docs/design/gerador.md). */
     houses: House[];
     /** Escadas (docs/design/escadas.md). */
-    stairs: Stair[];
+    stairs: StairView[];
     /** Linhas de correnteza: todos recebem (a água corre na tela de cada um; a linha só aparece para o mestre). */
     currents: WaterCurrent[];
     lootCount: LootCountView | null;

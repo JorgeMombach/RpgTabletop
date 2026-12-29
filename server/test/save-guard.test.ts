@@ -39,6 +39,7 @@ import type {
   House,
   Ship,
   Stair,
+  StairLink,
   MapTorch,
   SceneMarker,
   TriggerZone,
@@ -81,6 +82,7 @@ import { mapHandlers } from "../src/actions/map";
 import { freshScene } from "../src/actions/sceneFiles";
 import { emptyScene, storeActive } from "../src/actions/scenes";
 import { exportSession, importSession } from "../src/session-file";
+import { emptyStorey } from "../src/storey";
 import { useServer } from "./helpers";
 
 /** Camadas de mundo do tamanho certo, com conteúdo qualquer: a altura tem 640 × 400 pontos; as outras, 320 × 200. */
@@ -104,6 +106,7 @@ const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCA
 /** Os andares do exemplo: o da cena aberta e o da guardada. */
 const HALL = "andar-salao";
 const CRYPT = "andar-cripta";
+const ATTIC = "andar-sotao";
 
 function fullGame(playerId: string, gmId: string): GameState {
   const spell: Required<Spell> = {
@@ -473,6 +476,7 @@ function fullGame(playerId: string, gmId: string): GameState {
         width: 2,
         material: "stone",
         exit: "down",
+        link: { storeyId: ATTIC, pos: { col: 6, row: 5 }, open: true } satisfies Required<StairLink>,
       } satisfies Required<Stair>,
     ],
     currents: [{ id: "c1", points: [1, 2.5, 3.25, 4] } satisfies Required<WaterCurrent>],
@@ -490,7 +494,8 @@ function fullGame(playerId: string, gmId: string): GameState {
     floors: { "0,0": encodeLayer(new Uint8Array(1024).fill(20)) },
   };
   const battle: Required<GameState["battle"]> = {
-    storeys: [hall],
+    // O sótão só existe para a escada do salão ter aonde levar.
+    storeys: [hall, { ...emptyStorey({ ...hall.map, image: null, imageVersion: 2 }, "Sótão"), id: ATTIC }],
     mobs: [lich, sombra],
     npcs: [guarda],
     combat: { active: true, round: 2, turnIndex: 1, order: ["lich", "thorin", "lia"], turn: 4 },
@@ -547,7 +552,9 @@ function fullGame(playerId: string, gmId: string): GameState {
   const kitEffect: Required<MapEffect> = { ...effect, casterId: "lich", followId: "lich", revertTo: { ...effect.revertTo, casterId: "lich" } };
   const offStorey = ({ storeyId: _storeyId, ...creature }: Combatant): Combatant => creature;
   const [mobs, npcs] = [battle.mobs.map(offStorey), battle.npcs.map(offStorey)];
-  const { props, torches, chests, walls, houses, bridges, stairs, ships } = structuredClone(hall);
+  const { props, torches, chests, walls, houses, bridges, stairs: linkedStairs, ships } = structuredClone(hall);
+  // O conjunto não é de nenhum andar: a escada vai sem o destino.
+  const stairs = linkedStairs.map(({ link: _link, ...stair }) => stair);
   const kitPieces: Required<KitPieces> = { mobs, npcs, props, torches, chests, walls, houses, bridges, stairs, ships, effects: [kitEffect] };
   const scenes: Required<Scene>[] = [{ id: "cena-cripta", name: "Cripta", stored: cripta, ai: true }];
   const game: Required<GameState> = {
@@ -790,6 +797,11 @@ describe("aviso de Limpar campo e de apagar cena", () => {
   });
 });
 
+/** Tira da comparação a versão da imagem de cada andar, que sobe ao carregar. */
+function sameImageVersions(loaded: GameState, before: GameState) {
+  for (const [index, { map }] of loaded.battle.storeys.entries()) map.imageVersion = before.battle.storeys[index].map.imageVersion;
+}
+
 describe("proteção do arquivo de sessão", () => {
   it("todos os campos do jogo voltam iguais depois de salvar e carregar", () => {
     const store = ctx.server.store;
@@ -804,7 +816,7 @@ describe("proteção do arquivo de sessão", () => {
 
     // A versão da imagem sobe de propósito (o servidor reenvia o mapa a todos).
     assert.equal(store.game.battle.storeys[0].map.imageVersion, before.battle.storeys[0].map.imageVersion + 1);
-    store.game.battle.storeys[0].map.imageVersion = before.battle.storeys[0].map.imageVersion;
+    sameImageVersions(store.game, before);
     // O log não vai no arquivo (B-54): a mesa carregada começa sem as rolagens da sessão anterior.
     assert.deepEqual(store.game, { ...before, log: [] });
     assert.deepEqual(file.game.log, []);
@@ -912,7 +924,7 @@ describe("proteção do arquivo de sessão", () => {
         const before = structuredClone(store.game);
         importSession(store, gm, JSON.parse(JSON.stringify(exportSession(store))));
         // a versão da imagem sobe de propósito ao carregar
-        store.game.battle.storeys[0].map.imageVersion = before.battle.storeys[0].map.imageVersion;
+        sameImageVersions(store.game, before);
         assert.deepEqual(store.game, { ...before, log: [] }, `clima ${kind}, moldura ${frameStyle}`);
       }
     }

@@ -160,14 +160,22 @@ O segredo vem antes de qualquer tela.
    - **O que chega** *(minha)*: com um andar só, o estado é o mesmo de antes. Com mais, vem `storeys`: o andar à vista e a lista (o jogador só recebe os que têm aliado). Colega em outro andar vem sem `pos` e com `storeyId`; inimigo e NPC de outro andar não chegam ao jogador.
    - Mover quem está em outro andar é recusado ("… está em outro andar"); tirar do mapa sempre pode. Trocar de andar é a tarefa 3.
    - *Limpar campo* deixa só o andar de entrada. O aviso da tela ainda não diz isso: fase 3.
-   - **Tarefa 2 (feita em 2026-12-29):** o que sai por fora do estado (imagem, terreno, relevo, piso, régua, área e ping) passa por `server/src/storeyCast.ts`, que sabe que andar cada conexão tem na tela. Quem chega a um andar recebe o chão inteiro dele; quem já estava, só o que mudou.
+   - **Fica para a tarefa 4:** o cartão de zona só aparece com o mestre no andar dela, e o *Desfazer* de pintura vale no andar à vista.
+2. **Segredo:** imagem, chão, régua, ping, área, visão, log, alvos e animações por andar. Um jogador e um telão num andar, um segredo de cada tipo no outro, procurado em tudo o que chega a eles. **Feita (2026-12-29).**
+   - O que sai por fora do estado (imagem, terreno, relevo, piso, régua, área e ping) passa por `server/src/storeyCast.ts`, que sabe que andar cada conexão tem na tela. Quem chega a um andar recebe o chão inteiro dele; quem já estava, só o que mudou.
    - Quem troca de andar deixa a régua e a área para trás: somem para os outros, e as dos outros somem para ele. O *olhem aqui* do mestre também só leva quem está no mesmo andar.
    - O log é da mesa: o texto chega a todos, com o nome de mob que algum jogador vê. A animação do ataque e o número de vida só vão a quem vê o andar.
    - Em *Ver como jogador*, o mestre recebe o chão do andar daquele jogador, e o ping dele sai lá.
    - Cada andar tem a sua versão da imagem, nunca igual à de outro: é por ela que a tela sabe que a imagem mudou.
-   - **Fica para a tarefa 4:** o cartão de zona só aparece com o mestre no andar dela, e o *Desfazer* de pintura vale no andar à vista.
-2. **Segredo:** imagem, chão, régua, ping, área, visão, log, alvos e animações por andar. Um jogador e um telão num andar, um segredo de cada tipo no outro, procurado em tudo o que chega a eles.
-3. **Trocar de andar:** *Levar ao andar…* (grupo inteiro ou ninguém), escada ligada e liberada, efeitos que andam com o token, zonas e invocados.
+3. **Trocar de andar:** *Levar ao andar…* (grupo inteiro ou ninguém), escada ligada e liberada, efeitos que andam com o token, zonas e invocados. **Feita (2026-12-29), só no servidor: ainda não há botão.**
+   - Só `changeStorey` (`server/src/actions/storeyMoves.ts`) troca alguém de andar: usam-na `group:storey` (*Levar*) e `stair:use`. A tela do jogador segue o personagem dele; a do mestre fica onde está.
+   - ***Levar*:** quem já está no andar fica onde está; quem está fora do mapa faz o grupo inteiro ser recusado *(minha)*: para pôr no mapa já existe o arrastar.
+   - **Escada:** guarda `link` (andar, casa de chegada, liberada). O jogador só recebe `way` (nome do andar e se sobe), e só da liberada; nem o id do andar nem a chegada vão para ele. O mestre usa também a que não liberou.
+   - **Escada de volta** (`stair:linkBack`): a mesma, ao contrário, no outro andar. Se a chegada fica longe do desenho, ele vai para lá.
+   - **Chegar pela escada conta como entrar** em zona com gatilho e também em efeito com dano *(minha)*; ser levado, não.
+   - **Chegada ocupada:** a casa livre mais perto. Mob oculto não desvia ninguém, para não se entregar *(minha)*: o token pode cair em cima dele.
+   - O invocado nasce ao lado de quem conjurou e não troca de andar com ele.
+   - Apagar um andar deixa as escadas que levavam a ele só como desenho; o conjunto guarda a escada sem destino; duplicar a cena liga às cópias.
 4. **Combate, telão e *Desfazer*:** ordem única com o grupo dividido, andar do telão, e o *Desfazer* que devolve a peça ao andar dela.
 
 **Pronto quando:** cada linha de *Segredo* e de *Testes* tem teste, e cada teste de segredo falha se o filtro sair.

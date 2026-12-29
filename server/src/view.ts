@@ -28,6 +28,8 @@ import {
   type MapTorch,
   type SceneMarker,
   type Storey,
+  type Stair,
+  type StairView,
   type StoreyInfo,
   type Wall,
   type WorldEntry,
@@ -44,7 +46,7 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
-import { entryStorey, homeOf, isWatched, storeyOf, weatherAt } from "./storey";
+import { entryStorey, homeOf, isWatched, storeyById, storeyOf, weatherAt } from "./storey";
 
 /** Está no mapa, mas em outro andar que não este (B-88). */
 const isElsewhere = (storey: Storey, { pos, storeyId }: Combatant) => pos !== null && storeyId !== storey.id;
@@ -286,6 +288,18 @@ function storeysFor(store: Store, player: ServerPlayer, seen: Storey): { seen: s
 }
 
 /**
+ * A escada que leva a outro andar (B-88): o jogador só sabe para onde, e só da que o mestre liberou. O id do andar e a casa
+ * de chegada ficam com o mestre.
+ */
+function stairFor(store: Store, storey: Storey, { link, ...stair }: Stair, gm: boolean): StairView {
+  const target = link && (gm || link.open) ? storeyById(store, link.storeyId) : undefined;
+  if (!link || !target) return stair;
+  const { storeys } = store.game.battle;
+  const way = { name: target.name, up: storeys.indexOf(target) > storeys.indexOf(storey) };
+  return { ...stair, ...(gm && { link }), way };
+}
+
+/**
  * Estado filtrado por papel (ADR-05): jogadores nunca recebem a vida de mobs e NPCs,
  * nem mobs/NPCs ocultos ou de outro andar, nem a lista de magias de outros jogadores.
  */
@@ -353,8 +367,8 @@ export function viewFor(store: Store, player: ServerPlayer, host: HostInfo): Cli
       // Navio também vai para todos: o convés é chão (ADR-26).
       ships: storey.ships,
       houses: storey.houses,
-      // Escada também vai para todos, como as pontes.
-      stairs: storey.stairs,
+      // Escada também vai para todos, como as pontes; o destino, não.
+      stairs: storey.stairs.map((stair) => stairFor(store, storey, stair, gm)),
       // Correnteza vai para todos, como o terreno (que não passa pela névoa): a água corre igual em cada tela.
       currents: storey.currents,
       // A disputa do loot vai para todos (o baú abre na tela de cada um).

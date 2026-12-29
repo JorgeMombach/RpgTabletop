@@ -17,6 +17,8 @@ import { fail } from "../validate";
 import { changeHpTogether, editable, hpDeltaOf, removeManyForUndo, requireGm, restoreManyRemoved, turnHolderLast, undoHpTogether } from "./combatants";
 import { conditionNameOf, conditionRoundsOf, putCondition, removeConditions, requireConditionRoom, sameConditionName } from "./conditions";
 import { moveFollowers } from "./effects";
+import { changeStorey } from "./storeyMoves";
+import { findStorey } from "./storeys";
 import { noteZoneEntries, type ZoneWalk } from "../zones";
 import { warnOnEnter } from "./hazards";
 import { hiddenOf, requireHideable, setHidden } from "./initiative";
@@ -179,6 +181,16 @@ export const groupHandlers: HandlerMap = {
     const storey = storeyOf(store, player);
     requireHere(storey, members);
     walkGroup(store, storey, formationSpots(store, player, storey, members, leader, destination), { direct: payload.direct === true });
+  },
+
+  "group:storey": (store, player, payload) => {
+    requireGm(player);
+    const members = targetsOf(store, player, payload?.ids);
+    const storey = findStorey(store, payload.storeyId);
+    const leaving = members.filter((member) => member.storeyId !== storey.id);
+    if (leaving.length === 0) fail("O grupo já está nesse andar.");
+    const seekers = leaving.map((member) => ({ member, pos: member.pos ?? fail("{name} está fora do mapa.", { name: member.name }), placed: true }));
+    changeStorey(store, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
   },
 
   "group:hp": (store, player, payload) => {

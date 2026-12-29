@@ -352,6 +352,11 @@ export interface ActionPayloads {
    * andado em linha reta; com `direct` (Ctrl ao soltar), não soma, e o aviso vale só para a casa de chegada.
    */
   "group:move": { leaderId: string; ids: string[]; pos: GridPos | null; direct?: boolean };
+  /**
+   * Mestre: leva o grupo a outro andar (B-88), cada um na mesma casa ou na livre mais perto: vai inteiro ou não vai. Quem já
+   * está lá fica onde está. Não conta como entrar em zona nem em efeito.
+   */
+  "group:storey": { ids: string[]; storeyId: string };
   /** Soma o mesmo valor à vida de todos (negativo = dano), como `hp:change`. */
   "group:hp": { ids: string[]; delta: number };
   /** Desfaz de uma vez o último `group:hp` de todos; recusa inteiro se a vida de algum mudou depois. */
@@ -565,6 +570,15 @@ export interface ActionPayloads {
   "stair:add": Omit<Stair, "id">;
   "stair:update": { id: string } & Partial<Omit<Stair, "id">>;
   "stair:remove": { ids: string[] };
+  /**
+   * Mestre: liga a escada a outro andar (`to`; `null` desliga) e libera ou fecha para os jogadores (`open`, B-88). Muda só o
+   * que vier.
+   */
+  "stair:link": { id: string; to?: { storeyId: string; pos: GridPos } | null; open?: boolean };
+  /** Mestre: põe no andar de destino a escada de volta, já ligada a este. */
+  "stair:linkBack": { id: string };
+  /** O token que está na escada vai para o andar dela. Permissão, pausa e vez como em `token:move`; não soma no andado. */
+  "stair:use": { id: string; combatantId: string };
   /** Troca os pontos de uma linha (continuar pela ponta; desfazer a continuação). */
   "current:update": { id: string; points: number[] };
   /** Mestre: parede (ou porta, fechada) de um canto do grid a outro. */

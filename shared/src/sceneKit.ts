@@ -127,7 +127,8 @@ export function kitPiecesIn<Creature extends KitCreature>(
     ),
     houses: pick(content.houses, POINTS.houses),
     bridges: pick(content.bridges, POINTS.bridges),
-    stairs: pick(content.stairs, POINTS.stairs),
+    // O conjunto não é de nenhum andar: a escada vai sem o destino.
+    stairs: pick(content.stairs, POINTS.stairs).map(({ link: _link, ...stair }) => stair),
     ships: pick(content.ships, POINTS.ships),
   };
 }

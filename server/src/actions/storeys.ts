@@ -16,7 +16,7 @@ function storeyName(raw: unknown): string {
   return name || fail("Dê um nome ao andar.");
 }
 
-function findStorey(store: Store, id: unknown): Storey {
+export function findStorey(store: Store, id: unknown): Storey {
   return storeyById(store, id) ?? fail("Andar não encontrado.");
 }
 
@@ -88,10 +88,11 @@ export const storeyHandlers: HandlerMap = {
     if (inside.length > 0) fail("Ainda há alguém em {storey}: tire do mapa ou leve para outro andar antes de apagar.", { storey: storey.name });
     if (entryStorey(battle) === storey) setEntry(store, battle.storeys.find((other) => other !== storey) ?? storey);
     battle.storeys = battle.storeys.filter((other) => other !== storey);
-    // O que ficou aberto de lá acaba junto: a disputa do baú, o cartão da zona e o Desfazer dela.
+    // O que ficou aberto de lá acaba junto: a disputa do baú, o cartão da zona e o Desfazer dela. As escadas que levavam até lá viram só desenho.
     for (const chest of storey.chests) cancelCount(store, chest.id);
     const zoneIds = new Set(storey.zones.map(({ id }) => id));
     store.zoneAlerts = store.zoneAlerts.filter(({ zoneId }) => !zoneIds.has(zoneId));
+    for (const { stairs } of battle.storeys) for (const stair of stairs) if (stair.link?.storeyId === storey.id) delete stair.link;
     for (const [id, removed] of store.removedZones) if (removed.storeyId === storey.id) store.removedZones.delete(id);
   },
 };

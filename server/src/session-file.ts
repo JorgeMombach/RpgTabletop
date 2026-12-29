@@ -38,6 +38,7 @@ import {
   type Scene,
   type KitPieces,
   type SceneContent,
+  type StairLink,
   type Storey,
   type StoreyContent,
   type StoreyPos,
@@ -840,7 +841,26 @@ function storeysFromFile(b: Obj, ids: Set<string>, indoor: boolean | undefined):
   // Só um é o de entrada: num arquivo mexido à mão com dois, vale o primeiro.
   const entry = storeys.find((storey) => storey.entry);
   for (const storey of storeys) if (storey !== entry) delete storey.entry;
+  // A escada diz a que andar leva: só dá para conferir com todos lidos.
+  const rawStoreys = list(b.storeys, "andares", LIMITS.storeys).map((raw) => obj(raw, "andar"));
+  for (const [index, storey] of storeys.entries()) {
+    const rawStairs = list(rawStoreys[index].stairs ?? [], "escadas", LIMITS.stairs);
+    for (const [place, stair] of storey.stairs.entries()) {
+      const link = stairLink(obj(rawStairs[place], "escada").link, storey, storeys);
+      if (link) stair.link = link;
+    }
+  }
   return storeys;
+}
+
+/** O destino de uma escada. Andar que não está no arquivo: ela fica só como desenho, sem recusar a sessão inteira. */
+function stairLink(raw: unknown, storey: Storey, storeys: Storey[]): StairLink | undefined {
+  if (raw === undefined) return undefined;
+  const link = obj(raw, "escada");
+  const arrival = pos(link.pos) ?? fail("Arquivo inválido: {what}.", { what: "escada" });
+  const target = storeys.find(({ id }) => id === link.storeyId);
+  if (!target || target === storey) return undefined;
+  return { storeyId: target.id, pos: arrival, ...(link.open !== undefined && bool(link.open, "escada") && { open: true as const }) };
 }
 
 /** O andar em que alguém está: o do arquivo ou, sem ele (arquivo antigo), o de entrada. */

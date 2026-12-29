@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
+  geometryOf,
+  isOnStair,
   LIMITS,
   STAIR_EXITS,
   STAIR_MATERIALS,
@@ -8,14 +10,25 @@ import {
   type BridgeWidth,
   type LightPoint,
   type Stair,
+  type StairLink,
   type StairMaterial,
   type StairShape,
+  type Storey,
 } from "@rpg/shared";
+import { allCombatants } from "../combat";
+import type { Store } from "../store";
 import { fail } from "../validate";
-import { requireGm } from "./combatants";
+import { noteZoneEntries } from "../zones";
+import { editable, requireGm } from "./combatants";
+import { settleSpots } from "./groups";
+import { warnOnArrival } from "./hazards";
+import { gridPosOf, requireNotPaused } from "./map";
+import { requireTurnFor } from "./rules";
+import { changeStorey } from "./storeyMoves";
+import { findStorey } from "./storeys";
 import type { HandlerMap } from "./types";
-import { requirePointsInFrame } from "./frameRule";
-import { pieceStorey, storeyOf } from "../storey";
+import { requirePointsInFrame, requireTokenInFrame } from "./frameRule";
+import { homeOf, onStorey, pieceStorey, storeyById, storeyOf } from "../storey";
 
 /** Id curto (8 caracteres), como as pontes: o estado vai inteiro a cada ação. */
 const newId = () => randomBytes(6).toString("base64url");
@@ -72,11 +85,49 @@ function findStair(stairs: Stair[], id: unknown): Stair {
   return stairs.find((stair) => stair.id === id) ?? fail("Escada não encontrada.");
 }
 
+/** A mesma recusa para a escada sem destino e para a que o mestre não liberou: ela não conta que leva a algum lugar. */
+const noWay = () => fail("Essa escada não leva a outro andar.");
+
+/** Destino de uma escada deste andar: outro andar da cena e uma casa dentro da moldura de lá. */
+function targetOf(store: Store, storey: Storey, raw: { storeyId?: unknown; pos?: unknown }): Pick<StairLink, "storeyId" | "pos"> {
+  const target = findStorey(store, raw.storeyId);
+  if (target === storey) fail("A escada precisa levar a outro andar.");
+  const pos = gridPosOf(raw.pos) ?? fail("Posição inválida.");
+  requireTokenInFrame(target, pos, undefined);
+  return { storeyId: target.id, pos };
+}
+
+/**
+ * A escada de volta: a mesma, vista do outro andar. O que era o fim vira o pé, embaixo de quem chega; se a chegada fica
+ * longe do desenho, ele vai para lá. Leva à casa do pé da primeira.
+ */
+function wayBack(stair: Stair, link: StairLink, storey: Storey): Omit<Stair, "id"> {
+  const geometry = geometryOf(storey.map.grid);
+  const { link: _link, id: _id, ...drawing } = stair;
+  const back: Stair = {
+    ...drawing,
+    id: "",
+    points: stair.shape === "spiral" ? stair.points : [...stair.points].reverse(),
+    exit: stair.exit === "down" ? "up" : "down",
+    link: { storeyId: storey.id, pos: geometry.cellAt(stair.points[0]), ...(link.open && { open: true as const }) },
+  };
+  if (isOnStair(back, link.pos, undefined, storey.map.grid)) return back;
+  const [foot] = back.points;
+  const arrival = geometry.center(link.pos);
+  return { ...back, points: back.points.map(({ x, y }) => pointOf({ x: x + arrival.x - foot.x, y: y + arrival.y - foot.y })) };
+}
+
 export const stairHandlers: HandlerMap = {
   "stair:add": (store, player, payload) => {
     requireGm(player);
     const storey = storeyOf(store, player);
-    const stair: Stair = { id: newId(), ...parseStair(payload) };
+    // Desfazer a remoção traz a ligação de volta, se o andar ainda existe.
+    const link = payload?.link && storeyById(store, payload.link.storeyId) ? payload.link : undefined;
+    const stair: Stair = {
+      id: newId(),
+      ...parseStair(payload),
+      ...(link && { link: { ...targetOf(store, storey, link), ...(link.open === true && { open: true as const }) } }),
+    };
     requirePointsInFrame(storey, stair.points);
     if (storey.stairs.length >= LIMITS.stairs) fail("Limite de escadas da cena atingido.");
     storey.stairs.push(stair);
@@ -97,6 +148,55 @@ export const stairHandlers: HandlerMap = {
     });
     requirePointsInFrame(storey, next.points);
     Object.assign(stair, next);
+  },
+
+  "stair:link": (store, player, payload) => {
+    requireGm(player);
+    const storey = pieceStorey(store, player, "stairs", payload?.id);
+    const stair = findStair(storey.stairs, payload?.id);
+    const { to, open } = payload;
+    if (open !== undefined && typeof open !== "boolean") fail("Valor inválido.");
+    if (to === null) {
+      delete stair.link;
+      return;
+    }
+    const target = to === undefined ? (stair.link ?? noWay()) : targetOf(store, storey, to);
+    const released = open ?? stair.link?.open ?? false;
+    stair.link = { storeyId: target.storeyId, pos: target.pos, ...(released && { open: true as const }) };
+  },
+
+  "stair:linkBack": (store, player, payload) => {
+    requireGm(player);
+    const storey = pieceStorey(store, player, "stairs", payload?.id);
+    const stair = findStair(storey.stairs, payload?.id);
+    const link = stair.link ?? noWay();
+    const target = findStorey(store, link.storeyId);
+    const back: Stair = { ...wayBack(stair, link, storey), id: newId() };
+    requirePointsInFrame(target, back.points);
+    if (target.stairs.length >= LIMITS.stairs) fail("Limite de escadas da cena atingido.");
+    target.stairs.push(back);
+    return [back.id];
+  },
+
+  "stair:use": (store, player, payload) => {
+    const combatant = editable(store, player, payload?.combatantId);
+    requireNotPaused(store, player);
+    requireTurnFor(store, player, "moveOnTurn", "Em combate, cada um move na sua vez.");
+    const { name, pos, size } = combatant;
+    const storey = homeOf(store, combatant);
+    if (!pos || !storey) fail("{name} está fora do mapa.", { name });
+    // Escada de outro andar é, para quem pede, uma que não existe.
+    const stair = findStair(storey.stairs, payload.id);
+    const link = (player.role === "gm" || stair.link?.open ? stair.link : undefined) ?? noWay();
+    if (!isOnStair(stair, pos, size, storey.map.grid)) fail("{name} não está na escada.", { name });
+    const target = findStorey(store, link.storeyId);
+    // O mob oculto não empurra quem chega: a casa desviada contaria que há alguém ali.
+    const others = onStorey(target, allCombatants(store)).filter((other) => player.role === "gm" || !other.hidden);
+    const spots = settleSpots(target, others, [{ member: combatant, pos: link.pos, placed: true }]);
+    changeStorey(store, target, spots);
+    // Chegar pela escada é entrar: vale o aviso do efeito com dano e a zona com gatilho.
+    warnOnArrival(store, combatant);
+    noteZoneEntries(store, [{ combatant, path: [...spots.values()], arrived: true }]);
   },
 
   "stair:remove": (store, player, payload) => {

@@ -84,6 +84,13 @@ export function warnOnEnter(store: Store, c: Combatant, path: GridPos[], carried
   }
 }
 
+/** Chegou de outro andar pela escada (B-88): cada efeito com dano em que ele ficou conta como entrar, menos o que veio com ele. */
+export function warnOnArrival(store: Store, c: Combatant) {
+  const storey = homeOf(store, c);
+  if (!store.game.battle.combat.active || !storey) return;
+  for (const e of harmful(storey)) if (e.followId !== c.id && combatantInEffect(e, c, storey.map)) warn(store, c, e, "enter");
+}
+
 /**
  * O efeito `e` foi arrastado (B-60) da área `before` para a atual: quem passou a ficar dentro conta como entrar (decisão
  * do dono), uma vez por turno por efeito, como o token andando. Quem já estava dentro não recebe de novo.

@@ -8,6 +8,7 @@ import {
   type KitPieces,
   type MapEffect,
   type SceneContent,
+  type Stair,
   type Storey,
   type SceneFile,
 } from "@rpg/shared";
@@ -132,8 +133,17 @@ export function freshScene(store: Store, content: SceneContent, gmId: string): S
     const copyId = storeyId && storeyIds.get(storeyId);
     return { ...creature, ...(copyId && { storeyId: copyId }) };
   };
+  // As escadas da cópia levam aos andares da cópia.
+  const linkedToCopy = ({ link, ...stair }: Stair): Stair => {
+    const copyId = link && storeyIds.get(link.storeyId);
+    return copyId ? { ...stair, link: { ...link, storeyId: copyId } } : stair;
+  };
+  const copyOf = (storey: Storey): Storey => {
+    const copy = freshStorey(store, storey, gmId, newIds);
+    return { ...copy, id: storeyIds.get(storey.id) ?? copy.id, stairs: copy.stairs.map(linkedToCopy) };
+  };
   return {
-    storeys: content.storeys.map((storey) => ({ ...freshStorey(store, storey, gmId, newIds), id: storeyIds.get(storey.id) ?? randomUUID() })),
+    storeys: content.storeys.map(copyOf),
     mobs: mobs.map(onCopy),
     npcs: npcs.map(onCopy),
     weather: { ...content.weather },

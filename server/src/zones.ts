@@ -9,17 +9,19 @@ import { homeOf } from "./storey";
 export interface ZoneWalk {
   combatant: Combatant;
   path: GridPos[];
+  /** Chegou de outro andar pela escada (B-88): estar na zona já é entrar. */
+  arrived?: boolean;
 }
 
 const keyOf = (col: number, row: number) => `${col},${row}`;
 
 /** Quem deste movimento entrou na zona. Já estar dentro na saída não conta; sair e voltar, sim. */
 function entriesIn(zone: TriggerZone, walks: { walk: ZoneWalk; stepsAt: Map<string, number[]> }[]): ZoneEntry[] {
-  return walks.flatMap(({ walk: { combatant, path }, stepsAt }) => {
+  return walks.flatMap(({ walk: { combatant, path, arrived }, stepsAt }) => {
     const inside = new Set<number>();
     for (let index = 0; index + 1 < zone.cells.length; index += 2)
       for (const step of stepsAt.get(keyOf(zone.cells[index], zone.cells[index + 1])) ?? []) inside.add(step);
-    const entered = path.findIndex((_pos, step) => step > 0 && inside.has(step) && !inside.has(step - 1));
+    const entered = path.findIndex((_pos, step) => (step > 0 || arrived) && inside.has(step) && !inside.has(step - 1));
     if (entered < 0) return [];
     return [{ combatantId: combatant.id, entrance: path[entered], arrival: path[path.length - 1], stepsPast: path.length - 1 - entered }];
   });
@@ -31,7 +33,7 @@ export function noteZoneEntries(store: Store, moves: ZoneWalk[]) {
   const storey = moves.length > 0 ? homeOf(store, moves[0].combatant) : undefined;
   if (!storey) return;
   const armed = storey.zones.filter((zone) => !zone.spent);
-  const allies = moves.filter(({ combatant, path }) => combatant.type === "ally" && path.length > 1);
+  const allies = moves.filter(({ combatant, path, arrived }) => combatant.type === "ally" && (arrived || path.length > 1));
   if (armed.length === 0 || allies.length === 0) return;
   const geometry = geometryOf(storey.map.grid);
   // As casas que cada um ocupou em cada passo: percorrer a zona uma vez basta, por mais longo que seja o caminho.
