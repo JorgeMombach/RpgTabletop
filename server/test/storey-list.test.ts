@@ -67,6 +67,15 @@ describe("seletor de andares", () => {
     ]);
   });
 
+  it("o invocado só aparece no andar em que está sem quem o invocou", async () => {
+    const { gm, state, cellar, thorin } = await tavern();
+    const names = () => storeyRows(state()).map(({ characters }) => characters.map(({ name }) => name));
+    const [hawk] = await done(gm, "summon:add", { summonerId: thorin, name: "Falcão", hpMax: 4, dexMod: 3, qty: 1 });
+    assert.deepEqual(names(), [["Thorin"], ["Lia"]]);
+    await done(gm, "group:storey", { ids: [hawk], storeyId: cellar });
+    assert.deepEqual(names(), [["Thorin"], ["Lia", "Falcão"]]);
+  });
+
   it("marca o andar da vez, só em combate", async () => {
     const { gm, state, cellar, thorin, lia } = await tavern();
     await done(gm, "init:set", { id: lia, value: 20 });

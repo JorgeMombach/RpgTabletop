@@ -277,6 +277,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "{name} está fora do mapa.": ["{name} is off the map.", "{name} está fuera del mapa."],
   "{name} não está na escada.": ["{name} is not on the stairs.", "{name} no está en la escalera."],
   "O grupo já está nesse andar.": ["The group is already on that storey.", "El grupo ya está en ese piso."],
+  "Essa escada já tem a de volta.": ["This staircase already has its way back.", "Esa escalera ya tiene la de vuelta."],
   "Essa escada não leva a outro andar.": ["These stairs don't lead to another storey.", "Esa escalera no lleva a otro piso."],
   "A escada precisa levar a outro andar.": ["The stairs must lead to another storey.", "La escalera debe llevar a otro piso."],
   "{name} está em outro andar.": ["{name} is on another storey.", "{name} está en otro piso."],

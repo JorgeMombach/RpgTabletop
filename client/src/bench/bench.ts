@@ -7,6 +7,7 @@ import { beach } from "./beach";
 import { falls } from "./falls";
 import { bigScreen } from "./bigScreen";
 import { kits } from "./kits";
+import { storeys } from "./storeys";
 import { zones } from "./zones";
 import { markers } from "./markers";
 import { ships } from "./ships";
@@ -101,6 +102,7 @@ declare global {
       markers: typeof markers;
       kits: typeof kits;
       zones: typeof zones;
+      storeys: typeof storeys;
       bigScreen: typeof bigScreen;
       groundResolution: typeof groundResolution;
       world: typeof world;
@@ -127,6 +129,9 @@ export { kits };
 
 /** Sem e com 30 zonas com gatilho (B-93). */
 export { zones };
+
+/** Um andar e cinco, e a troca entre eles (B-88). */
+export { storeys };
 
 /** Mesa e telão no mesmo computador (B-94). */
 export { bigScreen };

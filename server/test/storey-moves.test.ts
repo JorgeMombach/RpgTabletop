@@ -209,11 +209,20 @@ describe("ligar a escada", () => {
     assert.deepEqual(viewOf("Ana").battle.stairs[0].way, { name: "Térreo", up: true });
     await done(ana, "stair:use", { id: back, combatantId: thorin });
     assert.deepEqual(place(thorin), { storeyId: hall, col: 5, row: 5 });
-    // chegada longe da escada: a de volta vai para lá
+    // a chegada muda para longe: a de volta vai junto, e não nasce outra
     await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 20, row: 20 } } });
-    await done(gm, "stair:linkBack", { id: stairs });
+    await refused(gm, "stair:linkBack", { id: stairs }, "Essa escada já tem a de volta.");
+    assert.deepEqual(
+      storeyAt(cellar).stairs.map(({ id }) => id),
+      [back],
+    );
     await done(ana, "stair:use", { id: stairs, combatantId: thorin });
-    await done(ana, "stair:use", { id: storeyAt(cellar).stairs[1].id, combatantId: thorin });
+    await done(ana, "stair:use", { id: back, combatantId: thorin });
+    // apagada e criada de novo com a chegada longe: nasce lá
+    await done(gm, "stair:remove", { ids: [back] });
+    const [again] = await done(gm, "stair:linkBack", { id: stairs });
+    await done(ana, "stair:use", { id: stairs, combatantId: thorin });
+    await done(ana, "stair:use", { id: again, combatantId: thorin });
     assert.equal(piece(thorin).storeyId, hall);
   });
 
@@ -242,8 +251,13 @@ describe("ligar a escada", () => {
       [back, false],
       [other, false],
     ]);
-    // chegada mudada para longe: a de antes deixa de ser a volta
+    // chegada mudada para longe: a de volta vai junto (a outra fica); a de volta levada para longe deixa de ser
+    const placed = () => storeyAt(cellar).stairs.map(({ points }) => points);
+    const [, untouched] = placed();
     await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 20, row: 20 } } });
+    assert.deepEqual(wayOf("Mestre"), { name: "Porão", up: false, back: true });
+    assert.deepEqual(placed()[1], untouched);
+    await done(gm, "stair:update", { id: back, points: untouched });
     assert.deepEqual(wayOf("Mestre"), { name: "Porão", up: false });
   });
 

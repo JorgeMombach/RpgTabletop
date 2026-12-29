@@ -144,6 +144,8 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
+  /** Só para o mestre que chamou: quantos jogadores estão em outro andar e não viram (B-88). */
+  away?: number;
   /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
   color?: string;
 }

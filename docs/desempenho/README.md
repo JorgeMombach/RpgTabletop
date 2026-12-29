@@ -46,6 +46,8 @@ Depois ela mede 8 situações:
 
 `rpgBench.zones(voltas, poucas)` (B-93, ~45 s por volta) mede os mesmos casos dos marcadores, sem e com 30 zonas com gatilho cobrindo o mapa inteiro; com `poucas` em `true`, com 8 pequenas. O zoom sai de uns 75 quadros: compare a média de várias voltas, porque uma só engana.
 
+`rpgBench.storeys(voltas)` (B-88, ~1 min com 2 voltas) mede arraste e zoom da cena pesada com um andar e com cinco iguais, um personagem em três deles, e o tempo de trocar de andar ao lado do de trocar de cena (`calmMs`: quando acaba o último quadro lento).
+
 `rpgBench.bigScreen(voltas)` (B-94, ~1 min por volta) mede a cena pesada em combate, sem e com o telão aberto no mesmo computador, e os quadros das duas janelas: parada, arraste, zoom e a vez passando (a câmera do telão atravessa o mapa). Libere as janelas pop-up do endereço, deixe as duas janelas à vista e o foco na mesa: com ele no telão, o regulador da mesa não trabalha.
 
 **Medir no build:** o React de desenvolvimento exagera o custo de cada envio do estado (~150 ms no dev contra ~30 ms no build). Para o que pesa na interface, gere o build com o teste dentro e rode o servidor dele: `VITE_BENCH=1 npm run build` (no Git Bash) e `node dist/server.cjs --port 3998 --no-open`, depois abra `http://localhost:3998/?bench`. Sem o `--dev` não há a rota que conta as conexões (`connections` sai `null`): confira à mão que só essa aba está na mesa. Não publique esse build.

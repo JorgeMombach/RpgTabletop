@@ -1,3 +1,4 @@
+import { FIRST_STOREY_NAME } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../../actions";
 import { allCombatants } from "../../combatants";
@@ -15,6 +16,14 @@ async function openCreated(id: string | undefined) {
   if (!id || !(await viewStorey(id))) return;
   setDicePrefs({ storeysFolded: false });
   useStoreyPicker.setState({ open: true, renaming: id });
+  await translateFirst();
+}
+
+/** O primeiro andar nasce no servidor, em português: com o app em outro idioma, ganha o nome nele quando a lista aparece. */
+async function translateFirst() {
+  const first = useApp.getState().state?.storeys?.list.find(({ name }) => name === FIRST_STOREY_NAME);
+  const name = t("storeys.first");
+  if (first && name !== FIRST_STOREY_NAME) await act("storey:rename", { id: first.id, name });
 }
 
 /** Andar vazio, logo acima do que está à vista. */

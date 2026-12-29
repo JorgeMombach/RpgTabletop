@@ -70,7 +70,8 @@ Na cena "Tutorial". Ensina a barra de construir mais a fundo.
 | 3 | *Objetos* | Ponha um objeto (árvore, mesa, barril…). | a cena tem 1 objeto |
 | 4 | *Luz* / *Tocha* | Ponha uma tocha. A luz anda com a hora do dia. | a cena tem 1 tocha |
 | 5 | Botão direito no chão | O chão também tem menu: tocha, ping, pôr mob. | menu do chão aberto |
-| 6 | Martelo da barra do mapa (modo *Jogar*) | No *Jogar*, a barra fica recolhida no martelo, para ajustes rápidos no meio da cena. | *Entendi* |
+| 6 | Botão *Andares*, no canto do mapa (B-88) | Porão, sótão e outros andares ficam na mesma cena. | *Entendi* |
+| 7 | Martelo da barra do mapa (modo *Jogar*) | No *Jogar*, a barra fica recolhida no martelo, para ajustes rápidos no meio da cena. | *Entendi* |
 
 ### M4. Achar qualquer coisa (≈ 1 min)
 

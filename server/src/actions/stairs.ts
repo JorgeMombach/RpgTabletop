@@ -117,6 +117,20 @@ function wayBack(stair: Stair, link: StairLink, storey: Storey): Omit<Stair, "id
   return { ...back, points: back.points.map(({ x, y }) => pointOf({ x: x + arrival.x - foot.x, y: y + arrival.y - foot.y })) };
 }
 
+/** A chegada mudou de casa no mesmo andar: a escada de volta vai junto, senão deixaria de ser a de volta. Ainda embaixo dela, fica. */
+function moveBack(store: Store, storey: Storey, stair: Stair, { storeyId, pos }: Pick<StairLink, "storeyId" | "pos">) {
+  const { link } = stair;
+  const back = link?.storeyId === storeyId ? stairBack(store, storey, stair) : undefined;
+  if (!link || !back) return;
+  const target = findStorey(store, storeyId);
+  if (isOnStair(back, pos, undefined, target.map.grid)) return;
+  const { center } = geometryOf(target.map.grid);
+  const [from, to] = [center(link.pos), center(pos)];
+  const points = back.points.map(({ x, y }) => pointOf({ x: x + to.x - from.x, y: y + to.y - from.y }));
+  requirePointsInFrame(target, points);
+  back.points = points;
+}
+
 export const stairHandlers: HandlerMap = {
   "stair:add": (store, player, payload) => {
     requireGm(player);
@@ -162,6 +176,7 @@ export const stairHandlers: HandlerMap = {
     }
     const back = to === undefined && open !== undefined ? stairBack(store, storey, stair) : undefined;
     const target = to === undefined ? (stair.link ?? noWay()) : targetOf(store, storey, to);
+    moveBack(store, storey, stair, target);
     const released = open ?? stair.link?.open ?? false;
     stair.link = { storeyId: target.storeyId, pos: target.pos, ...(released && { open: true as const }) };
     if (back?.link) {
@@ -175,6 +190,7 @@ export const stairHandlers: HandlerMap = {
     const storey = pieceStorey(store, player, "stairs", payload?.id);
     const stair = findStair(storey.stairs, payload?.id);
     const link = stair.link ?? noWay();
+    if (stairBack(store, storey, stair)) fail("Essa escada já tem a de volta.");
     const target = findStorey(store, link.storeyId);
     const back: Stair = { ...wayBack(stair, link, storey), id: newId() };
     requirePointsInFrame(target, back.points);

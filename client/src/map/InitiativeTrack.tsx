@@ -12,6 +12,7 @@ import { StoreyTag } from "../components/StoreyTag";
 import { storeyAway } from "./storeys/storeyList";
 import { select, useApp, useInitHeld } from "../store";
 import { initials } from "./geometry";
+import { turnRing } from "./turnRing";
 import { tokenArt, type FrameKind } from "./tokenArt";
 import { useImage } from "./useImage";
 
@@ -50,13 +51,7 @@ export function InitiativeTrack({ state, width, onFocus }: { state: ClientState;
   // Oculto fica fora da trilha (também para o mestre): é surpresa até ser revelado.
   const order = combat.order.map((id) => byId.get(id)).filter((c): c is CombatantView => !!c && !c.hidden);
   if (order.length === 0) return null;
-  const currentId = combat.order[combat.turnIndex];
-  const blocks = groupsOf(order);
-  const at = Math.max(
-    0,
-    blocks.findIndex((b) => b.members.some((c) => c.id === currentId)),
-  );
-  const ring: Block[] = [...blocks.slice(at), ...blocks.slice(0, at)].map((b, k) => ({ members: b.members, done: k >= blocks.length - at }));
+  const { ring, current } = turnRing(groupsOf(order), combat.order, combat.turnIndex);
   const delayed = combat.delayed?.round === combat.round ? new Set(combat.delayed.ids) : new Set<string>();
 
   // Quantos cabem na largura do mapa (a vez sempre entra).
@@ -82,7 +77,7 @@ export function InitiativeTrack({ state, width, onFocus }: { state: ClientState;
         <TrackBlock
           key={b.members[0].id}
           block={b}
-          current={k === 0}
+          current={current && k === 0}
           marker={k > 0 && b.done && !ring[k - 1].done ? combat.round + 1 : null}
           delayed={b.members.some((c) => delayed.has(c.id))}
           onFocus={onFocus}

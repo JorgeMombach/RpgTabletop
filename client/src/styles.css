@@ -1267,6 +1267,7 @@ abbr.abbr {
 
 /* Ver como jogador (Passo 11): a faixa fica no lugar da barra, com a borda na cor dos aliados. */
 .view-as-banner {
+  width: max-content;
   border: 1px solid var(--mantine-color-player-7);
 }
 
@@ -3993,6 +3994,11 @@ button[data-disabled] > .ability-cell {
   body:has(.mobile-shell) .mantine-Notifications-root[data-position^="bottom"] {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
+}
+
+/* Os avisos do rodapé saem de cima da lista de andares (usePickerHeight.ts). */
+body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-center"] {
+  margin-left: calc(-1 * var(--toast-shift, 0px));
 }
 
 /* Painel da escada (B-88): para que andar ela leva, separado do desenho. */

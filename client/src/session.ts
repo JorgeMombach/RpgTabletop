@@ -308,10 +308,11 @@ socket.on("terrain", ({ reset, chunks }) => {
   });
 });
 
-socket.on("ping", ({ playerId, name, at, look, color }) => {
+socket.on("ping", ({ playerId, name, at, look, away, color }) => {
   const id = ++pingSeq;
   // "Olhem aqui" do mestre: o mapa de cada um desliza até o ping (o do mestre já está lá).
   if (look && playerId !== useApp.getState().state?.self.id) useApp.setState({ lookAt: { at, seq: id } });
+  if (away) toast({ kind: "info", text: away === 1 ? t("lookHere.awayOne") : t("lookHere.away", { n: away }), mark: "look-away" });
   useApp.setState((s) => ({ pings: [...s.pings, { id, playerId, name, at, ...(color && { color }) }].slice(-12) }));
   setTimeout(() => useApp.setState((s) => ({ pings: s.pings.filter((p) => p.id !== id) })), PING_MS);
 });

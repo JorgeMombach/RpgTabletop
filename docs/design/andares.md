@@ -203,8 +203,8 @@ O segredo vem antes de qualquer tela.
 3. ***Levar ao andar…*** e painel da escada, com fotos. **Feita (2026-12-29).**
    - *Levar ao andar…* está no menu do token, no do grupo, no painel *Selecionado* e no Ctrl+K. Só aparece com outro andar para ir e com todos no mapa. A tela do mestre fica onde está; o aviso oferece *Ver* *(minha)*.
    - Escada escolhida: *Leva a* escolhe o andar. A chegada começa embaixo da outra ponta da escada, e o sentido do desenho (sobe ou desce) acompanha o destino *(minha)*. *Chegada* vai ao outro andar para o mestre clicar na casa e volta sozinho.
-   - Ligar, liberar e criar a de volta não entram no Ctrl+Z: desfazem-se no próprio painel. O sentido que mudou junto entra.
-   - Com a escada de volta criada, o botão dá lugar a um aviso. Liberar ou fechar vale para as duas, para ninguém ficar preso do outro lado *(minha)*. "De volta" é a que está onde esta chega e leva até ela: com a chegada longe, deixa de ser.
+   - Ligar e liberar não entram no Ctrl+Z: desfazem-se no próprio painel. (Criar a de volta passou a entrar na fase 5.) O sentido que mudou junto entra.
+   - Com a escada de volta criada, o botão dá lugar a um aviso. Liberar ou fechar vale para as duas, para ninguém ficar preso do outro lado *(minha)*. "De volta" é a que está onde esta chega e leva até ela: se ela for arrastada para longe, deixa de ser.
 
 ### Fase 4: jogador (M)
 
@@ -222,7 +222,15 @@ O segredo vem antes de qualquer tela.
 
 ### Fase 5: fechamento (P)
 
-Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e roteiro.
+Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e roteiro. **Feita (2026-12-29).**
+
+- ***Olhem aqui*:** com jogador em outro andar, o mestre lê quantos não viram; o telão não conta.
+- **Idiomas:** andar é *storey* em inglês, porque *Floor* já é a ferramenta de pintar piso *(minha)*. Ao criar o segundo andar, o primeiro (*Térreo*) ganha o nome no idioma do mestre.
+- **Tutorial:** um passo em *Construir o mapa*.
+- **QA** ([relatório](../testes/qa/2026-12-29-andares.md)), o que mudou no desenho:
+  - a escada de volta vai junto quando a chegada muda de casa, e criar a de volta agora entra no Ctrl+Z;
+  - *Levar o grupo para cá* continua sem puxar quem está em outro andar, mas avisa e oferece *Trazer* *(minha)*;
+  - na lista do mestre, o invocado aparece no andar em que está sem quem o invocou.
 
 ### Versão
 
@@ -232,12 +240,16 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
 
 **Contorno do andar de baixo (2026-12-29, notebook, dev, 1600 × 900, 210 paredes embaixo):** zoom e arraste com p95 de ~17 ms, com e sem ele.
 
-Falta medir no notebook de referência, no build:
+**No build (2026-12-29, notebook de referência, 1600 × 900, cena pesada, duas voltas de cada; `rpgBench.storeys()`, [medição](../desempenho/2026-12-29-b88-andares.json)):**
 
-- cena de um andar só: igual à de hoje, em fps e no envio;
-- cena com 5 andares pesados: arraste e zoom nas metas de sempre (≥ 58 fps, p95 ≤ 17 ms);
-- trocar de andar: o tempo até o chão aparecer, comparado ao de trocar de cena hoje. Se incomodar, guardar no aparelho o chão dos andares já vistos;
-- cálculo da visão com o grupo em três andares.
+| | Um andar | 5 andares iguais, grupo em 3 |
+|---|---|---|
+| Arraste, p95 | 16,8 a 16,9 ms | 16,8 a 16,9 ms |
+| Zoom, p95 | 16,8 a 16,9 ms | 16,8 a 16,9 ms |
+| Estado de quem vê | 29 KB | 30 KB |
+
+- **Trocar de andar:** o último quadro lento acaba 0,3 a 0,7 s depois do clique; trocar de cena leva ~0,95 s. Não precisa guardar no aparelho o chão dos andares já vistos.
+- **Personagem andando com o grupo em três andares:** 41 a 54 ms do pedido à resposta, já com a visão refeita. Não medi a mesma conta com um andar só.
 
 ## Testes
 

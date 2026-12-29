@@ -1,6 +1,6 @@
 # QA que joga (B-83)
 
-Desenho do agente que testa o app como quem joga. Aprovado pelo dono em 2026-12-26. Piloto e os outros oito circuitos rodados no mesmo dia, na 2.21.0; estado: **rodada completa feita**, achados no B-84, feito na 2.22. Em 2026-12-28 rodou o décimo circuito, *emboscada*, com as novidades da 2.24: achados no B-97 do [backlog](../backlog.md).
+Desenho do agente que testa o app como quem joga. Aprovado pelo dono em 2026-12-26. Piloto e os outros oito circuitos rodados no mesmo dia, na 2.21.0; estado: **rodada completa feita**, achados no B-84, feito na 2.22. Em 2026-12-28 rodou o décimo circuito, *emboscada*, com as novidades da 2.24: achados no B-97 do [backlog](../backlog.md). Em 2026-12-29, o décimo primeiro, *andares* (grupo dividido): bugs corrigidos na 2.26 e sobras no B-103.
 
 ## Por quê
 

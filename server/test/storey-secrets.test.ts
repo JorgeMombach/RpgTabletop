@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import type { ActionName, ActionPayloads, Area, ClientState, HpHit, MapImagePayload, Ruler, StoreyContent, TerrainBroadcast } from "@rpg/shared";
+import type { ActionName, ActionPayloads, Area, ClientState, HpHit, MapImagePayload, PingBroadcast, Ruler, StoreyContent, TerrainBroadcast } from "@rpg/shared";
 import { parseSession } from "../src/session-file";
 import { entryStorey } from "../src/storey";
 import { act, join, useServer, type Client } from "./helpers";
@@ -179,6 +179,9 @@ describe("segredo do outro andar", () => {
     assert.equal(heard.bia.all("ruler").length, 1);
     assert.equal(heard.gm.all("area").length, 1);
     assert.deepEqual([heard.gm.all("ping").length, heard.bia.all("ping").length], [2, 2]);
+    // o Olhem aqui diz ao mestre, e só a ele, quantos jogadores não viram (o telão não conta)
+    const awayOf = (who: "gm" | "bia") => heard[who].all<PingBroadcast>("ping").flatMap(({ look, away }) => (look ? [away] : []));
+    assert.deepEqual([awayOf("gm"), awayOf("bia")], [[1], [undefined]]);
   });
 
   it("quem muda de andar deixa a régua para trás, dos dois lados", async () => {

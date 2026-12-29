@@ -16,6 +16,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Jogador com o personagem num andar e o invocado em outro alterna entre os dois, no canto do mapa ou com **Shift + Page Up / Page Down**.
 - O telão diz em que andar está, quando a cena tem mais de um, e troca de andar com um corte. *Ver como jogador* diz o andar do jogador.
 - As listas de aliados, mobs e iniciativa dizem em que andar está quem não está no seu.
+- Ping com *Levar a visão de todos até o ping*, com o grupo dividido: chama só quem está naquele andar, e o mestre lê quantos jogadores não viram.
+- O tutorial *Construir o mapa* mostra onde ficam os andares.
+- *Levar o grupo para cá* com o grupo dividido diz quantos ficaram em outro andar e oferece trazê-los.
 - *Lugar fechado* num andar: fica escuro como masmorra, sem chuva nem neve, enquanto os outros seguem ao ar livre.
 - *Esconder a iniciativa dos inimigos* (mestre, *Configurações*, *Mesa*): os jogadores e o telão veem a ordem, mas não o número nem o d20 dos mobs e NPCs. Começa desligada.
 - A área aberta pelo botão da magia mostra o nome dela no mapa (*Bola de Fogo · Esfera 20 ft*), para todos. O nome da magia do mestre só ele lê.
@@ -28,6 +31,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ### Corrigido
 
+- Na vez de um inimigo que o jogador não vê (oculto ou na névoa), a trilha do mapa destacava o próximo aliado como se fosse a vez dele. Agora ninguém fica destacado.
 - Sessão com uma cena gerada de campo ou de deserto não abria de novo (*Estilo de parede inválido*), desde a 2.18. Os arquivos já salvos abrem nesta versão.
 
 ## [2.25.0] - 2026-12-29

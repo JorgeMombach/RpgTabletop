@@ -75,6 +75,7 @@ import { useT } from "../i18n";
 import { socket } from "../socket";
 import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
 import { presetLabel } from "../labels";
+import { gatherParty } from "./gatherParty";
 import { isGroupModifier, tokensInRect, type LassoRect } from "./groupSelection";
 import { IS_MAC, startLasso } from "./lasso";
 import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
@@ -2025,7 +2026,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       return;
     }
     if (gathering) {
-      void act("allies:gather", { at: cellAt(p, grid) }).then((r) => r.ok && useApp.setState({ gathering: false }));
+      void gatherParty(cellAt(p, grid)).then((gathered) => gathered && useApp.setState({ gathering: false }));
       return;
     }
     if (placing && placingNext) {

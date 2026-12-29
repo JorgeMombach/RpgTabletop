@@ -46,6 +46,12 @@ export function createStoreyCast({ store, io, eyesOf }: CastOptions) {
     return storey ? all.filter((seat) => seat.storey === storey).map((seat) => seat.socketId) : [];
   }
 
+  /** Quantos jogadores ligados à mesa não têm nenhuma destas conexões (o telão não conta). */
+  function playersAway(near: string[]): number {
+    return [...store.players.values()].filter(({ role, sockets }) => role === "player" && sockets.size > 0 && !near.some((socketId) => sockets.has(socketId)))
+      .length;
+  }
+
   /** Apaga a régua e a área desta pessoa na tela de quem as vê: de todos, ou só destas conexões. */
   function erase(personId: string, only?: ReadonlySet<string>) {
     for (const [kind, seenBy] of Object.entries(holders)) {
@@ -123,6 +129,7 @@ export function createStoreyCast({ store, io, eyesOf }: CastOptions) {
     },
 
     alongside,
+    playersAway,
     erase,
 
     /** A conexão saiu da mesa: se voltar, recebe tudo de novo. */

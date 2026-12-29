@@ -4,6 +4,7 @@ import type { ClientState, StairView } from "@rpg/shared";
 import { act } from "../../actions";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
+import { addStairBack } from "../mapHistory";
 import { linkStair, pickArrival } from "./stairArrival";
 
 const NOWHERE = "";
@@ -59,7 +60,7 @@ function Destination({ stair, storeys }: { stair: StairView; storeys: NonNullabl
             </Tooltip>
             {!way?.back && (
               <Tooltip label={t("stair.backTip", { storey: target.name })} multiline w={240}>
-                <Button size="compact-xs" variant="default" leftSection={<IconStairs size={12} />} onClick={() => void act("stair:linkBack", { id: stair.id })}>
+                <Button size="compact-xs" variant="default" leftSection={<IconStairs size={12} />} onClick={() => void addStairBack(stair)}>
                   {t("stair.back")}
                 </Button>
               </Tooltip>

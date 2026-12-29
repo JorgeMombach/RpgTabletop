@@ -38,6 +38,7 @@ import {
   type House,
   type Ship,
   type Stair,
+  type StairView,
 } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../actions";
@@ -660,6 +661,13 @@ export async function removeBridges(list: Bridge[]): Promise<ActionResult> {
 export async function addStair(stair: Omit<Stair, "id">): Promise<ActionResult> {
   const res = await act("stair:add", stair);
   if (res.ok && res.ids?.[0]) push({ scope: "stair", kind: "added", id: res.ids[0] });
+  return res;
+}
+
+/** A escada de volta, no outro andar (B-88): desfazer apaga, lá. */
+export async function addStairBack({ id, link }: Pick<StairView, "id" | "link">): Promise<ActionResult> {
+  const res = await act("stair:linkBack", { id });
+  if (res.ok && res.ids?.[0] && link) push({ scope: "stair", kind: "added", id: res.ids[0] }, link.storeyId);
   return res;
 }
 

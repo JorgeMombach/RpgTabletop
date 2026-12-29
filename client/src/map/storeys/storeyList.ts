@@ -8,7 +8,7 @@ export interface StoreyRow {
   seen: boolean;
   entry: boolean;
   indoor: boolean;
-  /** Personagens, sem os invocados. */
+  /** Personagens, e os invocados que ficaram num andar sem quem os invocou. */
   characters: CombatantView[];
   /** Todas as criaturas: com alguém dentro, o andar não se apaga. */
   inside: number;
@@ -36,7 +36,7 @@ export function storeyRows(state: ClientState): StoreyRow[] {
         seen: id === storeys.seen,
         entry: !!entry,
         indoor: !!indoor,
-        characters: inside.filter(({ type, summonerId }) => type === "ally" && !summonerId),
+        characters: inside.filter(({ type, summonerId }) => type === "ally" && !(summonerId && inside.some((other) => other.id === summonerId))),
         inside: inside.length,
         acting: acting.some((combatant) => isIn(combatant, id)),
       };

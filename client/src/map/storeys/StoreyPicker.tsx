@@ -51,7 +51,7 @@ export function StoreyPicker({ state, compact }: { state: ClientState; compact: 
   const setListed = (shown: boolean) => (rows.length > 0 ? setDicePrefs({ storeysFolded: !shown }) : useStoreyPicker.setState({ open: shown }));
 
   return (
-    <div className="storey-picker" ref={rootRef}>
+    <div className="storey-picker" ref={rootRef} data-tour="storeys">
       {listed ? (
         <Paper component="section" className="storeys" p={4} shadow="md" radius="md" aria-label={t("storeys.title")}>
           <div className="storey-rows">
