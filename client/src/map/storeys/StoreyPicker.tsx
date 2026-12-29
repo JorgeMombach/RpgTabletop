@@ -11,7 +11,8 @@ import {
   IconLayersSubtract,
   IconMoon,
   IconPencil,
-  IconPlus,
+  IconRowInsertBottom,
+  IconRowInsertTop,
   IconStack2,
   IconSwords,
   IconTrash,
@@ -24,7 +25,7 @@ import { useT } from "../../i18n";
 import { setDicePrefs, useApp } from "../../store";
 import { viewStorey } from "../viewStorey";
 import { addStorey, duplicateStorey, useStoreyPicker } from "./storeyActions";
-import { storeyRows, type StoreyRow } from "./storeyList";
+import { alignedTo, storeyRows, type StoreyRow } from "./storeyList";
 import { usePickerHeight } from "./usePickerHeight";
 import { useStoreyKeys } from "./useStoreyKeys";
 
@@ -64,22 +65,9 @@ export function StoreyPicker({ state, compact }: { state: ClientState; compact: 
           </div>
           <Divider my={4} />
           <Group gap={4} wrap="nowrap">
-            <Tooltip label={rows.length >= LIMITS.storeys ? t("storeys.full", { n: LIMITS.storeys }) : t("storeys.addTip")}>
-              <Button
-                variant="subtle"
-                color="gray"
-                flex={1}
-                justify="start"
-                size="compact-sm"
-                leftSection={<IconPlus size={14} />}
-                data-disabled={rows.length >= LIMITS.storeys || undefined}
-                aria-disabled={rows.length >= LIMITS.storeys}
-                onClick={() => rows.length < LIMITS.storeys && void addStorey()}
-              >
-                {t("storeys.add")}
-              </Button>
-            </Tooltip>
-            {rows.length > 0 && <GuideButton rows={rows} />}
+            <AddButton below={false} full={rows.length >= LIMITS.storeys} />
+            <AddButton below full={rows.length >= LIMITS.storeys} />
+            <GuideButton aligned={alignedTo(state)} />
             <Tooltip label={t("storeys.fold")}>
               <ActionIcon variant="subtle" color="gray" size={compact ? 40 : 28} aria-label={t("storeys.fold")} onClick={() => setListed(false)}>
                 <IconChevronDown size={16} />
@@ -107,23 +95,44 @@ export function StoreyPicker({ state, compact }: { state: ClientState; compact: 
   );
 }
 
-/** Liga e desliga o contorno do andar de baixo; no mais baixo, não há o que mostrar. */
-function GuideButton({ rows }: { rows: StoreyRow[] }) {
+/** Cria um andar vazio acima ou abaixo do que está à vista. */
+function AddButton({ below, full }: { below: boolean; full: boolean }) {
+  const t = useT();
+  return (
+    <Tooltip label={full ? t("storeys.full", { n: LIMITS.storeys }) : t(below ? "storeys.addBelowTip" : "storeys.addAboveTip")}>
+      <Button
+        variant="subtle"
+        color="gray"
+        flex={1}
+        px={6}
+        justify="start"
+        size="compact-sm"
+        leftSection={below ? <IconRowInsertBottom size={14} /> : <IconRowInsertTop size={14} />}
+        data-disabled={full || undefined}
+        aria-disabled={full}
+        onClick={() => !full && void addStorey(below)}
+      >
+        {t(below ? "storeys.addBelow" : "storeys.addAbove")}
+      </Button>
+    </Tooltip>
+  );
+}
+
+/** Liga e desliga o contorno do andar vizinho (`aligned` é o nome dele); com um andar só, não aparece. */
+function GuideButton({ aligned }: { aligned: string | undefined }) {
   const t = useT();
   const guide = useApp((app) => app.storeyGuide);
-  const below = rows[rows.findIndex((row) => row.seen) + 1];
-  const label = below ? t("storeys.guide", { storey: below.name }) : t("storeys.noGuide");
+  if (!aligned) return null;
+  const label = t("storeys.guide", { storey: aligned });
   return (
     <Tooltip label={label}>
       <ActionIcon
-        variant={guide && below ? "light" : "subtle"}
-        color={guide && below ? undefined : "gray"}
+        variant={guide ? "light" : "subtle"}
+        color={guide ? undefined : "gray"}
         size={28}
-        data-disabled={!below || undefined}
-        aria-disabled={!below}
-        aria-pressed={guide && !!below}
+        aria-pressed={guide}
         aria-label={label}
-        onClick={() => below && setDicePrefs({ storeyGuide: !guide })}
+        onClick={() => setDicePrefs({ storeyGuide: !guide })}
       >
         <IconLayersSubtract size={16} />
       </ActionIcon>

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionName, ActionPayloads } from "@rpg/shared";
 import {
+  alignedTo,
+  bornUnderground,
   exitToward,
   onStairsNow,
   ownRows,
@@ -24,6 +26,36 @@ async function done<Name extends ActionName>(socket: Socket, name: Name, payload
   assert.ok(result.ok, `${name}: ${result.ok ? "" : result.error}`);
   return result.ids ?? [];
 }
+
+describe("criar acima e embaixo", () => {
+  it("a tela sabe antes se o andar nasce porão (é o que dá o nome), igual ao servidor", async () => {
+    const gm = await client();
+    await join(gm, "Mestre");
+    const { store } = ctx.server;
+    const state = () => viewFor(store, [...store.players.values()].find(({ role }) => role === "gm") ?? assert.fail(), { port: 0, addresses: [], gmKey: "" });
+    const hall = store.game.battle.storeys[0].id;
+    assert.equal(alignedTo(state()), undefined);
+    /** Cria e apaga, a partir de cada andar, para os dois lados. */
+    const check = async () => {
+      for (const { id } of [...store.game.battle.storeys])
+        for (const below of [true, false]) {
+          await done(gm, "storey:view", { id });
+          const expected = bornUnderground(state(), below);
+          const [made] = await done(gm, "storey:add", { name: "Novo", below });
+          assert.equal(!!store.game.battle.storeys.find((storey) => storey.id === made)?.indoor, expected);
+          await done(gm, "storey:remove", { id: made });
+        }
+      await done(gm, "storey:view", { id: hall });
+    };
+    await check();
+    const [cellar] = await done(gm, "storey:add", { name: "Porão", below: true });
+    await done(gm, "storey:add", { name: "Sótão" });
+    await check();
+    assert.equal(alignedTo(state()), "Porão");
+    await done(gm, "storey:view", { id: cellar });
+    assert.equal(alignedTo(state()), "Térreo");
+  });
+});
 
 /** Térreo com Thorin e um orc oculto; porão (embaixo) com Lia e um esqueleto. O mestre vê o térreo. */
 async function tavern() {

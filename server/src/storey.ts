@@ -62,9 +62,20 @@ export function nextImageVersion(store: Store): number {
   return Math.max(...store.game.battle.storeys.map(({ map }) => map.imageVersion)) + 1;
 }
 
-/** O andar logo abaixo, na ordem da cena (`undefined` = é o mais baixo). */
-export function storeyBelow({ storeys }: Pick<SceneContent, "storeys">, storey: Storey): Storey | undefined {
-  return storeys[storeys.indexOf(storey) - 1];
+/** O andar está abaixo da entrada do grupo: porão, subsolo. */
+export function isUnderground(content: Pick<SceneContent, "storeys">, storey: Storey): boolean {
+  return content.storeys.indexOf(storey) < content.storeys.indexOf(entryStorey(content));
+}
+
+/**
+ * O andar que serve de molde para alinhar este: o vizinho do lado da entrada do grupo (no porão e no andar de cima, o
+ * térreo). Na própria entrada, o de baixo; sem ele, o de cima. `undefined` = a cena tem um andar só.
+ */
+export function storeyToAlign(content: Pick<SceneContent, "storeys">, storey: Storey): Storey | undefined {
+  const { storeys } = content;
+  const place = storeys.indexOf(storey);
+  const [below, above] = [storeys[place - 1], storeys[place + 1]];
+  return isUnderground(content, storey) ? above : (below ?? above);
 }
 
 /** A escada de volta: está onde esta chega e leva até ela. */

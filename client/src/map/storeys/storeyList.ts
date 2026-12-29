@@ -65,6 +65,17 @@ export function storeyBeside(state: ClientState, step: 1 | -1): string | undefin
   return seen < 0 ? undefined : rows[seen - step]?.id;
 }
 
+/** O andar criado aqui nasce abaixo da entrada do grupo (é um porão)? A conta é a mesma do servidor (`isUnderground`). */
+export function bornUnderground({ storeys }: ClientState, below: boolean): boolean {
+  if (!storeys) return below;
+  const seen = storeys.list.findIndex(({ id }) => id === storeys.seen);
+  const entry = storeys.list.findIndex((storey) => storey.entry);
+  return below ? seen <= entry : seen < entry;
+}
+
+/** O andar de que vem o contorno: quem escolhe o vizinho é o servidor. */
+export const alignedTo = (state: ClientState): string | undefined => state.storeys?.list.find(({ id }) => id === state.battle.under?.storeyId)?.name;
+
 /** Os andares a que dá para levar estes, do mais alto ao mais baixo: vazio se algum está fora do mapa ou se não há outro andar. */
 export function storeysToGo(state: ClientState, ids: readonly string[]): { id: string; name: string }[] {
   const { storeys } = state;

@@ -198,7 +198,7 @@ O segredo vem antes de qualquer tela.
    - Andar novo entra logo acima do que está à vista, já com o nome para escrever *(minha)*. Com um andar só, o botão *Andares* abre onde se cria o segundo.
    - Num andar marcado *Lugar fechado*, a chuva, a neve e o vento não aparecem no mapa *(minha)*. Só vale com mais de um andar: a cena de um andar segue como antes. A marca só vai ao mestre.
    - Trocar de andar larga a seleção de quem ficou no outro.
-   - O contorno (`battle.under`, só para o mestre) leva paredes, portas e escadas do andar logo abaixo, sem dizer para onde a escada vai. Ele é recortado onde este andar tem parede ou escada.
+   - O contorno (`battle.under`, só para o mestre) leva paredes, portas e escadas do andar logo abaixo (desde a fase 6, do vizinho do lado da entrada), sem dizer para onde a escada vai. Ele é recortado onde este andar tem parede ou escada.
    - **Desempenho do contorno:** redesenhado a cada passo do zoom, com 210 paredes embaixo, o p95 ia de 34 a 350 ms. Agora é uma imagem presa ao mapa, pintada um trecho de parede por vez e só com o mapa parado (`ghostSheets.ts`). Com um prédio desses, leva até uns 3 s para aparecer inteiro ao trocar de andar.
 3. ***Levar ao andar…*** e painel da escada, com fotos. **Feita (2026-12-29).**
    - *Levar ao andar…* está no menu do token, no do grupo, no painel *Selecionado* e no Ctrl+K. Só aparece com outro andar para ir e com todos no mapa. A tela do mestre fica onde está; o aviso oferece *Ver* *(minha)*.
@@ -232,13 +232,13 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
   - *Levar o grupo para cá* continua sem puxar quem está em outro andar, mas avisa e oferece *Trazer* *(minha)*;
   - na lista do mestre, o invocado aparece no andar em que está sem quem o invocou.
 
-### Fase 6: porão sem rodeio (P) · proposta, espera o dono
+### Fase 6: porão sem rodeio (P) · aprovada pelo dono (2026-12-29); tarefa 1 feita
 
 **Por quê:** no QA, fazer um porão custou uns 4 cliques, sem contorno para alinhar com a casa e com o mapa quase preto. Hoje *Andar* cria sempre acima, o contorno é sempre o do andar de baixo e o mais baixo não tem nenhum.
 
 **Como fica:** no térreo, *Abaixo* cria o *Porão*, já fechado, já à vista, com o nome aberto para escrever e as paredes do térreo apagadas por baixo do desenho. Um clique.
 
-**Escolhas (a primeira é a recomendada):**
+**Escolhas (o dono ficou com a A nas quatro):**
 
 1. **Criar embaixo.** **A)** O botão *Andar* vira dois, *Acima* e *Abaixo*, sempre em relação ao andar à vista. B) *Andar* continua criando acima, e *Criar embaixo* entra nos três pontos.
 2. **De qual andar é o contorno.** **A)** Automático: o vizinho do lado da entrada do grupo. No porão, o térreo; no quarto de cima, o térreo; na própria entrada, o de baixo, como hoje. Sem vizinho desse lado, vale o outro. O botão continua só ligando e desligando, e a dica diz o nome do andar. B) O mestre escolhe num menu: o de baixo, o de cima ou nenhum.
@@ -249,7 +249,11 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
 
 **Tarefas:**
 
-1. **Criar e alinhar** (escolhas 1 a 3), com fotos.
+1. **Criar e alinhar** (escolhas 1 a 3), com fotos. **Feita (2026-12-29):** `storeyToAlign` e `isUnderground` em `server/src/storey.ts`; `bornUnderground` na tela, que só dá o nome, com teste contra o servidor.
+   - *Porão* é todo andar que nasce abaixo da entrada, também o criado com *Acima* entre dois porões *(minha)*. O número de *Andar 2*, *Andar 3*… não conta os porões *(minha)*.
+   - Na entrada sem andar embaixo, o contorno é o do andar de cima.
+   - O cartão do mapa vazio passou para o lado da lista, que o cobria.
+   - No porão, o contorno aparece, mas fraco: a luz do lugar fechado também o escurece. É o que a tarefa 2 resolve.
    - Servidor: `storey:add` ganha `below` e já marca o fechado, numa ação só. Antes de pôr alguém no começo da lista, a entrada atual recebe a marca: sem ela, a entrada é o primeiro da lista, e o porão novo viraria a entrada do grupo. O `storey:move` já faz isso.
    - Contorno: `underneath` (`view.ts`) passa a escolher o vizinho e a mandar de qual andar é; continua só para o mestre.
    - Tela: `StoreyPicker.tsx`, comando *Criar andar embaixo* no Ctrl+K, nome *Porão* (e *Porão 2*…) nos três idiomas.

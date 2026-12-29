@@ -66,6 +66,36 @@ describe("montar os andares", () => {
     assert.equal(entryStorey(battle()), hall);
   });
 
+  it("criar embaixo: nasce fechado, e a entrada continua sendo o térreo", async () => {
+    const gm = await client();
+    await join(gm, "Mestre");
+    const ana = await client("10.88.0.1");
+    await join(ana, "Ana");
+    const hall = battle().storeys[0].id;
+    const [cellar] = await done(gm, "storey:add", { name: "Porão", below: true });
+    assert.deepEqual(names(), ["Porão", "Térreo"]);
+    assert.equal(entryStorey(battle()).id, hall);
+    assert.equal(viewOf("Ana").battle.storeyId, hall, "quem está sem personagem no mapa continua no térreo");
+    assert.deepEqual(
+      battle().storeys.map(({ indoor }) => !!indoor),
+      [true, false],
+    );
+    // Entre o porão e a entrada, também é subsolo; dali para cima, não.
+    await done(gm, "storey:view", { id: cellar });
+    await done(gm, "storey:add", { name: "Adega" });
+    await done(gm, "storey:view", { id: hall });
+    const [attic] = await done(gm, "storey:add", { name: "Sótão" });
+    await done(gm, "storey:view", { id: attic });
+    await done(gm, "storey:add", { name: "Quarto", below: true });
+    assert.deepEqual(names(), ["Porão", "Adega", "Térreo", "Quarto", "Sótão"]);
+    assert.deepEqual(
+      battle().storeys.map(({ indoor }) => !!indoor),
+      [true, true, false, false, false],
+    );
+    assert.equal(entryStorey(battle()).id, hall);
+    await refused(gm, "storey:add", { name: "Mais um", below: true }, `Limite de ${LIMITS.storeys} andares por cena.`);
+  });
+
   it("nome vazio, limite de andares e andar inexistente são recusados", async () => {
     const gm = await client();
     await join(gm, "Mestre");
@@ -348,7 +378,7 @@ describe("montar pela tela (fase 3)", () => {
     assert.equal(viewOf("Bia").battle.weather.indoor, undefined);
   });
 
-  it("o contorno do andar de baixo chega só ao mestre: paredes e escadas, sem o destino delas", async () => {
+  it("o contorno do andar vizinho chega só ao mestre: paredes e escadas, sem o destino delas", async () => {
     const { gm, hall, cellar } = await tavern();
     await done(gm, "storey:view", { id: hall });
     await done(gm, "wall:add", { from: { col: 1, row: 1 }, to: { col: 4, row: 1 } });
@@ -363,14 +393,29 @@ describe("montar pela tela (fase 3)", () => {
       exit: "down",
     });
     await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 3, row: 3 } } });
-    assert.equal(viewOf("Mestre").battle.under, undefined, "não há andar embaixo do térreo");
+    assert.equal(viewOf("Mestre").battle.under?.storeyId, cellar, "sem andar embaixo do térreo, vale o de cima");
     await done(gm, "storey:view", { id: cellar });
     const { under } = viewOf("Mestre").battle;
     assert.deepEqual([under?.walls, under?.stairs.map(({ id }) => id)], [battle().storeys[0].walls, [stairs]]);
     assert.ok(!JSON.stringify(under).includes("link"));
     assert.equal(viewOf("Bia").battle.under, undefined);
     await done(gm, "storey:move", { id: cellar, to: 0 });
-    assert.equal(viewOf("Mestre").battle.under, undefined, "quem está embaixo é a ordem que diz");
+    assert.equal(viewOf("Mestre").battle.under?.storeyId, hall, "embaixo da entrada, vale o de cima");
+  });
+
+  it("o contorno é do vizinho do lado da entrada; na entrada, o de baixo", async () => {
+    const gm = await client();
+    await join(gm, "Mestre");
+    assert.equal(viewOf("Mestre").battle.under, undefined, "com um andar só, não há contorno");
+    for (let level = 2; level <= 5; level++) await done(gm, "storey:add", { name: `Andar ${level}` });
+    const ids = battle().storeys.map(({ id }) => id);
+    await done(gm, "storey:entry", { id: ids[2] });
+    const neighbors: (string | undefined)[] = [];
+    for (const id of ids) {
+      await done(gm, "storey:view", { id });
+      neighbors.push(viewOf("Mestre").battle.under?.storeyId);
+    }
+    assert.deepEqual(neighbors, [ids[1], ids[2], ids[1], ids[2], ids[3]]);
   });
 });
 

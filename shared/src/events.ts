@@ -760,8 +760,11 @@ export interface ActionPayloads {
    * personagem dele.
    */
   "storey:view": { id: string };
-  /** Mestre: andar vazio logo acima do que ele vê, com o grid e a moldura dele. */
-  "storey:add": { name: string };
+  /**
+   * Mestre: andar vazio logo acima do que ele vê (`below`: logo abaixo), com o grid e a moldura dele. Abaixo da entrada do
+   * grupo, nasce *lugar fechado*.
+   */
+  "storey:add": { name: string; below?: boolean };
   /** Mestre: cópia do andar, logo acima dele, sem quem está nele. */
   "storey:duplicate": { id: string };
   "storey:rename": { id: string; name: string };

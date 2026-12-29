@@ -8,7 +8,7 @@ import { cutOut, GhostSheets, type GhostSheet, type Under } from "./ghostSheets"
 const STRENGTH = 0.38;
 
 /**
- * Contorno do andar de baixo (B-88, docs/design/andares.md), só para o mestre: as paredes, portas e escadas de lá, sem cor e
+ * Contorno do andar vizinho (B-88, docs/design/andares.md), só para o mestre: as paredes, portas e escadas de lá, sem cor e
  * transparentes, para alinhar as deste andar. Sai por cima do chão que a placa desenha; por isso, onde este andar tem parede
  * ou escada, o contorno é recortado, e ela aparece inteira.
  */

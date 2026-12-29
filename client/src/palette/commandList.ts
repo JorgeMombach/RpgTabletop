@@ -183,7 +183,8 @@ export const COMMANDS = [
 
   { id: "view.storeyUp", label: "keys.storeyUp", group: "view", keys: k("Shift", "&", "PgUp"), covers: ["storey:view"] },
   { id: "view.storeyDown", label: "keys.storeyDown", group: "view", keys: k("Shift", "&", "PgDn"), covers: ["storey:view"] },
-  { id: "view.storeyAdd", label: "storeys.addCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },
+  { id: "view.storeyAddAbove", label: "storeys.addAboveCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },
+  { id: "view.storeyAddBelow", label: "storeys.addBelowCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },
   { id: "view.storeyGuide", label: "storeys.guideCommand", words: "storeys.words", group: "view", gm: true },
 
   // Combate.

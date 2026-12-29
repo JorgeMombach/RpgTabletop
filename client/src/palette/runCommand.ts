@@ -90,6 +90,7 @@ const editsSelected = ({ gm, selected, state }: CommandContext) => !!selected &&
 
 const map = () => useMapBridge.getState().bridge;
 const inCombat = ({ state }: CommandContext) => state.battle.combat.active;
+const roomForStorey = ({ state }: CommandContext) => (state.storeys?.list.length ?? 1) < LIMITS.storeys;
 
 function toggleDevicePref(pref: "diceAnim" | "reduceFx" | "followTurn" | "showFps"): Runner {
   return { run: () => setDicePrefs({ [pref]: !useApp.getState()[pref] }), on: () => useApp.getState()[pref] };
@@ -218,9 +219,10 @@ const RUNNERS: Record<CommandId, Runner | null> = {
 
   "view.storeyUp": { when: ({ state }) => !!storeyBeside(state, 1), run: () => stepStorey(1) },
   "view.storeyDown": { when: ({ state }) => !!storeyBeside(state, -1), run: () => stepStorey(-1) },
-  "view.storeyAdd": { when: ({ state }) => (state.storeys?.list.length ?? 1) < LIMITS.storeys, run: () => void addStorey() },
+  "view.storeyAddAbove": { when: roomForStorey, run: () => void addStorey(false) },
+  "view.storeyAddBelow": { when: roomForStorey, run: () => void addStorey(true) },
   "view.storeyGuide": {
-    when: ({ state }) => !!storeyBeside(state, -1),
+    when: ({ state }) => !!state.battle.under,
     run: () => setDicePrefs({ storeyGuide: !useApp.getState().storeyGuide }),
     on: () => useApp.getState().storeyGuide,
   },

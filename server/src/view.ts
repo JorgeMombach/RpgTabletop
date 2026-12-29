@@ -46,7 +46,7 @@ import { currentSight } from "./sight";
 import { fillMessage } from "./validate";
 import { turnClockView } from "./turnClock";
 import { openZoneAlerts, zoneView } from "./zones";
-import { entryStorey, homeOf, isWatched, storeyById, stairBack, storeyBelow, storeyOf, weatherAt } from "./storey";
+import { entryStorey, homeOf, isWatched, storeyById, stairBack, storeyOf, storeyToAlign, weatherAt } from "./storey";
 
 /** Está no mapa, mas em outro andar que não este (B-88). */
 const isElsewhere = (storey: Storey, { pos, storeyId }: Combatant) => pos !== null && storeyId !== storey.id;
@@ -292,12 +292,12 @@ function storeysFor(store: Store, player: ServerPlayer, seen: Storey): { seen: s
   return { seen: seen.id, list };
 }
 
-/** O andar de baixo, para o contorno na tela do mestre (B-88): só o que serve para alinhar. */
+/** O andar vizinho, para o contorno na tela do mestre (B-88): só o que serve para alinhar. */
 function underneath(store: Store, seen: Storey): ClientState["battle"]["under"] {
-  const below = storeyBelow(store.game.battle, seen);
-  if (!below) return undefined;
-  const { wallStyle } = below.map;
-  return { walls: below.walls, stairs: below.stairs.map(({ link: _link, ...stair }) => stair), ...(wallStyle && { wallStyle }) };
+  const neighbor = storeyToAlign(store.game.battle, seen);
+  if (!neighbor) return undefined;
+  const { wallStyle } = neighbor.map;
+  return { storeyId: neighbor.id, walls: neighbor.walls, stairs: neighbor.stairs.map(({ link: _link, ...stair }) => stair), ...(wallStyle && { wallStyle }) };
 }
 
 /**

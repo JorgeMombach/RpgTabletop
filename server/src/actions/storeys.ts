@@ -1,7 +1,7 @@
 import { LIMITS, type Combatant, type Storey } from "@rpg/shared";
 import { allCombatants } from "../combat";
 import type { ServerPlayer, Store } from "../store";
-import { entryStorey, onStorey, openStoreys, setIndoor, storeyById, storeyOf } from "../storey";
+import { entryStorey, isUnderground, onStorey, openStoreys, setIndoor, storeyById, storeyOf } from "../storey";
 import { fail, requireInt } from "../validate";
 import { cancelCount } from "./chests";
 import { requireGm } from "./combatants";
@@ -41,10 +41,14 @@ export const storeyHandlers: HandlerMap = {
 
   "storey:add": (store, player, payload) => {
     requireRoom(store, player);
-    const { storeys } = store.game.battle;
+    const { battle } = store.game;
+    const { storeys } = battle;
     const seen = storeyOf(store, player);
     const storey = blankLike(seen, storeyName(payload?.name));
-    storeys.splice(storeys.indexOf(seen) + 1, 0, storey);
+    // Sem a marca, a entrada é o primeiro da lista: o porão novo não pode tomar o lugar dela.
+    entryStorey(battle).entry = true;
+    storeys.splice(storeys.indexOf(seen) + (payload.below === true ? 0 : 1), 0, storey);
+    setIndoor(storey, isUnderground(battle, storey));
     return [storey.id];
   },
 

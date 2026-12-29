@@ -1,4 +1,4 @@
-import { FIRST_STOREY_NAME } from "@rpg/shared";
+import { FIRST_STOREY_NAME, type ClientState } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../../actions";
 import { allCombatants } from "../../combatants";
@@ -6,7 +6,7 @@ import { t } from "../../i18n";
 import { toast } from "../../notify";
 import { setDicePrefs, useApp } from "../../store";
 import { viewStorey } from "../viewStorey";
-import { storeyBeside } from "./storeyList";
+import { bornUnderground, storeyBeside } from "./storeyList";
 
 /** O que o seletor de andares mostra agora, só nesta tela. */
 export const useStoreyPicker = create<{ open: boolean; renaming: string | null }>(() => ({ open: false, renaming: null }));
@@ -26,13 +26,27 @@ async function translateFirst() {
   if (first && name !== FIRST_STOREY_NAME) await act("storey:rename", { id: first.id, name });
 }
 
-/** Andar vazio, logo acima do que está à vista. */
-export async function addStorey() {
-  const list = useApp.getState().state?.storeys?.list ?? [];
+/** O nome com que o andar nasce, sem repetir: *Porão*, *Porão 2*… abaixo da entrada; *Andar 2*, *Andar 3*… no resto, sem contar os porões. */
+export function newStoreyName(state: ClientState, below: boolean): string {
+  const underground = bornUnderground(state, below);
+  const list = state.storeys?.list ?? [];
   const taken = new Set(list.map(({ name }) => name));
-  let number = Math.max(2, list.length + 1);
-  while (taken.has(t("storeys.newName", { n: number }))) number++;
-  const result = await act("storey:add", { name: t("storeys.newName", { n: number }) });
+  const basements = Math.max(
+    0,
+    list.findIndex(({ entry }) => entry),
+  );
+  const numbered = (number: number) =>
+    underground ? (number === 1 ? t("storeys.basement") : t("storeys.basementN", { n: number })) : t("storeys.newName", { n: number });
+  let number = underground ? 1 : Math.max(2, list.length - basements + 1);
+  while (taken.has(numbered(number))) number++;
+  return numbered(number);
+}
+
+/** Andar vazio, logo acima ou logo abaixo do que está à vista. */
+export async function addStorey(below: boolean) {
+  const { state } = useApp.getState();
+  if (!state) return;
+  const result = await act("storey:add", { name: newStoreyName(state, below), below });
   if (result.ok) await openCreated(result.ids?.[0]);
 }
 
