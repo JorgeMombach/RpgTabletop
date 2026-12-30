@@ -31,11 +31,13 @@ Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *
 | `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (14 dias) e, se pedido, imagem `:dev` |
 | `workflows/pr-master.yml` | Check *Origem e versão do PR* |
 | `workflows/executables.yml` | Reusado por CI, prod e dev (`targets`, `dev`) |
-| `workflows/ci.yml`, `docker.yml` | PRs e push em `master`, `develop`, `release/**`, `hotfix/**` |
+| `workflows/ci.yml` | PR: testes no Linux e no Windows; PR para a `master`: também os 3 apps. Push na `develop`: testes só no Linux |
+| `workflows/docker.yml` | Só PR para a `master` (e botão) |
 | `actions/verificar`, `actions/fumaca-docker` | Passos comuns (testes; fumaça da imagem) |
 
 - As regras (número, plano de prod, versão de dev, check do PR) ficam em `scripts/versao.ts`, com testes em `server/test/versao.test.ts`. O CD roda esse arquivo direto no Node 24, sem `npm ci`: só módulos do Node e tipos que dá para apagar (sem `enum`, sem importar outro `.ts`).
-- **Nomes de job que são checks obrigatórios:** não renomear (lista no `CLAUDE.md`).
+- **Nomes de job que são checks obrigatórios:** não renomear (lista no `CLAUDE.md`). Para um deles não rodar, filtrar no gatilho (`on:`), não com `if` no job: job pulado conta como aprovado.
+- PR aberto para a `develop` e trocado para a `master` não gera os apps nem o Docker sozinho: os checks ficam esperando até um push novo (ou fechar e reabrir o PR).
 - Caminho novo que entra no app: acrescentar em `APP_PATHS`, senão o check deixa passar sem versão nova.
 - **App DEV:** a versão `X.Y.Z-dev.N.g<commit>` é a única marca. Dela saem nome, pasta de dados, faixa (`DevRibbon`) e extensão do Claude Desktop, por `APP_IDENTITY` (`shared/src/version.ts`); `scripts/package.mjs` repete o nome. Nunca commitar essa versão. Nome do app em código novo: usar `APP_IDENTITY.name` quando decidir pasta ou identidade.
 

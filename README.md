@@ -220,11 +220,11 @@ O passo a passo, com os comandos, está em [docs/git-flow.md](docs/git-flow.md).
 
 - O trabalho vai numa branch (`feat/…`, `fix/…`, `docs/…`) que sai da `develop` e volta para ela.
 - A `master` é protegida e só recebe, por Pull Request aprovado, `develop`, `release/X.Y.Z` ou `hotfix/…`.
-- Checks de todo PR (aba **Checks**):
-  - **Testes** no Linux e no Windows: typecheck, testes e build.
+- Todo PR roda os **Testes** no Linux e no Windows: typecheck, testes e build (aba **Checks**).
+- O PR para a `master` roda também:
   - **Executáveis**: o app do mestre (Electron) de Windows, Linux e macOS, com teste de fumaça. Ficam 7 dias em **Artifacts** na página da execução.
   - **Build e teste de fumaça** da imagem Docker.
-  - **Origem e versão do PR** (só para a `master`): a branch é uma das três, e quem mexeu no app subiu a versão.
+  - **Origem e versão do PR**: a branch é uma das três, e quem mexeu no app subiu a versão.
 - **App de teste:** *Actions → CD dev → Run workflow*, a partir de qualquer branch. Sai um *Jamal's Tabletop DEV*, com faixa e dados próprios, que pode ficar aberto junto com o normal.
 
 ### Publicar uma versão
@@ -300,3 +300,4 @@ A versão do app é o campo `version` do `package.json` raiz: aparece na interfa
 | Catálogo de 485 itens do SRD em três idiomas (armas, armaduras, equipamentos e itens mágicos) para a ficha e os baús, item não identificado, busca Ctrl+K que acha as opções das ferramentas e os catálogos, desfazer no dano e na cura do log e ajustes nas zonas com gatilho e na carta da mesa | ✅ v2.25.0 |
 | Andares na mesma cena (porão, sótão, torre), com o grupo dividido e cada jogador vendo só o andar do próprio personagem; escadas que levam de um andar a outro; iniciativa dos inimigos escondida, nome da magia na área e telão que enquadra a luta | ✅ v2.26.0 |
 | Levar ao andar com um clique onde a pessoa chega, ir até quem está em outro andar pela iniciativa, escada que sugere o andar vizinho; cura no painel *Dados*, aviso do personagem caído e masmorra gerada que cada jogador descobre andando | ✅ v2.27.0 |
+| Manutenção: nova forma de gerar e publicar o app, sem mudança no jogo | ✅ v2.27.1 |

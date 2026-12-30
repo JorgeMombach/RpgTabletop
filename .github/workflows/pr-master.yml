@@ -22,11 +22,11 @@ jobs:
     timeout-minutes: 5
     steps:
       # O merge do PR com a master e os dois pais dele.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
