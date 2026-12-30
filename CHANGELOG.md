@@ -39,6 +39,12 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, criava os mobs e não pedia onde pôr.
 - O painel da *Escada* abria por cima da escada escolhida: agora vai para o lado do mapa que a tapa menos. O cartão das zonas segue a mesma conta.
 - O aviso do rodapé cobria o fim do menu de um andar.
+- Pausar com um token na mão o deixava desenhado fora da casa.
+- Movimento recusado, porque outra pessoa moveu o token durante o arraste, o desenhava na casa antiga em vez da atual.
+- Aura com dano presa a um personagem não avisava quem ela alcançava quando o dono andava: agora avisa na hora, como ao arrastar o efeito.
+- O aviso *Falta aplicar* da cura continuava na tela depois de a cura ser aplicada no log.
+- O log em outra janela podia voltar sozinho ao painel num computador lento, com a janela ainda carregando; e, quando a mesa desiste dela, a janela agora fecha.
+- A moldura dos tokens tinha uma sombra fixa por baixo da sombra que segue a luz da cena.
 
 ## [2.26.0] - 2026-12-29
 

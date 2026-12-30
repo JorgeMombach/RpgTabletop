@@ -21,8 +21,9 @@ const lastOf = new Map<string, string>();
 /**
  * Aviso rápido no rodapé (notificações do Mantine), em placa de couro com medalhão (L7): entra subindo, o erro
  * treme uma vez, e um fio embaixo mostra o tempo que falta (o Mantine pausa com o mouse em cima; o fio também).
+ * Devolve como tirá-lo da tela antes da hora.
  */
-export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000) {
+export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000): () => void {
   const id = `toast-${++seq}`;
   if (mark) {
     const last = lastOf.get(mark);
@@ -63,4 +64,5 @@ export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000) {
       </>
     ),
   });
+  return () => notifications.hide(id);
 }

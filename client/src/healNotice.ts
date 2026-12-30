@@ -2,7 +2,7 @@ import type { ClientState, LogEntry } from "@rpg/shared";
 import { act } from "./actions";
 import { allCombatants } from "./format";
 import { t } from "./i18n";
-import { toast } from "./notify";
+import { toast, type ToastInput } from "./notify";
 import { useApp } from "./store";
 
 const NOTICE_MS = 20_000;
@@ -15,6 +15,21 @@ function whenSettled(logId: string, run: () => void) {
     stop();
     run();
   });
+}
+
+/** O alvo já recebeu esta rolagem? O log é o do estado mais novo. */
+const isApplied = (state: ClientState | null, logId: string, targetId: string) => !!state?.log.find(({ id }) => id === logId)?.applied?.includes(targetId);
+
+/** Aplicada por outro caminho (no log, por outra pessoa), o aviso sai da tela: o botão dele só daria erro. */
+function hideWhenApplied(logId: string, targetId: string, hide: () => void, ttlMs: number) {
+  const stop = useApp.subscribe(({ state }, before) => {
+    if (state === before.state || !isApplied(state, logId, targetId)) return;
+    window.clearTimeout(timer);
+    stop();
+    hide();
+  });
+  // O Mantine pausa o tempo com o mouse em cima: espera o dobro antes de largar.
+  const timer = window.setTimeout(stop, ttlMs * 2);
 }
 
 /**
@@ -32,9 +47,11 @@ export function noticeHeal(state: ClientState, entry: LogEntry) {
   window.setTimeout(() =>
     whenSettled(entry.id, () => {
       for (const target of targets) {
+        if (isApplied(useApp.getState().state, entry.id, target.id)) continue;
+        const show = (input: ToastInput, ttlMs: number) => hideWhenApplied(entry.id, target.id, toast(input, ttlMs), ttlMs);
         // O mestre recebe só o que ele mesmo rolou ou o que não tem dono na mesa: o resto é de quem joga com o alvo.
         if (canApply(target) && (mine || !gm || target.type !== "ally" || target.ownerId === state.self.id))
-          toast(
+          show(
             {
               kind: "info",
               text: t("heal.pending", { n: total, name: target.name }),
@@ -42,7 +59,7 @@ export function noticeHeal(state: ClientState, entry: LogEntry) {
             },
             NOTICE_MS,
           );
-        else if (mine) toast({ kind: "info", text: t("heal.waiting", { name: target.name }) }, NOTICE_MS / 2);
+        else if (mine) show({ kind: "info", text: t("heal.waiting", { name: target.name }) }, NOTICE_MS / 2);
       }
     }),
   );

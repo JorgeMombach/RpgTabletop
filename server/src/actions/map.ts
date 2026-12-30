@@ -38,9 +38,9 @@ import { fail, requireImage, requireInt, requireNumber } from "../validate";
 import { defaultWeather } from "../weather";
 import { syncLight } from "./clock";
 import { editable, requireGm } from "./combatants";
-import { moveFollowers } from "./effects";
+import { areasCarriedBy, moveFollowers } from "./effects";
 import { noteZoneEntries } from "../zones";
-import { warnOnEnter } from "./hazards";
+import { warnOnCarried, warnOnEnter } from "./hazards";
 import { requireTurnFor } from "./rules";
 import { parseMapTorch } from "./mapTorches";
 import { markFloors } from "./floor";
@@ -412,6 +412,8 @@ export const mapHandlers: HandlerMap = {
         (o) => o.id !== c.id && o.pos && !sharesCell(o.size) && shapesOverlap(pos, c.size, o.pos, o.size, map.grid) && counts(o),
       );
     if (other) fail(geometry.drawSpan(c.size) > 1 ? "Não cabe aí: {name} está no caminho." : "Essa casa já está ocupada por {name}.", { name: other.name });
+    const walkers = new Set([c.id]);
+    const carried = areasCarriedBy(storey, walkers);
     moveFollowers(store, c, c.pos, pos);
     const from = c.pos;
     if (pos) putAt(storey, c, pos);
@@ -419,6 +421,7 @@ export const mapHandlers: HandlerMap = {
     // Entrou num efeito com dano (B-27): aviso na hora, em qualquer turno. Com o caminho, vale também atravessar (B-85).
     const walk = path ?? (from && pos ? [from, pos] : []);
     warnOnEnter(store, c, walk);
+    warnOnCarried(store, storey, carried, walkers);
     noteZoneEntries(store, [{ combatant: c, path: walk }]);
     addWalked(store, c, path ? path.length - 1 : 0);
   },

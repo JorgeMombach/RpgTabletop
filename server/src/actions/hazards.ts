@@ -94,13 +94,23 @@ export function warnOnArrival(store: Store, c: Combatant) {
 /**
  * O efeito `e` foi arrastado (B-60) da área `before` para a atual: quem passou a ficar dentro conta como entrar (decisão
  * do dono), uma vez por turno por efeito, como o token andando. Quem já estava dentro não recebe de novo.
+ * `walkers`: quem andou junto, que o `warnOnEnter` já confere.
  */
-export function warnOnEffectMove(store: Store, storey: Storey, e: MapEffect, before: Area) {
+export function warnOnEffectMove(store: Store, storey: Storey, e: MapEffect, before: Area, walkers?: ReadonlySet<string>) {
   const { battle } = store.game;
   if (!battle.combat.active || !e.active || !e.damage) return;
   const damaging = { ...e, damage: e.damage };
   for (const c of onStorey(storey, allCombatants(store))) {
+    if (walkers?.has(c.id)) continue;
     if (!combatantInEffect({ area: before }, c, storey.map) && combatantInEffect(e, c, storey.map)) warn(store, c, damaging, "enter");
+  }
+}
+
+/** Os donos (`walkers`) andaram e levaram as áreas presas a eles, que estavam em `before`: confere quem ficou parado e foi alcançado. */
+export function warnOnCarried(store: Store, storey: Storey, before: ReadonlyMap<string, Area>, walkers: ReadonlySet<string>) {
+  for (const effect of storey.effects) {
+    const area = before.get(effect.id);
+    if (area) warnOnEffectMove(store, storey, effect, area, walkers);
   }
 }
 

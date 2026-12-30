@@ -16,11 +16,11 @@ import type { ServerPlayer, Store } from "../store";
 import { fail } from "../validate";
 import { changeHpTogether, editable, hpDeltaOf, removeManyForUndo, requireGm, restoreManyRemoved, turnHolderLast, undoHpTogether } from "./combatants";
 import { conditionNameOf, conditionRoundsOf, putCondition, removeConditions, requireConditionRoom, sameConditionName } from "./conditions";
-import { moveFollowers } from "./effects";
+import { areasCarriedBy, moveFollowers } from "./effects";
 import { changeStorey } from "./storeyMoves";
 import { findStorey } from "./storeys";
 import { noteZoneEntries, type ZoneWalk } from "../zones";
-import { warnOnEnter } from "./hazards";
+import { warnOnCarried, warnOnEnter } from "./hazards";
 import { hiddenOf, requireHideable, setHidden } from "./initiative";
 import { addWalked, gridPosOf, occupantsSeenBy, requireNotPaused } from "./map";
 import { requireTurnFor } from "./rules";
@@ -145,9 +145,9 @@ export function walkGroup(
   spots: Map<Combatant, GridPos>,
   { direct, carried: carriedByGm = false }: { direct: boolean; carried?: boolean },
 ) {
-  const { map, effects } = storey;
+  const { map } = storey;
   const movingIds = new Set([...spots.keys()].map((member) => member.id));
-  const carried = new Map(effects.flatMap((effect) => (effect.followId && movingIds.has(effect.followId) ? [[effect.id, effect.area] as const] : [])));
+  const carried = areasCarriedBy(storey, movingIds);
   const walks = [...spots].map(([member, to]) => ({ member, from: member.pos, to }));
   // Todos andam antes dos avisos: a área que vai junto de um tem que estar no lugar novo para os outros.
   for (const { member, from, to } of walks) {
@@ -163,6 +163,7 @@ export function walkGroup(
     addWalked(store, member, direct ? 0 : path.length - 1);
     zoneWalks.push({ combatant: member, path });
   }
+  warnOnCarried(store, storey, carried, movingIds);
   if (!carriedByGm) noteZoneEntries(store, zoneWalks);
 }
 
