@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+// Direto do arquivo: pelo `@rpg/shared` o catálogo inteiro viria junto na extensão.
+import { APP_IDENTITY } from "../../../shared/src/version";
 import { parseMcpSaved } from "../mcp/memory";
 
 /**
@@ -37,7 +39,7 @@ function savedFile(): string {
       : process.platform === "darwin"
         ? join(homedir(), "Library", "Application Support")
         : (process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config"));
-  return join(base, "Jamal's Tabletop", "ia.json");
+  return join(base, APP_IDENTITY.name, "ia.json");
 }
 
 /** A cada pedido: o mestre pode ter ligado, desligado ou trocado a chave agora mesmo. */

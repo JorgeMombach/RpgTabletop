@@ -1,6 +1,6 @@
 import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
 import { memo } from "react";
-import { APP_VERSION } from "@rpg/shared";
+import { APP_IDENTITY } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { Logo } from "./Logo";
 
@@ -50,7 +50,7 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
               Jamal's Tabletop
             </Title>
             <Text size="sm" c="dimmed">
-              {t("about.version", { version: APP_VERSION })} · {t("about.author", { name: "Jorge Mombach" })}
+              {t("about.version", { version: APP_IDENTITY.versionLabel })} · {t("about.author", { name: "Jorge Mombach" })}
             </Text>
           </div>
         </Group>
@@ -104,7 +104,8 @@ export const AboutLink = memo(function AboutLink({ onOpen }: { onOpen: () => voi
   return (
     <UnstyledButton onClick={onOpen} aria-label={t("about.open")} title={t("about.open")}>
       <Text size="xs" c="dimmed" td="underline" style={{ textDecorationStyle: "dotted" }}>
-        v{APP_VERSION}
+        {/* A versão de teste é longa para o topo: quem a mostra é a etiqueta (DevRibbon). */}
+        {APP_IDENTITY.isDev ? "DEV" : `v${APP_IDENTITY.versionLabel}`}
       </Text>
     </UnstyledButton>
   );

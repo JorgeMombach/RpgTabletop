@@ -1,7 +1,8 @@
 // Regras de versão do lançamento (scripts/versao.ts): número da próxima versão, fechamento do CHANGELOG e o que o CD de prod publica.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { closeChangelog, productionPlan, resolveNextVersion, setLockVersion, setPackageVersion } from "../../scripts/versao";
+import { identityOf } from "@rpg/shared";
+import { closeChangelog, devVersion, productionPlan, resolveNextVersion, setLockVersion, setPackageVersion } from "../../scripts/versao";
 
 const REPOSITORY = "https://github.com/JorgeMombach/RpgTabletop";
 
@@ -82,6 +83,35 @@ describe("arquivos do npm", () => {
     const lockText = `${JSON.stringify({ version: "2.27.0", packages: { "": { version: "2.27.0" }, "node_modules/x": { version: "2.27.0" } } }, null, 2)}\n`;
     const lock = JSON.parse(setLockVersion(lockText, "2.27.1")) as { version: string; packages: Record<string, { version: string }> };
     assert.deepEqual([lock.version, lock.packages[""]?.version, lock.packages["node_modules/x"]?.version], ["2.27.1", "2.27.1", "2.27.0"]);
+  });
+});
+
+describe("versão de teste do CD de dev", () => {
+  const dev = (branch: string, unreleased: string, currentVersion = "2.27.0") =>
+    devVersion({ currentVersion, branch, changelog: changelogWith(unreleased), run: "57", commit: "0123456789abcdef" });
+
+  it("usa o número que a branch teria ao ser lançada", () => {
+    assert.equal(dev("feat/barcos", ADDED), "2.28.0-dev.57.g0123456");
+    assert.equal(dev("hotfix/nevoa", ADDED), "2.27.1-dev.57.g0123456");
+    assert.equal(dev("release/2.30.0", ADDED), "2.30.0-dev.57.g0123456");
+  });
+
+  it("com a versão já fechada na branch, não sobe de novo", () => {
+    assert.equal(dev("release/2.28.0", "", "2.28.0"), "2.28.0-dev.57.g0123456");
+    assert.equal(dev("hotfix/nevoa", "", "2.27.1"), "2.27.1-dev.57.g0123456");
+  });
+
+  it("branch com nome fora do padrão também gera versão de teste", () => {
+    assert.equal(dev("release/proxima", FIXED), "2.27.1-dev.57.g0123456");
+  });
+
+  it("nunca vai para produção", () => {
+    assert.throws(() => productionPlan(dev("develop", ADDED), []), /inválida/);
+  });
+
+  it("o app reconhece a versão de teste e se identifica como DEV", () => {
+    assert.deepEqual(identityOf(dev("develop", ADDED)), { isDev: true, name: "Jamal's Tabletop DEV", versionLabel: "2.28.0-dev.57 (0123456)" });
+    assert.deepEqual(identityOf("2.28.0"), { isDev: false, name: "Jamal's Tabletop", versionLabel: "2.28.0" });
   });
 });
 

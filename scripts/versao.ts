@@ -4,6 +4,8 @@
 //     release/X.Y.Z  o número do nome da branch
 //     outras         novidade se o CHANGELOG tem Adicionado, Alterado ou Removido; senão, correção
 //     Para escolher à mão: npm run versao -- correcao | novidade | quebra | X.Y.Z
+//   node scripts/versao.ts dev <branch> <execução> <commit>
+//                                   → só no CD de dev: grava a versão de teste (2.28.0-dev.57.g1a2b3c4), sem mexer no CHANGELOG
 //   node scripts/versao.ts plano    → só no CD de prod: lê as tags já publicadas (uma por linha) e diz o que publicar
 // O CD roda este arquivo direto no Node, sem `npm ci`: só módulos do próprio Node e tipos que dá para apagar.
 import { execFileSync } from "node:child_process";
@@ -61,6 +63,23 @@ export function resolveNextVersion(input: { currentVersion: string; branch: stri
   return request;
 }
 
+/** Versão de teste: o número que a branch teria ao ser lançada, com a execução do CD e o commit. */
+export function devVersion(input: { currentVersion: string; branch: string; changelog: string; run: string; commit: string }): string {
+  const { currentVersion, branch, changelog, run, commit } = input;
+  requireVersion(currentVersion);
+  if (!/^\d+$/.test(run) || !/^[0-9a-f]{7,}$/.test(commit)) throw new Error(`Execução ou commit inválido: "${run}", "${commit}".`);
+
+  const releaseName = branch.startsWith("release/") ? branch.slice("release/".length) : "";
+  let baseVersion = currentVersion;
+  if (parseVersion(releaseName)) baseVersion = releaseName;
+  // Sem nada no Não lançado, a versão da branch já subiu (ou ninguém escreveu ainda): vale a que está no package.json.
+  else if (unreleasedNotes(changelog)) {
+    baseVersion = resolveNextVersion({ currentVersion, branch: branch.startsWith("hotfix/") ? branch : "", changelog });
+  }
+  // O "g" (de git) evita um commit só de números começando com zero, que o SemVer recusa.
+  return `${baseVersion}-dev.${run}.g${commit.slice(0, 7)}`;
+}
+
 export function closeChangelog(input: { changelog: string; currentVersion: string; nextVersion: string; date: string }): string {
   const { changelog, currentVersion, nextVersion, date } = input;
   const notes = unreleasedNotes(changelog);
@@ -106,7 +125,7 @@ export function productionPlan(version: string, publishedTags: string[]): { publ
   };
 }
 
-function main(argument: string | undefined): void {
+function main([argument, ...details]: string[]): void {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const packagePath = path.join(root, "package.json");
   const packageText = readFileSync(packagePath, "utf8");
@@ -122,6 +141,16 @@ function main(argument: string | undefined): void {
   const changelogPath = path.join(root, "CHANGELOG.md");
   const lockPath = path.join(root, "package-lock.json");
   const changelog = readFileSync(changelogPath, "utf8");
+
+  if (argument === "dev") {
+    const [devBranch = "", run = "", commit = ""] = details;
+    const testVersion = devVersion({ currentVersion, branch: devBranch, changelog, run, commit });
+    writeFileSync(packagePath, setPackageVersion(packageText, testVersion));
+    writeFileSync(lockPath, setLockVersion(readFileSync(lockPath, "utf8"), testVersion));
+    console.log(`version=${testVersion}`);
+    return;
+  }
+
   const branch = execFileSync("git", ["branch", "--show-current"], { cwd: root, encoding: "utf8" }).trim();
   const nextVersion = resolveNextVersion({ currentVersion, branch, changelog, requested: argument });
   // sv-SE escreve a data como AAAA-MM-DD, no fuso da máquina.
@@ -139,7 +168,7 @@ function main(argument: string | undefined): void {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    main(process.argv[2]);
+    main(process.argv.slice(2));
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
