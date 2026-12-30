@@ -17,7 +17,7 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-11 — Executável com Node SEA (Single Executable Application) — *substituído pelo ADR-18 na 2.0*](ADR-11-executavel-com-node-sea.md)
 - [ADR-12 — Chave de mestre como alternativa ao loopback](ADR-12-chave-de-mestre-como-alternativa-ao.md)
 - [ADR-13 — Docker como forma secundária de rodar](ADR-13-docker-como-forma-secundaria-de-rodar.md)
-- [ADR-14 — CI/CD no GitHub Actions](ADR-14-ci-cd-no-github-actions.md)
+- [ADR-14 — CI/CD no GitHub Actions — *publicação substituída pelo ADR-31*](ADR-14-ci-cd-no-github-actions.md)
 - [ADR-15 — Mantine como biblioteca de componentes](ADR-15-mantine-como-biblioteca-de-componentes.md)
 - [ADR-16 — Nome do produto: Jamal's Tabletop](ADR-16-nome-do-produto-jamal-s-tabletop.md)
 - [ADR-17 — Salvar/carregar por arquivo (evolução do ADR-04)](ADR-17-salvar-carregar-por-arquivo.md)
@@ -34,3 +34,4 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-28 — Casa de telhado como peça do mapa](ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 - [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](ADR-30-andares-dentro-da-cena.md)
+- [ADR-31 — Git Flow, e publicação por ambiente (dev e prod)](ADR-31-git-flow-e-cd-por-ambiente.md)

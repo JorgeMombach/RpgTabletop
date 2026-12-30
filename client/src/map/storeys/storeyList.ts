@@ -1,4 +1,16 @@
-import { isOnStair, type ClientState, type CombatantView, type StairExit, type StairWay, type WeatherState } from "@rpg/shared";
+import {
+  geometryOf,
+  inRows,
+  isOnStair,
+  isRevealed,
+  stairAt,
+  type ClientState,
+  type CombatantView,
+  type LightPoint,
+  type StairExit,
+  type StairWay,
+  type WeatherState,
+} from "@rpg/shared";
 import { allCombatants, currentGroup } from "../../combatants";
 
 /** Um andar na lista do mestre (B-88), com quem está nele. */
@@ -12,6 +24,8 @@ export interface StoreyRow {
   characters: CombatantView[];
   /** Todas as criaturas: com alguém dentro, o andar não se apaga. */
   inside: number;
+  /** Escadas dos outros andares que levam a ele. */
+  stairs: number;
   /** A vez é de alguém daqui. */
   acting: boolean;
 }
@@ -28,7 +42,7 @@ export function storeyRows(state: ClientState): StoreyRow[] {
   const everyone = allCombatants(state);
   const acting = state.battle.combat.active ? currentGroup(state) : [];
   return storeys.list
-    .map(({ id, name, entry, indoor }) => {
+    .map(({ id, name, entry, indoor, stairs = 0 }) => {
       const inside = everyone.filter((combatant) => isIn(combatant, id));
       return {
         id,
@@ -38,6 +52,7 @@ export function storeyRows(state: ClientState): StoreyRow[] {
         indoor: !!indoor,
         characters: inside.filter(({ type, summonerId }) => type === "ally" && !(summonerId && inside.some((other) => other.id === summonerId))),
         inside: inside.length,
+        stairs,
         acting: acting.some((combatant) => isIn(combatant, id)),
       };
     })
@@ -91,6 +106,19 @@ export function storeyAway({ storeys }: ClientState, { pos, storeyId }: Combatan
   return pos ? undefined : storeys?.list.find(({ id }) => id === storeyId)?.name;
 }
 
+/**
+ * O andar aonde o clique em alguém de outro andar leva (B-103): o mestre vai a qualquer um; o jogador, só aos que têm aliado
+ * dele, como o servidor deixa. `undefined` para quem está aqui, fora do mapa ou onde a pessoa não pode ir.
+ */
+export function storeyToVisit(state: ClientState, combatant: CombatantView): { id: string; name: string } | undefined {
+  if (combatant.pos) return undefined;
+  const target = state.storeys?.list.find(({ id }) => id === combatant.storeyId);
+  if (!target) return undefined;
+  const { id: selfId, role } = state.self;
+  const open = role === "gm" || state.allies.some(({ ownerId, storeyId }) => ownerId === selfId && storeyId === target.id);
+  return open ? { id: target.id, name: target.name } : undefined;
+}
+
 /** As escadas embaixo desta criatura que ela pode usar: o jogador só recebe destino da que o mestre liberou. */
 export function waysFrom({ battle }: ClientState, { pos, size }: CombatantView): (StairWay & { id: string })[] {
   if (!pos) return [];
@@ -103,10 +131,32 @@ export function onStairsNow(state: ClientState, selectedId: string | null): Comb
   return standing.find(({ id }) => id === selectedId) ?? standing.find(({ summonerId }) => !summonerId) ?? standing[0];
 }
 
+/**
+ * A escada liberada em que o jogador clicou de longe (B-103), para dizer que é preciso pisar nela. A que não leva a lugar
+ * nenhum *para ele*, a coberta pela névoa e a que já dá o botão ficam caladas: o clique não pode contar o que ele não sabe.
+ */
+export function farStairAt(state: ClientState, point: LightPoint): StairWay | undefined {
+  const { self, allies, battle } = state;
+  const stair = self.role === "player" ? stairAt(battle.stairs, point) : null;
+  if (!stair?.way) return undefined;
+  const { col, row } = geometryOf(battle.map.grid).cellAt(point);
+  const { fog, sight } = battle;
+  if (!isRevealed(fog, col, row) && !(fog.vision && (inRows(sight, col, row) || inRows(fog.explored, col, row)))) return undefined;
+  const mine = allies.filter(({ ownerId, pos }) => ownerId === self.id && pos);
+  if (mine.length === 0 || mine.some((ally) => waysFrom(state, ally).some(({ id }) => id === stair.id))) return undefined;
+  return stair.way;
+}
+
 /** O desenho da escada acompanha o destino: a que leva para baixo desce. Encostar num piso alto já é subir. */
 export function exitToward(exit: StairExit, up: boolean): StairExit {
   if (up) return exit === "down" ? "up" : exit;
   return "down";
+}
+
+/** O andar a que uma escada que sobe (ou desce) costuma levar (B-104): o vizinho do que está à vista, se existe. */
+export function storeyToSuggest({ list, seen }: NonNullable<ClientState["storeys"]>, up: boolean): { id: string; name: string } | undefined {
+  const here = list.findIndex(({ id }) => id === seen);
+  return here < 0 ? undefined : list[here + (up ? 1 : -1)];
 }
 
 /** O clima que o mapa desenha: num andar fechado, a chuva fica lá fora. Com um andar só, vale o que o mestre escolheu, como sempre. */

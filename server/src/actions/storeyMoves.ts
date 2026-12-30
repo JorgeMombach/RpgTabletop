@@ -1,14 +1,14 @@
 import { LIMITS, type Combatant, type GridPos, type Storey } from "@rpg/shared";
-import type { Store } from "../store";
+import type { ServerPlayer, Store } from "../store";
 import { homeOf, putAt } from "../storey";
 import { fail } from "../validate";
 import { moveFollowers } from "./effects";
 
 /**
  * Leva cada um para a casa dele em outro andar (B-88), com os efeitos que andam com ele. Só isto troca alguém de andar:
- * mover (`token:move`) não troca. Recusa antes de mudar qualquer coisa.
+ * mover (`token:move`) não troca. Recusa antes de mudar qualquer coisa. Levado pelo mestre (`by`), o dono é avisado.
  */
-export function changeStorey(store: Store, target: Storey, spots: ReadonlyMap<Combatant, GridPos>) {
+export function changeStorey(store: Store, by: ServerPlayer, target: Storey, spots: ReadonlyMap<Combatant, GridPos>) {
   const moves = [...spots].map(([member, to]) => {
     const source = homeOf(store, member);
     return { member, to, source, carried: source?.effects.filter(({ followId }) => followId === member.id) ?? [] };
@@ -24,6 +24,7 @@ export function changeStorey(store: Store, target: Storey, spots: ReadonlyMap<Co
     putAt(target, member, to);
     moveFollowers(store, member, from, to);
     followCharacter(store, member);
+    if (by.role === "gm") store.taken.set(member.id, target.id);
   }
 }
 

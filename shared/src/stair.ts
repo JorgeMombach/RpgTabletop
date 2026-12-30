@@ -355,7 +355,7 @@ function stairContains(stair: Stair, point: LightPoint): boolean {
  * A escada sob o ponto; onde se cruzam, a que o desenho põe por cima: a placa de vídeo desenha um formato depois do
  * outro (caminho, caracol, de mão), e dentro do mesmo formato a última da lista. `null` se nenhuma.
  */
-export function stairAt(stairs: Stair[], point: LightPoint): Stair | null {
+export function stairAt<Found extends Stair>(stairs: Found[], point: LightPoint): Found | null {
   const drawOrder = stairs.map((stair, index) => ({ stair, rank: STAIR_SHAPES.indexOf(stair.shape) * stairs.length + index }));
   drawOrder.sort((first, second) => second.rank - first.rank);
   for (const { stair } of drawOrder) if (stairContains(stair, point)) return stair;
@@ -378,6 +378,22 @@ export function isOnStair(stair: Stair, pos: GridPos, size: Size | undefined, gr
     const { x, y } = geometry.center(cell);
     return CELL_PROBES.some(([right, down]) => stairContains(stair, { x: x + right, y: y + down }));
   });
+}
+
+/** Quanto se procura para dentro da ponta, em casas: a que cai na linha do grid fica na casa da escada, e não na seguinte. */
+const END_STEPS = [0.01, 0.25, 0.5, 0.75, 1];
+
+/** A casa de uma ponta da escada, sempre em cima dela: onde fica quem sobe ou desce. O caracol tem uma só, a do centro. */
+export function stairEndCell(stair: Stair, end: "foot" | "top", grid: GridKind | undefined): GridPos {
+  const { cellAt } = geometryOf(grid);
+  const [tip, inward] = end === "foot" || stair.shape === "spiral" ? stair.points : [...stair.points].reverse();
+  const size = distance(tip, inward);
+  if (stair.shape === "spiral" || size <= 0) return cellAt(tip);
+  const cells = END_STEPS.map((step) => {
+    const share = Math.min(1, step / size);
+    return cellAt({ x: tip.x + (inward.x - tip.x) * share, y: tip.y + (inward.y - tip.y) * share });
+  });
+  return cells.find((cell) => isOnStair(stair, cell, undefined, grid)) ?? cells[0];
 }
 
 /**

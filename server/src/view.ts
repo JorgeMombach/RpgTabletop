@@ -274,6 +274,11 @@ export function effectSeenByPlayers(store: Store, storey: Storey, e: MapEffect):
   return e.active && isWatched(store, storey) && inSight(fog, currentSight(store, storey), map.grid).effect(e, map.feetPerCell, followsUnseen(store, e));
 }
 
+/** Quantas escadas dos outros andares levam a este. */
+function stairsInto(storeys: readonly Storey[], target: Storey): number {
+  return storeys.flatMap(({ stairs }) => stairs).filter(({ link }) => link?.storeyId === target.id).length;
+}
+
 /**
  * Os andares que a pessoa conhece (B-88): o mestre, todos; o jogador, o que ele vê e os que têm algum aliado. O nome de um
  * andar em que ninguém está entregaria que ele existe.
@@ -288,6 +293,7 @@ function storeysFor(store: Store, player: ServerPlayer, seen: Storey): { seen: s
     characters: allies.filter(({ storeyId, summonerId }) => storeyId === storey.id && !summonerId).length,
     ...(gm && storey === entryStorey(battle) && { entry: true as const }),
     ...(gm && storey.indoor && { indoor: true as const }),
+    ...(gm && { stairs: stairsInto(battle.storeys, storey) }),
   }));
   return { seen: seen.id, list };
 }

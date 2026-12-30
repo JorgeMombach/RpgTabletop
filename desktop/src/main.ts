@@ -3,7 +3,7 @@
 import { app, BrowserWindow, crashReporter, dialog, ipcMain, Menu, shell } from "electron";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_VERSION } from "@rpg/shared";
+import { APP_IDENTITY, APP_VERSION } from "@rpg/shared";
 import { ConfigError, HELP, parseConfig, type Config } from "../../server/src/config";
 import { fileMemory } from "../../server/src/mcp/memory";
 import { startServer, type RunningServer } from "../../server/src/start";
@@ -79,7 +79,8 @@ function tableWindow(url: string): string | null {
 }
 
 function splash(error?: string) {
-  void win?.loadFile(path.join(__dirname, "splash.html"), { query: error ? { error } : {} });
+  const query = { name: APP_IDENTITY.name, ...(APP_IDENTITY.isDev && { version: APP_IDENTITY.versionLabel }), ...(error && { error }) };
+  void win?.loadFile(path.join(__dirname, "splash.html"), { query });
 }
 
 async function openTable() {
@@ -101,7 +102,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 640,
     backgroundColor: "#141218",
-    title: "Jamal's Tabletop",
+    title: APP_IDENTITY.name,
     show: false,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: true },
   });
@@ -169,7 +170,7 @@ function createWindow() {
 }
 
 function sessionsDir(): string {
-  return path.join(app.getPath("documents"), "Jamal's Tabletop");
+  return path.join(app.getPath("documents"), APP_IDENTITY.name);
 }
 
 ipcMain.on("close-guard", () => (rendererGuardsClose = true));
@@ -225,7 +226,7 @@ if (!serverOnly && !app.requestSingleInstanceLock()) {
     win.focus();
   });
 
-  app.setName("Jamal's Tabletop");
+  app.setName(APP_IDENTITY.name);
   // Placa de vídeo dedicada, quando houver (B-06): sem isso, num PC com a integrada do processador junto, o Chromium
   // pode desenhar o mapa nela. Precisa ser antes do `ready`. O Windows ainda pode ignorar (README, "Placa de vídeo").
   app.commandLine.appendSwitch("force_high_performance_gpu");
@@ -237,7 +238,7 @@ if (!serverOnly && !app.requestSingleInstanceLock()) {
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     if (serverOnly) return void runServerOnly();
-    console.log(`Jamal's Tabletop v${APP_VERSION}`);
+    console.log(`${APP_IDENTITY.name} v${APP_VERSION}`);
     createWindow();
   });
 

@@ -284,6 +284,7 @@ export function createApp(opts: AppOptions) {
         if (viewAs.has(sid)) sendPreview(sid);
       }
     }
+    cast.announceTaken();
   }
 
   function detach(socket: AppSocket) {
@@ -420,8 +421,8 @@ export function createApp(opts: AppOptions) {
       const color = player.role === "gm" ? undefined : playerCharacter(store, player)?.color;
       const near = cast.alongside(socket.id);
       const ping = { playerId: player.id, name: whoIs(store, player), at, ...(look && { look }), ...(color && { color }) };
-      const away = look ? cast.playersAway(near) : 0;
-      if (near.length > 0) socket.emit("ping", { ...ping, ...(away > 0 && { away }) });
+      const away = look ? cast.playersAway(near).map((missing) => whoIs(store, missing)) : [];
+      if (near.length > 0) socket.emit("ping", { ...ping, ...(away.length > 0 && { away }) });
       const others = near.filter((socketId) => socketId !== socket.id);
       if (others.length > 0) io.to(others).emit("ping", ping);
     });

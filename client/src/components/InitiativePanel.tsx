@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Divider, Group, NumberInput, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Divider, Group, NumberInput, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import {
   IconCaretRightFilled,
   IconChevronDown,
@@ -17,6 +17,7 @@ import { confirmEndCombat, confirmRerollAll, removeFallen } from "../commands";
 import { isPlaced } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
+import { aimFromList } from "../map/storeys/storeyActions";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
@@ -166,7 +167,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
               </Button>
             )}
             {pending.map((c) => (
-              <PendingRow key={c.id} c={c} />
+              <PendingRow key={c.id} c={c} selected={c.id === selectedId} />
             ))}
           </Stack>
         </>
@@ -202,7 +203,7 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
   return (
     <li
       className={`init-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`}
-      onClick={() => select(head.id)}
+      onClick={() => !aimFromList(members) && select(head.id)}
       onDoubleClick={() => openSheet(head.id)}
     >
       <Group gap={4} wrap="nowrap">
@@ -232,6 +233,8 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
           </ActionIcon>
         </Tooltip>
       </Group>
+      {/* Fechado, diz o andar de quem o clique na trilha procura; aberto, cada um diz o seu. */}
+      {!open && <StoreyTag c={members.find((member) => member.pos) ?? head} indent={26} />}
       {open && <ol className="init-list init-sub">{children}</ol>}
     </li>
   );
@@ -267,7 +270,7 @@ function InitRow(props: {
   return (
     <li
       className={`init-row hover-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`}
-      onClick={stop(() => select(c.id))}
+      onClick={stop(() => !aimFromList([c]) && select(c.id))}
       onDoubleClick={stop(() => openSheet(c.id))}
     >
       <Group gap={4} wrap="nowrap">
@@ -361,13 +364,14 @@ function InitRow(props: {
   );
 }
 
-function PendingRow({ c }: { c: CombatantView }) {
+function PendingRow({ c, selected }: { c: CombatantView; selected: boolean }) {
   const t = useT();
   const [value, setValue] = useState<string | number>("");
 
   return (
     <Group
       component="form"
+      className={`init-pending ${selected ? "selected" : ""}`}
       gap="xs"
       wrap="nowrap"
       onSubmit={(e) => {
@@ -375,10 +379,18 @@ function PendingRow({ c }: { c: CombatantView }) {
         if (String(value).trim()) void act("init:set", { id: c.id, value: Number(value) }).then((r) => r.ok && setValue(""));
       }}
     >
-      <CombatantAvatar c={c} size={22} />
-      <Text size="sm" truncate title={c.name} style={{ flex: 1, minWidth: 0 }}>
-        {c.name}
-      </Text>
+      {/* Como nas outras listas: clicar escolhe, dois cliques abrem a ficha (B-104). */}
+      <UnstyledButton
+        className="init-pending-name"
+        aria-pressed={selected}
+        onClick={() => !aimFromList([c]) && select(c.id)}
+        onDoubleClick={() => openSheet(c.id)}
+      >
+        <CombatantAvatar c={c} size={22} />
+        <Text span size="sm" truncate title={c.name}>
+          {c.name}
+        </Text>
+      </UnstyledButton>
       <Tooltip label={t("init.physicalTip")}>
         <NumberInput
           w={60}

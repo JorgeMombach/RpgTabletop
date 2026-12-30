@@ -1,10 +1,11 @@
 import { Button, Group, Select, Switch, Text, Tooltip } from "@mantine/core";
-import { IconCheck, IconMapPin, IconStairs } from "@tabler/icons-react";
+import { IconCheck, IconMapPin, IconStairs, IconStairsDown, IconStairsUp } from "@tabler/icons-react";
 import type { ClientState, StairView } from "@rpg/shared";
 import { act } from "../../actions";
 import { useT } from "../../i18n";
 import { useApp } from "../../store";
 import { addStairBack } from "../mapHistory";
+import { storeyToSuggest } from "../storeys/storeyList";
 import { linkStair, pickArrival } from "./stairArrival";
 
 const NOWHERE = "";
@@ -22,6 +23,8 @@ function Destination({ stair, storeys }: { stair: StairView; storeys: NonNullabl
   const here = list.findIndex(({ id }) => id === seen);
   const others = list.filter(({ id }) => id !== seen).reverse();
   const target = list.find(({ id }) => id === link?.storeyId);
+  const up = stair.exit !== "down";
+  const suggested = link ? undefined : storeyToSuggest(storeys, up);
 
   function pick(id: string | null) {
     const index = list.findIndex((storey) => storey.id === id);
@@ -40,6 +43,20 @@ function Destination({ stair, storeys }: { stair: StairView; storeys: NonNullabl
         allowDeselect={false}
         comboboxProps={{ withinPortal: true }}
       />
+      {suggested && (
+        <Tooltip label={t("stair.suggestTip")} multiline w={240}>
+          <Button
+            size="compact-xs"
+            mt={6}
+            leftSection={up ? <IconStairsUp size={12} /> : <IconStairsDown size={12} />}
+            onClick={() => void linkStair(stair, { id: suggested.id, up })}
+            styles={{ label: { overflow: "hidden", textOverflow: "ellipsis" } }}
+            maw="100%"
+          >
+            {t("stair.suggest", { storey: suggested.name })}
+          </Button>
+        </Tooltip>
+      )}
       {link && target && (
         <>
           <Switch

@@ -198,6 +198,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-28 — Casa de telhado como peça do mapa](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 - [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](docs/adr/ADR-30-andares-dentro-da-cena.md)
+- [ADR-31 — Git Flow, e publicação por ambiente (dev e prod)](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)
 
 ---
 
@@ -291,6 +292,8 @@ Objetivo: quem desenvolve gera os pacotes; **quem mestra só baixa e dá dois cl
 
 ## 11. Fluxo de versionamento
 
+*Trocado depois da 2.27.0 pelo Git Flow do [ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md); como se faz hoje está em [docs/git-flow.md](docs/git-flow.md). O texto abaixo é o da Fase 2.*
+
 - `master` = sempre jogável. O estado atual (E1–E7) entra direto na `master` e recebe a tag **`v1.0.0`**.
 - Daqui pra frente: uma branch por entregável (`feat/e8-preparacao`, `feat/e9-docker`…), merge na `master` via PR.
 - Versões em **semver**: `vMAJOR.MINOR.PATCH`. Cada tag na `master` gera uma release (E11).
@@ -300,7 +303,7 @@ Objetivo: quem desenvolve gera os pacotes; **quem mestra só baixa e dá dois cl
 - [ADR-11 — Executável com Node SEA (Single Executable Application) — *substituído pelo ADR-18 na 2.0*](docs/adr/ADR-11-executavel-com-node-sea.md)
 - [ADR-12 — Chave de mestre como alternativa ao loopback](docs/adr/ADR-12-chave-de-mestre-como-alternativa-ao.md)
 - [ADR-13 — Docker como forma secundária de rodar](docs/adr/ADR-13-docker-como-forma-secundaria-de-rodar.md)
-- [ADR-14 — CI/CD no GitHub Actions](docs/adr/ADR-14-ci-cd-no-github-actions.md)
+- [ADR-14 — CI/CD no GitHub Actions — *publicação substituída pelo ADR-31*](docs/adr/ADR-14-ci-cd-no-github-actions.md)
 ## 13. Entregáveis da Fase 2
 
 Estimativa total: **~1 a 1,5 semana** para 1 dev.
@@ -347,6 +350,7 @@ Ajustes no código que o Docker e o executável precisam.
 - Executável ≤ 150 MB. (Revisto no E11: o Windows fica em ~93 MB, mas o executável Linux deu 123 MB — ~120 MB são o próprio binário do Node para Linux; o app soma só ~3 MB.)
 
 ### E11 — CI/CD e releases  *(~1 dia)*
+*A publicação por tag deu lugar à publicação por versão nova na `master` ([ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)).*
 - Workflow de **PR**: `npm ci`, typecheck, testes, build.
 - Workflow de **release** (tag `v*`): matriz Windows/Linux/macOS gerando os executáveis → anexados à GitHub Release com notas; build e push da imagem para `ghcr.io/<usuario>/<repo>` com tags `vX.Y.Z` e `latest`.
 - `CHANGELOG.md` e proteção da `master` (merge só com CI verde).
@@ -511,7 +515,7 @@ Repaginada da interface, que parecia genérica ("feita por IA"). Decidida num br
 ## 16. Fora do código (configuração e conhecimento)
 
 - **Assinatura do executável:** sem certificado, o SmartScreen sempre mostra "Editor desconhecido"; os metadados do arquivo não mudam isso. Caminhos possíveis: **SignPath Foundation** (gratuito para projetos open source; exige licença open source no repositório) ou assinatura paga (ex.: Microsoft Trusted Signing). Mesmo assinado, o aviso só some com reputação de downloads.
-- **Proteção do repositório público:** ruleset da `master` com *Require approvals: 1*, bypass só para **Repository admin** no modo *For pull requests only*; em *Settings → Actions*, exigir aprovação para workflows de PRs de contribuidores externos. Só o dono faz merge.
+- **Proteção do repositório público:** ruleset da `master` com *Require approvals: 1*, bypass só para **Repository admin** no modo *For pull requests only*; em *Settings → Actions*, exigir aprovação para workflows de PRs de contribuidores externos. Na `master`, só o dono dispensa a aprovação; desde o [ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md), o trabalho entra pela `develop`, que é livre.
 - **Aleatoriedade dos dados:** `crypto.randomInt` do Node no servidor (gerador criptográfico, uniforme), sem biblioteca externa (ADR-07).
 
 # Fase 4 — Melhorias incrementais
@@ -521,7 +525,7 @@ Objetivo: depois de jogar com a 2.0, ir somando melhorias pequenas, **uma versã
 ## 17. Versões da Fase 4
 
 - **Correção** sobe o PATCH (2.0.1, 2.0.2…). **Entregável novo** sobe o MINOR (2.1.0, 2.2.0…; depois da 2.9.0 vem a 2.10.0). MAJOR (3.0.0) só se quebrar compatibilidade (ex.: arquivo de sessão antigo que deixa de abrir).
-- O PR que fecha o entregável já leva a versão no `package.json` e a seção datada no CHANGELOG: depois do merge, é só criar a tag (passo a passo na skill `publicar-versao`).
+- O PR que fecha o entregável já leva a versão no `package.json` e a seção datada no CHANGELOG: o merge na `master` publica sozinho e cria a tag ([ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md); passo a passo em [docs/git-flow.md](docs/git-flow.md)). Até a 2.27.0, quem publicava era a tag criada à mão.
 - **Depois da 2.7.0:** as melhorias passam a entrar aos poucos numa branch contínua (`feat/melhorias-da-mesa`), com a lista viva em [docs/backlog.md](docs/backlog.md), e saem em versões que juntam vários itens quando o pacote fica bom (2.8.0 = blocos A–D do backlog; 2.9.0 = E–K; 2.10.0 = L–M; 2.11.0 = N; 2.12.0 = fases 0, 2, 3, 5 e 6 do plano de depois da 2.11). Desde a 2.16, uma branch por versão (`feat/ajustes-2.16`, `feat/ajustes-2.17`…), com os itens numerados `B-NN` no backlog; os feitos vão para `docs/historico/` no fechamento.
 
 ## 18. Entregáveis da Fase 4
@@ -831,3 +835,13 @@ Itens no histórico em [docs/historico/backlog-2.26.md](docs/historico/backlog-2
 - **Arquivos:** sessão e cena salvas na 2.26 não abrem nas versões anteriores; as antigas abrem aqui.
 - **O que a mesa vê (B-98, fase 4;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** a iniciativa de mobs e NPCs pode ser escondida por regra da mesa (`hideFoeInitiative`, começa desligada); o número não sai do servidor. O nome da magia vai com a área do jogador; o da magia do mestre o servidor corta. O telão abre o quadro para os adversários a até 12 casas e a área marcada, sem passar de 24 casas de altura.
 - **Adiado:** as outras sobras do QA dos andares (B-103), como seguir a vez entre andares, e as do QA da sessão inteira (B-102).
+
+### 2.27.0 — Sobras dos andares e da sessão inteira (branch `feat/ajustes-2.27`)
+Itens no histórico em [docs/historico/backlog-2.27.md](docs/historico/backlog-2.27.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.27.md](docs/testes/2.27.md).
+- **Entre andares (B-103 e B-104;** [docs/design/andares.md](docs/design/andares.md)**):** clicar em quem está em outro andar leva até lá; *Levar ao andar…* pede o clique da chegada; a escada sugere o andar vizinho, mas só liga com um clique, porque há escada só de enfeite. A mira continua valendo só no andar à vista.
+- **Lugar fechado:** um pouco mais claro só na tela do mestre; jogadores, telão e *Ver como jogador* seguem no escuro.
+- **Nomes de andar:** não se repetem na mesma cena; sessões antigas com repetidos abrem como antes.
+- **Dados e personagem caído (B-102):** *Dano* ou *Cura* é uma escolha à vista. O jogador é avisado quando o personagem cai; o app não rola nem decide nada por ele (ADR-06).
+- **Sobras do QA (B-105):** a mira vale também pelas listas e não leva o alvo do ataque para a cura; o dano por aplicar avisa como a cura; quem procura casa livre não atravessa parede. Os avisos sugerem, a pessoa decide (ADR-06).
+- **Aura com dano:** quando o dono anda, quem ela alcança recebe o aviso, uma vez por turno, como ao arrastar o efeito.
+- **Arquivos:** o formato de sessão e de cena não mudou.

@@ -25,7 +25,7 @@ A névoa desenhada na placa de vídeo, como mais um passo do desenho do chão (`
 - **Nunca mostra mais do que o servidor mandou:** só fica limpo o que a linha de visão alcança *e* as casas visíveis que chegaram. Nenhum mob aparece "do nada" no chão já limpo.
 - **Fumaça com volume:**
   - **jogador:** tinta escura com reflexo violeta, dobras mais claras, vãos escuros e um relevo leve;
-  - **mestre:** a bruma cinza translúcida de hoje (62%).
+  - **mestre:** a bruma cinza translúcida de hoje (62%). As escadas cobertas aparecem por cima dela, em desenho chapado (B-105, `CoveredStairs.tsx`): embaixo, viravam uma mancha escura.
 - **Explorado** (já visto, ninguém olhando agora): o mapa lembrado, escurecido e meio sem cor, com um véu de fumaça que se mexe. A fumaça escura do nunca visto avança só sobre o nunca visto, não sobre o explorado.
 - **O que o mestre revela com o pincel** e o explorado seguem as casas, com a borda arredondada e os fiapos, sem os degraus borrados de hoje.
 - **60 quadros por segundo:** a visão só é refeita quando ela muda (alguém anda, uma porta abre, o zoom muda); a fumaça lê uma textura de ruído pronta.

@@ -19,6 +19,8 @@ import { newPropId } from "./props";
 import { addScene, findScene, requireSceneRoom, storeActive } from "./scenes";
 import type { HandlerMap } from "./types";
 
+export const sameName = (first: string, second: string) => first.toLocaleLowerCase("pt-BR") === second.toLocaleLowerCase("pt-BR");
+
 /** "Taverna" → "Taverna (2)"; "Taverna (2)" → "Taverna (3)", sempre um nome livre e dentro do limite. */
 export function copyName(names: string[], name: string, limit: number): string {
   const taken = new Set(names.map((other) => other.toLocaleLowerCase("pt-BR")));

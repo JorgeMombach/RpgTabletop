@@ -62,6 +62,11 @@ const TRANSLATORS: Record<Lang, typeof t> = {
   es: (key, params) => t(key, params),
 };
 
+/** "Ana, Beto e Cris", no idioma da tela. */
+export function listNames(names: readonly string[]): string {
+  return new Intl.ListFormat(useLang.getState().lang, { type: "conjunction" }).format(names);
+}
+
 /** Em componentes: redesenha quando o idioma muda. */
 export function useT() {
   return TRANSLATORS[useLang((s) => s.lang)];

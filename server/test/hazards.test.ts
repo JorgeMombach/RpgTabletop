@@ -95,6 +95,23 @@ describe("aviso de efeito no chão (B-27)", () => {
     assert.deepEqual(hazards(), ["Thorin:enter"], "turno novo, aviso novo");
   });
 
+  it("a aura que anda com o dono avisa quem ela alcança parado, uma vez, e nunca o próprio dono", async () => {
+    const { g, ana, thorin, goblin, lia } = await setup();
+    const aura: Area = { kind: "sphere", origin: { col: 10.5, row: 10.5 }, angle: 0, feet: 5 };
+    await act(ana, "effect:add", { name: "Espíritos", preset: "custom", area: aura, casterId: thorin, follow: true, damage: { dice: "3d8", type: "" } });
+    await act(g, "combat:start", {}); // o próprio Thorin começa dentro da aura dele, como sempre
+    const entered = () => hazards().filter((warning) => warning.endsWith(":enter"));
+    await move(ana, thorin, 11, 10); // o Goblin, em 12, passa a ficar dentro; a Lia, em 14, não
+    assert.deepEqual(entered(), ["Goblin:enter"]);
+    await move(ana, thorin, 10, 10);
+    await move(ana, thorin, 11, 10);
+    assert.deepEqual(entered(), ["Goblin:enter"], "uma vez por turno");
+    // em grupo, quem anda junto do dono já estava dentro ou fora dela; quem ficou parado recebe
+    await act(g, "group:move", { leaderId: thorin, ids: [thorin, goblin], pos: { col: 14, row: 11 } });
+    assert.deepEqual(entered(), ["Goblin:enter", "Lia:enter"]);
+    assert.equal(find(lia).pos?.col, 14);
+  });
+
   it("efeito desligado, efeito sem dano e fora de combate não avisam", async () => {
     const { g, ana, thorin, goblin, fire } = await setup();
     await move(g, goblin, 3, 2);

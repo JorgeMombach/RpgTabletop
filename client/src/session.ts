@@ -2,9 +2,11 @@ import { shareEqual, type ClientState } from "@rpg/shared";
 import { socket } from "./socket";
 import { act } from "./actions";
 import { rollerName } from "./format";
-import { logText, t } from "./i18n";
+import { listNames, logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
-import { noticeHeal } from "./healNotice";
+import { noticePending } from "./pendingNotice";
+import { noticeDark } from "./darkNotice";
+import { noticeDowned } from "./downedNotice";
 import { toast } from "./notify";
 import { goToDice, goToLog, logInSight } from "./logSight";
 import { keepSelection, restoreSelection } from "./keepSelection";
@@ -197,6 +199,8 @@ socket.on("state:full", (incoming) => {
       },
       20_000,
     );
+  noticeDowned(previous, state);
+  noticeDark(previous, state);
   const seen = new Set(previous.log.map((e) => e.id));
   const gm = state.self.role === "gm";
   for (const e of state.log) {
@@ -214,7 +218,7 @@ socket.on("state:full", (incoming) => {
         { kind: "info", text: t("chat.toast", { name: rollerName(e), text: e.text }), action: { label: t("chat.see"), onward: true, run: goToLog } },
         10_000,
       );
-    if (e.kind === "heal") noticeHeal(state, e);
+    if (e.kind === "heal" || e.kind === "damage") noticePending(state, e);
     if (!e.system) continue;
     // Jogador substituiu a ficha pelo arquivo (Fase 4): o mestre pode voltar a anterior.
     const id = e.textParams?.id;
@@ -227,6 +231,11 @@ socket.on("state:full", (incoming) => {
 if (!IS_LOG_WINDOW && !IS_BIG_SCREEN) keepSelection();
 
 socket.on("toast", (t) => toast(t));
+
+// O mestre levou alguém seu a outro andar (B-103): a tela já mudou, e isto diz por quê.
+socket.on("storey:taken", ({ names, storey }) =>
+  toast({ kind: "info", text: t("storeys.takenByGm", { names: listNames(names), storey }), mark: "storey-taken" }),
+);
 
 // Ver como jogador (Passo 11): o estado que ele recebe, mantendo os objetos que não mudaram (como o state:full).
 socket.on("view:preview", (incoming) => {
@@ -312,7 +321,7 @@ socket.on("ping", ({ playerId, name, at, look, away, color }) => {
   const id = ++pingSeq;
   // "Olhem aqui" do mestre: o mapa de cada um desliza até o ping (o do mestre já está lá).
   if (look && playerId !== useApp.getState().state?.self.id) useApp.setState({ lookAt: { at, seq: id } });
-  if (away) toast({ kind: "info", text: away === 1 ? t("lookHere.awayOne") : t("lookHere.away", { n: away }), mark: "look-away" });
+  if (away) toast({ kind: "info", text: t(away.length === 1 ? "lookHere.awayOne" : "lookHere.away", { names: listNames(away) }), mark: "look-away" });
   useApp.setState((s) => ({ pings: [...s.pings, { id, playerId, name, at, ...(color && { color }) }].slice(-12) }));
   setTimeout(() => useApp.setState((s) => ({ pings: s.pings.filter((p) => p.id !== id) })), PING_MS);
 });

@@ -826,6 +826,30 @@ body {
 }
 
 /* Linha da ordem de iniciativa. */
+/* Quem ainda não tem iniciativa: o nome escolhe a pessoa (B-104). */
+.init-pending {
+  border-radius: var(--mantine-radius-sm);
+}
+
+.init-pending-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.init-pending-name:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.init-pending.selected .init-pending-name {
+  box-shadow: inset 0 0 0 1px var(--mantine-color-dark-3);
+}
+
 .init-row {
   padding: 4px 6px;
   border-radius: var(--mantine-radius-sm);
@@ -977,6 +1001,17 @@ abbr.abbr {
   gap: 8px;
   z-index: 2;
   pointer-events: none;
+}
+
+/* As opções do outro lado do mapa, para não tapar a escada escolhida (B-104): entre o relógio do céu e os andares. */
+.build-dock.at-right {
+  right: 12px;
+  justify-content: space-between;
+}
+
+.build-dock.at-right .build-options {
+  margin-top: 14px;
+  max-height: calc(100% - 14px - var(--storeys-h, 0px) - var(--storeys-lift, 0px));
 }
 
 .build-rail,
@@ -1369,8 +1404,8 @@ abbr.abbr {
   bottom: max(76px, calc(var(--storeys-h, 0px) + var(--storeys-lift, 0px) + 12px));
 }
 
-/* Lista do mestre aberta: o cartão do mapa vazio fica entre a barra do *Construir* e ela, que o cobria. */
-body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)) .map-hint:not(.top) {
+/* Lista do mestre aberta: o cartão do mapa vazio e a faixa da pausa ficam entre a barra do *Construir* e ela, que cobriam. */
+body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)) :is(.map-hint:not(.top), .pause-banner) {
   left: max(calc(50% - 84px), min(50%, calc(100% - 470px)));
   max-width: min(460px, calc(100% - 312px));
 }
@@ -1380,6 +1415,35 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   max-width: 100%;
   background: rgb(31 27 37 / 0.94) !important;
   border-color: var(--mantine-color-dark-4) !important;
+}
+
+/* A lista "+N" aberta desce até o canto dos andares: fica por cima deles. */
+.init-track:has(.init-track-more[aria-expanded="true"]) {
+  z-index: 6;
+}
+
+/* O andar de alguém da lista, onde dá para ir (B-103). */
+.storey-tag {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 0;
+  border-radius: 2px;
+  color: var(--mantine-color-bronze-4);
+}
+
+.storey-tag:hover {
+  text-decoration: underline;
+}
+
+.storey-tag:focus-visible {
+  outline: 2px solid var(--mantine-color-bronze-4);
+}
+
+@media (pointer: coarse) {
+  .storey-tag {
+    padding: 8px 8px 8px 0;
+  }
 }
 
 .storey-rows {
@@ -4016,4 +4080,26 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
 
 .stair-has-back svg {
   vertical-align: -2px;
+}
+
+/* Marca do app do CD de dev (DevRibbon): acima até dos diálogos, sem receber clique. */
+.dev-ribbon {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  border-top: 2px solid var(--mantine-color-red-6);
+  pointer-events: none;
+}
+
+.dev-ribbon span {
+  padding: 0 10px;
+  background: var(--mantine-color-red-6);
+  border-radius: 0 0 var(--mantine-radius-sm) var(--mantine-radius-sm);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 12px;
+  white-space: nowrap;
 }

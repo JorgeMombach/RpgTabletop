@@ -46,10 +46,26 @@ export function createStoreyCast({ store, io, eyesOf }: CastOptions) {
     return storey ? all.filter((seat) => seat.storey === storey).map((seat) => seat.socketId) : [];
   }
 
-  /** Quantos jogadores ligados à mesa não têm nenhuma destas conexões (o telão não conta). */
-  function playersAway(near: string[]): number {
-    return [...store.players.values()].filter(({ role, sockets }) => role === "player" && sockets.size > 0 && !near.some((socketId) => sockets.has(socketId)))
-      .length;
+  /** Os jogadores ligados à mesa que não têm nenhuma destas conexões (o telão não conta). */
+  function playersAway(near: string[]): ServerPlayer[] {
+    return [...store.players.values()].filter(({ role, sockets }) => role === "player" && sockets.size > 0 && !near.some((socketId) => sockets.has(socketId)));
+  }
+
+  /**
+   * Conta a cada jogador quem o mestre levou a outro andar (B-103). Vai depois do estado, que já traz o andar novo. Quem não
+   * está ligado à mesa fica sem o aviso: ao voltar, vê onde está.
+   */
+  function announceTaken() {
+    for (const player of store.players.values()) {
+      if (player.role !== "player") continue;
+      for (const storey of store.game.battle.storeys) {
+        const own = store.game.allies.filter(
+          ({ id, ownerId, storeyId }) => ownerId === player.id && storeyId === storey.id && store.taken.get(id) === storey.id,
+        );
+        if (own.length > 0) to([...player.sockets])?.emit("storey:taken", { names: own.map(({ name }) => name), storey: storey.name });
+      }
+    }
+    store.taken.clear();
   }
 
   /** Apaga a régua e a área desta pessoa na tela de quem as vê: de todos, ou só destas conexões. */
@@ -130,6 +146,7 @@ export function createStoreyCast({ store, io, eyesOf }: CastOptions) {
 
     alongside,
     playersAway,
+    announceTaken,
     erase,
 
     /** A conexão saiu da mesa: se voltar, recebe tudo de novo. */

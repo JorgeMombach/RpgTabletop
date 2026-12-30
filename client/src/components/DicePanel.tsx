@@ -17,7 +17,7 @@ import {
   TextInput,
   Tooltip,
 } from "@mantine/core";
-import { IconDice5, IconHeartPlus, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import { IconDice5, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
 import {
   DICE,
   LIMITS,
@@ -44,9 +44,10 @@ import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
 import { LiveRollLog } from "./RollLog";
 import { goToLog } from "../logSight";
+import { releaseMouseFocus } from "./releaseMouseFocus";
 import { ChatBar } from "./ChatBar";
 import { AimButton, MarkedAreaHint } from "./AimButton";
-import { aimFields, healAimFields } from "../aim";
+import { aimFields, healAimFields, keepAimFor } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
 const MODES: { value: RollMode; label: MessageKey }[] = [
@@ -70,6 +71,7 @@ export function doubleDice(expr: string): string {
 interface LastAttack {
   mod: number;
   damage: string;
+  heals?: boolean;
   roller?: string;
 }
 
@@ -79,6 +81,7 @@ function readAttack(): LastAttack {
     return {
       mod: Number(saved.mod) || 0,
       damage: typeof saved.damage === "string" ? saved.damage : "",
+      heals: saved.heals === true,
       ...(typeof saved.roller === "string" && { roller: saved.roller }),
     };
   } catch {
@@ -107,6 +110,9 @@ interface PickedAttack {
   element?: AttackElement;
   spell: boolean;
 }
+
+/** Magia de cura rolada como dano, porque a pessoa trocou o seletor: o golpe não leva o efeito de cura. */
+const damageSource = (source: AimSource | undefined): AimSource => (source && elementFor(source) !== "cura" ? source : { spell: source?.spell ?? false });
 
 /** Ataque salvo ou magia: o que o painel Dados sabe rolar. */
 type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element">;
@@ -229,6 +235,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   const [expr, setExpr] = useState("");
   const [attackMod, setAttackMod] = useState<string | number>(saved.mod);
   const [damage, setDamage] = useState(saved.damage);
+  // O que o campo rola, no botão e no Enter (B-102): dano ou cura. Volta a dano depois de rolar.
+  const [heals, setHeals] = useState(saved.heals ?? false);
   const [crit, setCrit] = useState(false);
   // Mestre rola atrás do escudo por padrão (SPEC E16); desmarca para mostrar.
   const [hidden, setHidden] = useState(gm);
@@ -267,18 +275,19 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     : (mine.find((c) => c.id === current?.id) ?? mine.find((c) => c.id === selectedId) ?? mine.find((c) => !c.summonerId));
   // O bônus e o dano digitados são de quem rola: trocou de criatura, os campos trocam junto (B-84).
   const roller = who?.id ?? asId;
-  const typed = useRef(new Map<string, { attackMod: string | number; damage: string; quickName: PickedAttack | null }>());
+  const typed = useRef(new Map<string, { attackMod: string | number; damage: string; heals: boolean; quickName: PickedAttack | null }>());
   const lastRoller = useRef(saved.roller ?? roller);
   useEffect(() => {
     if (lastRoller.current === roller) return;
-    typed.current.set(lastRoller.current, { attackMod, damage, quickName });
+    typed.current.set(lastRoller.current, { attackMod, damage, heals, quickName });
     lastRoller.current = roller;
     const kept = typed.current.get(roller);
     setAttackMod(kept?.attackMod ?? 0);
     setDamage(kept?.damage ?? "");
+    setHeals(kept?.heals ?? false);
     setQuickName(kept?.quickName ?? null);
     setCrit(false);
-  }, [roller, attackMod, damage, quickName]);
+  }, [roller, attackMod, damage, heals, quickName]);
   const quick = who ? attacksOf(who) : [];
   // Magias com algo a rolar (acerto e/ou dano), na ordem da ficha (por círculo).
   const spells: QuickItem[] = who && "spells" in who ? (who.spells ?? []).filter((s) => s.bonus !== undefined || s.damage) : [];
@@ -301,18 +310,20 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   async function quickAttack(a: QuickItem, spell: boolean) {
     const quickRoll = quickRollOf(a);
     const source = { name: a.name, element: a.element, spell };
+    const healsNow = elementFor(source) === "cura";
     setCrit(false);
     if (quickRoll?.kind === "damage") {
       // Magia ou habilidade de cura (B-67): rola cura, nos alvos da mira ou em quem rola.
-      if (elementFor(source) === "cura") await roll({ expr: quickRoll.expr, kind: "heal", name: a.name, ...healTargets(source) });
+      if (healsNow) await roll({ expr: quickRoll.expr, kind: "heal", name: a.name, ...healTargets(source) });
       else await roll({ expr: quickRoll.expr, kind: "damage", name: a.name, ...aimFields(state, who, source) });
       return;
     }
     setAttackMod(a.bonus ?? 0);
     setDamage(a.damage ?? "");
+    setHeals(healsNow);
     setQuickName({ name: a.name, bonus: a.bonus, damage: a.damage ?? "", element: a.element, spell });
     if (!quickRoll) return;
-    saveAttack({ mod: a.bonus ?? 0, damage: a.damage ?? "", roller });
+    saveAttack({ mod: a.bonus ?? 0, damage: a.damage ?? "", heals: healsNow, roller });
     const res = await roll({ expr: quickRoll.expr, mode, kind: "attack", name: a.name, ...aimFields(state, who, source) });
     if (!res.ok) return;
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
@@ -322,17 +333,6 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   /** Alvos de uma cura (B-67): os da mira; sem mira, quem rola (o mestre como Mestre, sem ninguém, fica sem alvo). */
   function healTargets(source: AimSource) {
     return who ? healAimFields(state, who, source) : aimFields(state, who, { ...source, element: "cura" });
-  }
-
-  /** O campo de dano rolado como cura (B-67): sem crítico; o nome do ataque escolhido, se o campo não mudou. */
-  async function rollHealing() {
-    if (!damage.trim()) return;
-    const source = quickName && quickName.damage === damage ? quickName : undefined;
-    const res = await roll({ expr: damage, kind: "heal", name: source?.name, ...healTargets(source ?? { spell: true }) });
-    if (!res.ok) return;
-    setCrit(false);
-    setDamage("");
-    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "", roller });
   }
 
   async function roll(payload: ActionPayloads["dice:roll"]) {
@@ -354,10 +354,17 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (res.ok) setExpr("");
   }
 
+  /** *Dano* ou *Cura*: a mira fica só com quem serve para isso, e já se vê no nome ao lado dela. */
+  function chooseKind(heal: boolean) {
+    setHeals(heal);
+    if (heal) setCrit(false);
+    if (heal !== heals) keepAimFor(heal ? "heal" : "harm", state, who);
+  }
+
   async function rollAttack(e: FormEvent) {
     e.preventDefault();
     const m = Math.trunc(Number(attackMod)) || 0;
-    saveAttack({ mod: m, damage, roller });
+    saveAttack({ mod: m, damage, heals, roller });
     // O mesmo ataque de novo, com o bônus dele no campo, continua com o nome no log (B-84).
     const source = quickName?.bonus === m ? quickName : undefined;
     const res = await roll({ expr: buildExpr(1, 20, m), mode, kind: "attack", name: source?.name, ...aimFields(state, who, source ?? { spell: false }) });
@@ -367,27 +374,31 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
   }
 
+  /** O campo de dano, rolado como o seletor diz. A cura (B-67) sai sem crítico; o nome é o do ataque escolhido, se o campo não mudou. */
   async function rollDamage(e: FormEvent) {
     e.preventDefault();
     if (!damage.trim()) return;
-    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage, roller });
+    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage, heals, roller });
     const source = quickName && quickName.damage === damage ? quickName : undefined;
-    // Ataque ou magia de cura escolhidos (B-67): o mesmo botão rola cura.
-    if (source && elementFor(source) === "cura") return rollHealing();
     const name = source?.name;
-    const res = await roll({ expr: crit ? doubleDice(damage) : damage, kind: "damage", crit, name, ...aimFields(state, who, source ?? { spell: false }) });
+    const res = await roll(
+      heals
+        ? { expr: damage, kind: "heal", name, ...healTargets(source ?? { spell: true }) }
+        : { expr: crit ? doubleDice(damage) : damage, kind: "damage", crit, name, ...aimFields(state, who, damageSource(source)) },
+    );
     if (!res.ok) return;
-    // Dano rolado: o campo volta vazio (com o exemplo) para o próximo ataque não herdar este.
+    // Rolado: o campo volta vazio (com o exemplo) e em dano, para o próximo ataque não herdar este.
     setCrit(false);
     setDamage("");
+    chooseKind(false);
     saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "", roller });
   }
 
   // Os formulários (ataque, dano, dados livres) não mudam com a vida, o log ou a vez de ninguém: redesenhavam a cada
   // envio do servidor (~10 ms no build numa cena pesada, B-70). Ficam guardados enquanto o que mostram não muda; as
   // ações leem as funções mais novas (com o estado atual) pela referência.
-  const latest = useRef({ rollAttack, rollDamage, rollHealing, rollDie, rollExpr });
-  latest.current = { rollAttack, rollDamage, rollHealing, rollDie, rollExpr };
+  const latest = useRef({ rollAttack, rollDamage, rollDie, rollExpr, chooseKind });
+  latest.current = { rollAttack, rollDamage, rollDie, rollExpr, chooseKind };
   const forms = useMemo(
     () => (
       <>
@@ -424,7 +435,22 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           />
         </Tooltip>
 
-        <SectionTitle>{t("dice.damage")}</SectionTitle>
+        <Group justify="space-between" gap="xs" wrap="nowrap">
+          <SectionTitle>{t("dice.damageOrHeal")}</SectionTitle>
+          <Tooltip label={t("dice.damageOrHealTip")} multiline w={260}>
+            <SegmentedControl
+              size="xs"
+              data={[
+                { value: "damage", label: t("dice.damage") },
+                { value: "heal", label: t("element.cura") },
+              ]}
+              value={heals ? "heal" : "damage"}
+              onChange={(kind) => latest.current.chooseKind(kind === "heal")}
+              onClick={releaseMouseFocus}
+              aria-label={t("dice.damageOrHeal")}
+            />
+          </Tooltip>
+        </Group>
         <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollDamage(e)}>
           <TextInput
             style={{ flex: 1, minWidth: 0 }}
@@ -432,27 +458,17 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             maxLength={LIMITS.dice.exprLength}
             onChange={(e) => setDamage(e.currentTarget.value)}
             placeholder={t("dice.damagePlaceholder")}
-            aria-label={t("dice.damage")}
+            aria-label={t(heals ? "element.cura" : "dice.damage")}
           />
-          <Button type="submit" disabled={blocked || !damage.trim()}>
-            {t("dice.rollDamage")}
+          <Button type="submit" color={heals ? "copper" : undefined} disabled={blocked || !damage.trim()}>
+            {t(heals ? "dice.rollHeal" : "dice.rollDamage")}
           </Button>
-          <Tooltip label={t("dice.rollHealTip")}>
-            <ActionIcon
-              variant="default"
-              size="input-sm"
-              disabled={blocked || !damage.trim()}
-              onClick={() => void latest.current.rollHealing()}
-              aria-label={t("dice.rollHeal")}
-            >
-              <IconHeartPlus size={18} />
-            </ActionIcon>
-          </Tooltip>
         </Group>
         <MarkedAreaHint />
         <Tooltip label={t("dice.critTip")}>
           <Checkbox
             checked={crit}
+            disabled={heals}
             onChange={(e) => setCrit(e.currentTarget.checked)}
             label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")}
           />
@@ -515,7 +531,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         )}
       </>
     ),
-    [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret],
+    [t, gm, blocked, attackMod, mode, damage, heals, crit, count, mod, expr, hidden, secret],
   );
 
   return (

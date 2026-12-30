@@ -4,7 +4,7 @@ import type { ClientState } from "@rpg/shared";
 import { useRef } from "react";
 import { useT } from "../../i18n";
 import { MenuItem, useSidePanel } from "../TokenMenu";
-import { takeToStorey } from "./storeyActions";
+import { takeToStorey } from "./storeyTaking";
 import { storeysToGo } from "./storeyList";
 
 /** *Levar ao andar…* (mestre, B-88), no menu do token e no do grupo: a lista de andares abre ao lado. Some sem outro andar para ir. */
