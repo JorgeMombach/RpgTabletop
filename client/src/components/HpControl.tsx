@@ -1,7 +1,7 @@
-import { ActionIcon, Badge, Button, Group, NumberInput, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconArrowBackUp, IconArrowBigUpLine, IconX } from "@tabler/icons-react";
+import { ActionIcon, Badge, Button, Group, Menu, NumberInput, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { IconArrowBackUp, IconArrowBigUpLine, IconDots, IconHeartFilled, IconShieldHalf, IconX } from "@tabler/icons-react";
 import type { Combatant } from "@rpg/shared";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { HpBar } from "./HpBar";
@@ -41,10 +41,13 @@ export function HpAmountRow({
   amount,
   onAmount,
   onApply,
+  more,
 }: {
   amount: string | number;
   onAmount: (amount: string | number) => void;
   onApply: (sign: 1 | -1) => void;
+  /** No fim da linha: o menu do que se usa de vez em quando. */
+  more?: ReactNode;
 }) {
   const t = useT();
   const empty = !Math.trunc(Number(amount));
@@ -70,6 +73,7 @@ export function HpAmountRow({
       <Button color="copper" variant="light" onClick={() => onApply(1)} disabled={empty}>
         {t("hp.heal")}
       </Button>
+      {more}
     </Group>
   );
 }
@@ -141,8 +145,15 @@ export function HpControl({ c }: { c: Combatant }) {
               variant="light"
               color="gray"
               rightSection={
-                <ActionIcon size={14} variant="transparent" color="gray" onClick={() => act("hp:temp", { id: c.id, value: 0 })} aria-label={t("hp.tempClear")}>
-                  <IconX size={10} />
+                <ActionIcon
+                  size={20}
+                  mr={-6}
+                  variant="transparent"
+                  color="gray"
+                  onClick={() => act("hp:temp", { id: c.id, value: 0 })}
+                  aria-label={t("hp.tempClear")}
+                >
+                  <IconX size={12} />
                 </ActionIcon>
               }
             >
@@ -174,27 +185,36 @@ export function HpControl({ c }: { c: Combatant }) {
       <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} thick boss={c.boss} />
       {(c.phases || c.phase) && <PhaseBars c={c} />}
 
-      <HpAmountRow amount={amount} onAmount={setAmount} onApply={apply} />
-      <Group justify="space-between" gap="xs" wrap="wrap">
-        <Text size="xs" c="dimmed" className="keyboard-hint">
-          {t("hp.keys")}
-        </Text>
-        <Group gap="xs" ml="auto">
-          <Tooltip label={t("hp.tempSetTip")}>
-            <Button variant="default" onClick={setTemp} disabled={!value}>
-              {t("hp.temp")}
-            </Button>
-          </Tooltip>
-          <Tooltip label={t("hp.undo")}>
-            <ActionIcon variant="default" size="input-sm" onClick={() => void act("hp:undo", { id: c.id })} aria-label={t("hp.undo")}>
-              <IconArrowBackUp size={16} />
-            </ActionIcon>
-          </Tooltip>
-          <Button variant="default" onClick={() => act("hp:full", { id: c.id })} disabled={c.hp === c.hpMax}>
-            {t("hp.full")}
-          </Button>
-        </Group>
-      </Group>
+      <HpAmountRow
+        amount={amount}
+        onAmount={setAmount}
+        onApply={apply}
+        more={
+          <Menu position="bottom-end" withinPortal>
+            <Menu.Target>
+              <Tooltip label={t("hp.more")}>
+                <ActionIcon variant="default" size="input-xs" aria-label={t("hp.more")}>
+                  <IconDots size={16} />
+                </ActionIcon>
+              </Tooltip>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconShieldHalf size={14} />} disabled={!value} title={t("hp.tempSetTip")} onClick={setTemp}>
+                {t(value ? "hp.tempMenu" : "hp.tempMenuEmpty")}
+              </Menu.Item>
+              <Menu.Item leftSection={<IconArrowBackUp size={14} />} onClick={() => void act("hp:undo", { id: c.id })}>
+                {t("hp.undoShort")}
+              </Menu.Item>
+              <Menu.Item leftSection={<IconHeartFilled size={14} />} disabled={c.hp === c.hpMax} onClick={() => void act("hp:full", { id: c.id })}>
+                {t("hp.full")}
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        }
+      />
+      <Text size="xs" c="dimmed" className="keyboard-hint">
+        {t("hp.keys")}
+      </Text>
     </Stack>
   );
 }

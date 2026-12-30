@@ -1,4 +1,4 @@
-import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
+import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title } from "@mantine/core";
 import { memo } from "react";
 import { APP_VERSION } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
@@ -95,17 +95,5 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
         </Text>
       </Stack>
     </Modal>
-  );
-});
-
-/** A versão no topo abre o "Sobre". */
-export const AboutLink = memo(function AboutLink({ onOpen }: { onOpen: () => void }) {
-  const t = useT();
-  return (
-    <UnstyledButton onClick={onOpen} aria-label={t("about.open")} title={t("about.open")}>
-      <Text size="xs" c="dimmed" td="underline" style={{ textDecorationStyle: "dotted" }}>
-        v{APP_VERSION}
-      </Text>
-    </UnstyledButton>
   );
 });

@@ -6,6 +6,22 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Temas:** *Configurações*, *Este dispositivo*, *Tema*. São quatro: **Forja** (ferro, bronze e brasa), **Astrolábio** (noite azul e latão), **Biombo do mestre** (papel e couro, claro) e **Grimório** (o visual de sempre). Cada um escolhe o seu, e o mapa e os tokens não mudam. O app abre na Forja.
+- Quem não tem retrato ganha um medalhão no estilo do tema, na cor e na forma do token.
+- Ataques da ficha com um botão cada no painel *Dados*: um clique rola.
+
+### Alterado
+
+- **Coluna da direita** em duas abas: *Selecionado e dados* e *Chat e log*. Um ponto avisa quando chega algo no log.
+- **Iniciativa:** *Próximo turno* é o botão principal. *Turno anterior*, *Atrasar*, *Iniciativa de novo* e *Encerrar o combate* foram para o menu de três pontos ao lado; o de cada linha guarda rolar de novo, subir e descer.
+- **Vida:** dano e cura ficam à mão; vida temporária, desfazer e vida cheia, no menu de três pontos.
+- **Dados:** quantidade, modificador e fórmula ficam em *Mais opções*. *Pedir rolagem* foi para o título do painel.
+- **Topo:** os botões mostram o nome quando há espaço. *Tutoriais*, *Atalhos de teclado* e *Sobre* foram para o menu do seu nome.
+- **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
+- Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
+
 ## [2.26.0] - 2026-12-29
 
 ### Adicionado

@@ -34,3 +34,4 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-28 — Casa de telhado como peça do mapa](ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 - [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](ADR-30-andares-dentro-da-cena.md)
+- [ADR-31 — Temas da interface por variáveis de CSS](ADR-31-temas-por-variaveis-de-css.md)

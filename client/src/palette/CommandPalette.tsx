@@ -1,10 +1,11 @@
-import { ActionIcon, Badge, Group, Modal, ScrollArea, Stack, Text, TextInput, Tooltip, UnstyledButton } from "@mantine/core";
+import { Badge, Group, Modal, ScrollArea, Stack, Text, TextInput, UnstyledButton } from "@mantine/core";
 import { IconSearch } from "@tabler/icons-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { create } from "zustand";
 import { loadCatalogs, useCatalogs } from "../catalogs";
 import { useT } from "../i18n";
 import { useApp, useVolume } from "../store";
+import { TopButton } from "../components/TopButton";
 import { KeyCaps } from "./KeyCaps";
 import { rankResults } from "./search";
 import { availableCommands, commandContext, gameItems, type PaletteItem } from "./runCommand";
@@ -29,21 +30,21 @@ export function PaletteShortcut() {
 }
 
 /** Lupa da barra do topo. */
-export function PaletteButton({ size = "lg" }: { size?: "md" | "lg" }) {
+export function PaletteButton() {
   const t = useT();
   return (
-    <Tooltip label={t("palette.button")}>
-      <ActionIcon
-        data-tour="search"
-        variant="subtle"
-        color="gray"
-        size={size}
-        aria-label={t("palette.title")}
-        onClick={() => usePalette.setState({ open: true, query: "" })}
-      >
-        <IconSearch size={18} />
-      </ActionIcon>
-    </Tooltip>
+    <TopButton
+      data-tour="search"
+      className="top-search"
+      tip={t("palette.button")}
+      text={
+        <>
+          {t("top.searchShort")} <KeyCaps parts={["Ctrl", "K"]} />
+        </>
+      }
+      icon={<IconSearch size={18} />}
+      onClick={() => usePalette.setState({ open: true, query: "" })}
+    />
   );
 }
 

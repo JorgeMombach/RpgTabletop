@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { useMemo } from "react";
 import type { DrawMode, FogShape, WallMode } from "./optionLabels";
+import { DEFAULT_THEME, parseTheme, type ThemeId } from "./themes/themes";
 import type { ScatterSet } from "./map/scatter";
 import {
   WALL_THICKNESS,
@@ -73,7 +74,7 @@ export interface Rect {
 
 /**
  * Preferências deste navegador: animação dos dados e log destacado (E22); efeitos reduzidos (E26, L6); câmera seguindo a
- * vez (L6); medidor de fps e qualidade do mapa (docs/design/desempenho.md).
+ * vez (L6); medidor de fps e qualidade do mapa (docs/design/desempenho.md); tema da interface.
  */
 const PREFS_KEY = "rpg.dicePrefs";
 type DicePrefs = {
@@ -84,6 +85,8 @@ type DicePrefs = {
   pingLook: boolean;
   showFps: boolean;
   mapQuality: MapQuality;
+  /** Tema da interface (B-104). */
+  theme: ThemeId;
   /** Seletor de andares recolhido, e o contorno do andar de baixo (B-88, mestre). */
   storeysFolded: boolean;
   storeyGuide: boolean;
@@ -106,6 +109,7 @@ function readSavedPrefs(): DicePrefs {
       pingLook: p.pingLook === true,
       showFps: p.showFps === true,
       mapQuality: parseMapQuality(p.mapQuality),
+      theme: parseTheme(p.theme),
       storeysFolded: p.storeysFolded === true,
       storeyGuide: p.storeyGuide !== false,
     };
@@ -118,6 +122,7 @@ function readSavedPrefs(): DicePrefs {
       pingLook: false,
       showFps: false,
       mapQuality: "auto",
+      theme: DEFAULT_THEME,
       storeysFolded: false,
       storeyGuide: true,
     };
@@ -446,9 +451,9 @@ export function setVolume(patch: Partial<{ volume: number; muted: boolean }>) {
 
 export function setDicePrefs(patch: Partial<DicePrefs>) {
   useApp.setState(patch);
-  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality } = useApp.getState();
+  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme } = useApp.getState();
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify({ diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme }));
   } catch {
     // sem armazenamento (aba anônima…): vale só nesta aba
   }

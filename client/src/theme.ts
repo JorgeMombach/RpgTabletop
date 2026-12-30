@@ -51,6 +51,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   dark: { "--mantine-color-body": "#141218" },
 });
 
+/** As cores daqui são as do Grimório; os outros temas trocam as variáveis `--mantine-color-*` em `themes/themes.css`. */
 export const theme = createTheme({
   colors: { bronze, copper, red, dark, player },
   primaryColor: "bronze",
@@ -82,11 +83,13 @@ export const theme = createTheme({
       vars: (_theme, props) => ({
         root:
           props.variant === "default"
-            ? { "--button-bg": "var(--mantine-color-dark-5)", "--button-hover": "#352d3f", "--button-bd": "1px solid var(--mantine-color-dark-4)" }
+            ? { "--button-bd": "1px solid var(--plain-edge)" }
             : props.variant === undefined || props.variant === "filled"
-              ? { "--button-bd": "1px solid var(--mantine-color-bronze-4)" }
+              ? { "--button-bd": "1px solid var(--primary-edge)" }
               : {},
       }),
+      // O botão principal ganha a cara do tema (themes.css, .btn-primary); o vermelho e as ferramentas ligadas, não.
+      classNames: (_theme, props) => ({ root: (props.variant === undefined || props.variant === "filled") && props.color === undefined ? "btn-primary" : "" }),
       styles: { root: { fontWeight: 700 } },
     }),
     ActionIcon: ActionIcon.extend({ defaultProps: { variant: "subtle", color: "gray", size: "md" } }),
@@ -110,7 +113,7 @@ export const theme = createTheme({
       defaultProps: { centered: true, radius: "md" },
       styles: {
         content: { border: "1px solid var(--mantine-color-bronze-6)" },
-        title: { fontFamily: "Cinzel, serif", fontWeight: 700, color: "var(--mantine-color-bronze-4)" },
+        title: { fontFamily: "Cinzel, serif", fontWeight: "var(--title-weight)", color: "var(--mantine-color-bronze-4)" },
       },
     }),
     // Avisos (toasts): placa de couro com medalhão, em styles.css (.game-toast), L7.

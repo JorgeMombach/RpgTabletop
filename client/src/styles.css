@@ -123,7 +123,7 @@ body {
   position: relative;
   z-index: 1;
   width: min(400px, 100%);
-  border-color: #4a3f52 !important;
+  border-color: var(--edge) !important;
   background:
     linear-gradient(rgb(255 240 210 / 0.045), transparent 40%),
     var(--blotch) 0 0 / 400px 400px,
@@ -303,7 +303,7 @@ body {
 }
 
 .join-input {
-  border-color: #4a3f52;
+  border-color: var(--edge);
   box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.5);
 }
 
@@ -349,9 +349,9 @@ body {
 
 .topbar {
   grid-area: top;
-  background: #1a161f;
+  background: var(--bar-bg);
   border-bottom: 1px solid var(--mantine-color-dark-4);
-  box-shadow: 0 1px 0 rgb(169 132 79 / 0.25);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent);
   position: relative;
   z-index: 1;
   min-width: 0;
@@ -376,10 +376,7 @@ body {
 
 .col {
   overflow-y: auto;
-  background:
-    radial-gradient(ellipse at 50% -10%, rgb(169 132 79 / 0.07), transparent 55%),
-    var(--grain) 0 0 / 160px 160px,
-    var(--mantine-color-body);
+  background: var(--column-bg);
   overflow-x: hidden;
   padding: 8px;
   /* Barra fina: a padrão do Windows come 15 px de uma coluna estreita. */
@@ -568,7 +565,7 @@ body {
   gap: 10px;
   max-width: 26vw;
   color: var(--mantine-color-bronze-4);
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
 }
 
 .big-screen-storey-veil {
@@ -674,19 +671,11 @@ body {
 /* Placa (L7): couro com grão e manchas, luz de cima, moldura dupla (filete de bronze por dentro) e sombra interna. */
 .plaque {
   position: relative;
-  border-color: #4a3f52;
+  border-color: var(--edge);
   /* !important: o Paper põe a cor de fundo inline (prop bg), que apagaria a textura. */
-  background-image: linear-gradient(rgb(255 240 210 / 0.035), transparent 40%), var(--blotch), var(--grain) !important;
-  background-size:
-    auto,
-    400px 400px,
-    160px 160px !important;
-  box-shadow:
-    inset 0 0 0 3px var(--mantine-color-dark-6),
-    inset 0 0 0 4px rgb(169 132 79 / 0.22),
-    inset 0 1px 0 rgb(216 180 122 / 0.08),
-    inset 0 0 24px rgb(0 0 0 / 0.35),
-    0 2px 10px rgb(0 0 0 / 0.45);
+  background-image: var(--panel-texture) !important;
+  background-size: var(--panel-texture-size) !important;
+  box-shadow: var(--panel-shadow);
 }
 
 /* Rebites de bronze nos dois cantos sem cantoneira. */
@@ -697,7 +686,7 @@ body {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #f2dcae, #a9844f 55%, #4a361c);
+  background: radial-gradient(circle at 35% 35%, #f2dcae, var(--mantine-color-bronze-6) 55%, #4a361c);
   box-shadow: 0 1px 1px rgb(0 0 0 / 0.6);
   pointer-events: none;
 }
@@ -741,10 +730,10 @@ body {
   border-color: var(--mantine-color-bronze-6);
   box-shadow:
     inset 0 0 0 3px var(--mantine-color-dark-6),
-    inset 0 0 0 4px rgb(169 132 79 / 0.35),
+    inset 0 0 0 4px color-mix(in srgb, var(--mantine-color-bronze-6) 35%, transparent),
     inset 0 0 24px rgb(0 0 0 / 0.35),
     0 0 0 1px var(--mantine-color-bronze-6),
-    0 0 14px rgb(216 180 122 / 0.25);
+    0 0 14px color-mix(in srgb, var(--mantine-color-bronze-4) 25%, transparent);
 }
 
 /* Losango de bronze antes do título e filete que se desfaz depois dele. */
@@ -754,7 +743,7 @@ body {
   background: var(--mantine-color-bronze-6);
   box-shadow:
     0 0 0 2px var(--mantine-color-dark-6),
-    0 0 0 3px rgb(169 132 79 / 0.5);
+    0 0 0 3px color-mix(in srgb, var(--mantine-color-bronze-6) 50%, transparent);
   transform: rotate(45deg);
   flex: none;
 }
@@ -765,8 +754,9 @@ body {
   min-width: 0;
   height: 3px;
   background:
-    linear-gradient(90deg, var(--mantine-color-bronze-6), rgb(169 132 79 / 0.25) 40%, transparent) top / 100% 1px no-repeat,
-    linear-gradient(90deg, rgb(169 132 79 / 0.45), transparent 70%) bottom / 100% 1px no-repeat;
+    linear-gradient(90deg, var(--mantine-color-bronze-6), color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent) 40%, transparent) top / 100% 1px
+      no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--mantine-color-bronze-6) 45%, transparent), transparent 70%) bottom / 100% 1px no-repeat;
 }
 
 .panel-toggle {
@@ -944,7 +934,7 @@ abbr.abbr {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #17141c;
+  background: var(--map-bg);
 }
 
 /* O ponteiro de cada ferramenta vem de toolCursor (style da div); segurando o mapa, a mão fechada. */
@@ -959,7 +949,7 @@ abbr.abbr {
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 24px);
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
   border-color: var(--mantine-color-dark-4) !important;
 }
 
@@ -987,7 +977,7 @@ abbr.abbr {
 .build-rail {
   max-height: 100%;
   overflow-y: auto;
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
   border-color: var(--mantine-color-dark-4) !important;
 }
 
@@ -1009,12 +999,12 @@ abbr.abbr {
 /* Escolha de objetos (B-76): quadradinhos mais claros que a placa, senão cerca, flechas e jarros somem nela. */
 .build-options .prop-tile {
   height: 46px;
-  background: #40374a;
+  background: var(--tile);
   border: 1px solid transparent;
 }
 
 .build-options .prop-tile:hover {
-  background: #55495f;
+  background: var(--tile-hover);
 }
 
 /* Desenhos da moldura: um canto de cada, com o nome embaixo. */
@@ -1032,7 +1022,7 @@ abbr.abbr {
 
 .frame-tile[aria-checked="true"] {
   border-color: var(--mantine-color-bronze-4);
-  background: rgb(216 180 122 / 0.14);
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 14%, transparent);
 }
 
 /* Móveis escuros (madeira e ferro) sumiam na miniatura (B-84). */
@@ -1080,18 +1070,18 @@ abbr.abbr {
 
 .prop-row canvas {
   flex: none;
-  background: #40374a;
+  background: var(--tile);
   border-radius: var(--mantine-radius-xs);
 }
 
 .build-options .prop-tile[aria-checked="true"],
 .prop-row[aria-checked="true"] {
-  background: #5a4730;
+  background: var(--tile-on);
   border-color: var(--mantine-color-bronze-4);
 }
 
 .build-options .prop-category[aria-checked="true"] {
-  background: #3a2f22;
+  background: var(--tile-on);
   border-color: var(--mantine-color-bronze-4);
   color: var(--mantine-color-bronze-4);
 }
@@ -1110,7 +1100,7 @@ abbr.abbr {
   transform: translateX(-50%);
   max-width: min(460px, calc(100% - 32px));
   pointer-events: none;
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
 }
 
 /* A placa deixa passar o clique para o mapa; os controles dela, não: *Cancelar* movia o grupo para trás dele (B-84). */
@@ -1296,7 +1286,7 @@ abbr.abbr {
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
   z-index: 5;
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
   border: 1px solid var(--mantine-color-red-8);
 }
 
@@ -1306,7 +1296,7 @@ abbr.abbr {
   left: 12px;
   bottom: 12px;
   z-index: 6;
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1378,7 +1368,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
 .storeys {
   width: 224px;
   max-width: 100%;
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
   border-color: var(--mantine-color-dark-4) !important;
 }
 
@@ -1401,7 +1391,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
 }
 
 .storey-row[data-seen] {
-  background: rgb(216 180 122 / 0.16);
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 16%, transparent);
   box-shadow: inset 3px 0 0 var(--mantine-color-bronze-4);
 }
 
@@ -1437,7 +1427,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   border: 2px solid var(--mantine-color-dark-6);
   border-radius: 50%;
   color: #14121a;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 16px;
   text-align: center;
@@ -1470,7 +1460,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
 
 .sky-medal:not(.readonly):hover,
 .sky-medal:focus-visible {
-  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5)) drop-shadow(0 0 6px rgb(216 180 122 / 0.45));
+  filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.5)) drop-shadow(0 0 6px color-mix(in srgb, var(--mantine-color-bronze-4) 45%, transparent));
   outline: none;
 }
 
@@ -1508,13 +1498,13 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
 }
 
 .sky-slot {
-  fill: #241f2b;
+  fill: var(--mantine-color-dark-6);
   cursor: pointer;
   transition: fill 0.12s;
 }
 
 .sky-slot:hover {
-  fill: #3a3244;
+  fill: var(--mantine-color-dark-5);
 }
 
 .sky-face {
@@ -1552,7 +1542,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 32px);
-  background: rgb(31 27 37 / 0.94) !important;
+  background: var(--float-bg) !important;
 }
 
 /* ---------- Telas menores ---------- */
@@ -1619,7 +1609,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   left: 50%;
   transform: translateX(-50%);
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   color: #f1e6d0;
@@ -1740,7 +1730,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
 .mobile-turn {
   display: flex;
   padding: 2px 12px;
-  background: #1a161f;
+  background: var(--bar-bg);
   border-bottom: 1px solid var(--mantine-color-dark-4);
 }
 
@@ -1748,9 +1738,9 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   height: 48px;
   padding-top: env(safe-area-inset-top);
   box-sizing: content-box;
-  background: #1a161f;
+  background: var(--bar-bg);
   border-bottom: 1px solid var(--mantine-color-dark-4);
-  box-shadow: 0 1px 0 rgb(169 132 79 / 0.25);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent);
   position: relative;
   z-index: 2;
 }
@@ -1786,7 +1776,7 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   grid-area: nav;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #1a161f;
+  background: var(--bar-bg);
   border-top: 1px solid var(--mantine-color-dark-4);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 2;
@@ -1920,7 +1910,7 @@ button[data-disabled] > .ability-cell {
   top: 50%;
   width: calc(var(--hp-h) * 0.95);
   height: calc(var(--hp-h) * 0.95);
-  background: linear-gradient(135deg, #f2e6cd, #c19a62 50%, #6e5331);
+  background: linear-gradient(135deg, #f2e6cd, #c19a62 50%, var(--mantine-color-bronze-8));
   transform: translate(-50%, -50%) rotate(45deg) scaleY(1.25);
   z-index: 1;
 }
@@ -1948,7 +1938,7 @@ button[data-disabled] > .ability-cell {
   overflow: hidden;
   background: linear-gradient(#050407, #1f1b25);
   box-shadow:
-    0 0 0 1px #a9844f,
+    0 0 0 1px var(--mantine-color-bronze-6),
     0 1px 3px rgb(0 0 0 / 0.6);
 }
 
@@ -1981,7 +1971,7 @@ button[data-disabled] > .ability-cell {
 }
 
 .hpbar-fill[data-level="mid"] {
-  background: linear-gradient(#e8d4ab, #c19a62 40%, #6e5331);
+  background: linear-gradient(#e8d4ab, #c19a62 40%, var(--mantine-color-bronze-8));
 }
 
 .hpbar-fill[data-level="low"],
@@ -2071,26 +2061,26 @@ button[data-disabled] > .ability-cell {
 
 .plaque.roll-crit::before,
 .plaque.roll-crit::after {
-  border-color: #f3cf6a;
+  border-color: var(--gold);
 }
 
 .plaque.roll-crit .roll-total {
   position: relative;
-  color: #f3cf6a;
+  color: var(--gold);
   text-shadow:
     0 0 10px rgb(243 207 106 / 0.55),
     0 1px 0 #6e4f12;
 }
 
 .plaque.roll-crit .roll-note {
-  color: #f3cf6a;
+  color: var(--gold);
   letter-spacing: 0.06em;
 }
 
 .plaque.roll-fumble {
   overflow: hidden;
   border-color: #6b2a30;
-  background: linear-gradient(#211a1e, #1a1418);
+  background: var(--fumble-bg);
 }
 
 .plaque.roll-fumble::before,
@@ -2307,7 +2297,7 @@ button[data-disabled] > .ability-cell {
   position: absolute;
   width: 4px;
   height: 3px;
-  background: #3a2b30;
+  background: var(--fumble-chip);
   border-top: 1px solid #6b5a5e;
   animation: roll-chip-fall 0.8s ease-in var(--w) both;
   pointer-events: none;
@@ -2335,7 +2325,7 @@ button[data-disabled] > .ability-cell {
 .roll-entry.roll-crit {
   border-color: rgb(201 149 46 / 0.7);
   box-shadow:
-    inset 3px 0 0 #f3cf6a,
+    inset 3px 0 0 var(--gold),
     0 0 10px rgb(243 207 106 / 0.12);
 }
 
@@ -2375,9 +2365,9 @@ button[data-disabled] > .ability-cell {
   padding: 6px 10px 6px 6px;
   border: 1px solid var(--mantine-color-dark-4);
   border-radius: 10px;
-  background: linear-gradient(rgb(36 31 42 / 0.92), rgb(24 20 28 / 0.92));
+  background: var(--float-bg);
   box-shadow:
-    inset 0 1px 0 rgb(216 180 122 / 0.1),
+    inset 0 1px 0 color-mix(in srgb, var(--mantine-color-bronze-4) 10%, transparent),
     0 4px 16px rgb(0 0 0 / 0.5);
 }
 
@@ -2415,7 +2405,7 @@ button[data-disabled] > .ability-cell {
   min-width: 40px;
   padding: 0 6px 0 2px;
   border-right: 1px solid var(--mantine-color-dark-5);
-  font-family: Cinzel, serif;
+  font-family: var(--mantine-font-family-headings);
   font-size: 22px;
   font-weight: 700;
   line-height: 1;
@@ -2424,7 +2414,7 @@ button[data-disabled] > .ability-cell {
 
 .init-track-round small {
   margin-bottom: 3px;
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--mantine-color-dark-2);
@@ -2437,7 +2427,7 @@ button[data-disabled] > .ability-cell {
   padding: 2px 5px;
   border: 1px solid var(--mantine-color-dark-4);
   border-radius: 6px;
-  background: #141218;
+  background: var(--ink);
   font-family: var(--mantine-font-family);
   font-size: 12px;
   font-weight: 700;
@@ -2466,8 +2456,8 @@ button[data-disabled] > .ability-cell {
   margin-left: 2px;
   padding: 2px 4px 2px 8px;
   border-left: 1px dashed var(--mantine-color-dark-4);
-  font-family: Cinzel, serif;
-  font-size: 11px;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 12px;
   font-weight: 700;
   color: var(--mantine-color-dark-2);
 }
@@ -2556,8 +2546,8 @@ button[data-disabled] > .ability-cell {
   padding: 2px 3px;
   border: 1px solid var(--mantine-color-bronze-6);
   border-radius: 6px;
-  background: #141218;
-  font-size: 10px;
+  background: var(--ink);
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
   color: var(--mantine-color-dark-0);
@@ -2573,7 +2563,7 @@ button[data-disabled] > .ability-cell {
   height: 16px;
   border: 1px solid var(--mantine-color-bronze-6);
   border-radius: 50%;
-  background: #141218;
+  background: var(--ink);
   color: var(--mantine-color-bronze-4);
   line-height: 0;
 }
@@ -2591,7 +2581,7 @@ button[data-disabled] > .ability-cell {
   overflow: hidden;
   border: 1px solid var(--mantine-color-dark-5);
   border-radius: 2px;
-  background: #0d0b10;
+  background: var(--ink);
 }
 
 .init-chip-hp i {
@@ -2603,15 +2593,15 @@ button[data-disabled] > .ability-cell {
   max-width: 120px;
   overflow: hidden;
   padding: 3px 6px 2px;
-  border: 1px solid #8a6420;
+  border: 1px solid var(--plate-edge);
   border-radius: 3px;
-  background: linear-gradient(#f6dc8e, #d9ac4c);
+  background: var(--plate-bg);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
-  font-family: Cinzel, serif;
-  font-size: 11px;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 12px;
   font-weight: 700;
   line-height: 1;
-  color: #2a1d05;
+  color: var(--plate-ink);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -2645,7 +2635,7 @@ button[data-disabled] > .ability-cell {
 }
 
 .init-order-row.current {
-  background: rgb(216 180 122 / 0.12);
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 12%, transparent);
   box-shadow: inset 2px 0 0 var(--mantine-color-bronze-4);
 }
 
@@ -2657,19 +2647,26 @@ button[data-disabled] > .ability-cell {
   margin: 4px 0 2px;
   padding-top: 4px;
   border-top: 1px dashed var(--mantine-color-dark-4);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--mantine-color-dark-2);
 }
 
 /* ---------- Divisórias (L7): bronze que se desfaz; com nome, em Cinzel entre losangos ---------- */
 .mantine-Divider-root[data-orientation="horizontal"]:not([data-with-label]) {
   border-top-color: transparent;
-  border-image: linear-gradient(90deg, transparent, rgb(169 132 79 / 0.55) 20%, rgb(169 132 79 / 0.55) 80%, transparent) 1;
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--mantine-color-bronze-6) 55%, transparent) 20%,
+      color-mix(in srgb, var(--mantine-color-bronze-6) 55%, transparent) 80%,
+      transparent
+    )
+    1;
 }
 
 .mantine-Divider-label {
-  font-family: Cinzel, serif;
-  font-size: 11px;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2774,8 +2771,12 @@ button[data-disabled] > .ability-cell {
 }
 
 .init-row.current {
-  background: linear-gradient(90deg, rgb(216 180 122 / 0.14), rgb(216 180 122 / 0.03));
-  border-color: rgb(169 132 79 / 0.6);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mantine-color-bronze-4) 14%, transparent),
+    color-mix(in srgb, var(--mantine-color-bronze-4) 3%, transparent)
+  );
+  border-color: color-mix(in srgb, var(--mantine-color-bronze-6) 60%, transparent);
 }
 
 /* Quem entra na lista desliza da esquerda; a vez nova pisca de leve. */
@@ -2797,7 +2798,7 @@ button[data-disabled] > .ability-cell {
 
 @keyframes ui-turn-flash {
   from {
-    box-shadow: inset 0 0 0 100px rgb(216 180 122 / 0.2);
+    box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--mantine-color-bronze-4) 20%, transparent);
   }
 }
 
@@ -2871,9 +2872,9 @@ button[data-disabled] > .ability-cell {
   align-items: center;
   gap: 8px;
   padding: 14px 12px 12px;
-  border: 1px dashed rgb(169 132 79 / 0.35);
+  border: 1px dashed color-mix(in srgb, var(--mantine-color-bronze-6) 35%, transparent);
   border-radius: 6px;
-  background: radial-gradient(ellipse at 50% 0%, rgb(169 132 79 / 0.08), transparent 70%), rgb(0 0 0 / 0.18);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--mantine-color-bronze-6) 8%, transparent), transparent 70%), rgb(0 0 0 / 0.18);
   text-align: center;
 }
 
@@ -2891,11 +2892,11 @@ button[data-disabled] > .ability-cell {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3a3142, #1a161f 70%);
+  background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal-lo) 70%);
   box-shadow:
-    0 0 0 1px #6e5331,
-    0 0 0 3px #1a161f,
-    0 0 0 4px rgb(169 132 79 / 0.45),
+    0 0 0 1px var(--mantine-color-bronze-8),
+    0 0 0 3px var(--medal-lo),
+    0 0 0 4px color-mix(in srgb, var(--mantine-color-bronze-6) 45%, transparent),
     inset 0 2px 4px rgb(0 0 0 / 0.6),
     0 3px 8px rgb(0 0 0 / 0.5);
   color: var(--mantine-color-bronze-4);
@@ -2916,11 +2917,11 @@ button[data-disabled] > .ability-cell {
 .game-toast {
   overflow-wrap: anywhere;
   --toast-tone: var(--mantine-color-bronze-6);
-  --toast-ring: #6e5331;
+  --toast-ring: var(--mantine-color-bronze-8);
   --toast-ink: var(--mantine-color-bronze-4);
   overflow: hidden;
   padding: 9px 12px 11px 10px;
-  border: 1px solid #4a3f52;
+  border: 1px solid var(--edge);
   border-radius: 4px;
   background:
     linear-gradient(rgb(255 240 210 / 0.05), transparent 50%),
@@ -2980,7 +2981,7 @@ button[data-disabled] > .ability-cell {
   height: 30px;
   margin-inline-end: 10px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3a3142, #1a161f 70%);
+  background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal-lo) 70%);
   box-shadow:
     0 0 0 1px var(--toast-ring),
     inset 0 2px 3px rgb(0 0 0 / 0.6);
@@ -3051,7 +3052,7 @@ button[data-disabled] > .ability-cell {
   z-index: 300;
   width: 252px;
   padding: 6px;
-  border: 1px solid #4a3f52;
+  border: 1px solid var(--edge);
   border-radius: 6px;
   background:
     linear-gradient(rgb(255 240 210 / 0.04), transparent 40%),
@@ -3059,7 +3060,7 @@ button[data-disabled] > .ability-cell {
     var(--mantine-color-dark-6);
   box-shadow:
     inset 0 0 0 2px var(--mantine-color-dark-6),
-    inset 0 0 0 3px rgb(169 132 79 / 0.25),
+    inset 0 0 0 3px color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent),
     0 12px 32px rgb(0 0 0 / 0.7);
   animation: token-menu-pop 0.14s ease-out;
   transform-origin: top left;
@@ -3102,7 +3103,7 @@ button[data-disabled] > .ability-cell {
 .token-menu-head {
   padding: 4px 6px 8px;
   margin-bottom: 6px;
-  border-bottom: 1px solid rgb(169 132 79 / 0.25);
+  border-bottom: 1px solid color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent);
 }
 
 .token-menu-hp {
@@ -3157,7 +3158,7 @@ button[data-disabled] > .ability-cell {
   padding: 0 6px;
   border-radius: 8px;
   background: var(--mantine-color-bronze-4);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #2a1d05;
 }
@@ -3165,7 +3166,7 @@ button[data-disabled] > .ability-cell {
 .token-menu-sep {
   height: 1px;
   margin: 4px 6px;
-  background: linear-gradient(90deg, transparent, rgb(169 132 79 / 0.45), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mantine-color-bronze-6) 45%, transparent), transparent);
 }
 
 .token-menu-conditions {
@@ -3206,9 +3207,9 @@ button[data-disabled] > .ability-cell {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3a3240, #110e14);
+  background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal-lo));
   box-shadow:
-    0 0 0 2px #6e5331,
+    0 0 0 2px var(--mantine-color-bronze-8),
     0 2px 4px rgb(0 0 0 / 0.6);
   transition:
     box-shadow 150ms,
@@ -3225,7 +3226,7 @@ button[data-disabled] > .ability-cell {
 .token-menu-medal .name {
   max-width: 54px;
   overflow: hidden;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.1;
   color: var(--mantine-color-dark-2);
   text-align: center;
@@ -3298,17 +3299,17 @@ button[data-disabled] > .ability-cell {
 }
 
 .token-menu-other {
-  border-top: 1px solid rgb(169 132 79 / 0.2);
+  border-top: 1px solid color-mix(in srgb, var(--mantine-color-bronze-6) 20%, transparent);
 }
 
 /* ---------- Atalhos (L8): teclas em relevo e a janela de ajuda ---------- */
 .game-kbd {
   min-width: 22px;
   padding: 1px 6px;
-  border: 1px solid #4a3f52;
+  border: 1px solid var(--edge);
   border-bottom-width: 3px;
   border-radius: 4px;
-  background: linear-gradient(#3a3142, #241f2a);
+  background: linear-gradient(var(--medal-hi), var(--medal-lo));
   box-shadow: 0 1px 0 #000;
   font-family: "Alegreya Sans", sans-serif;
   font-size: 12px;
@@ -3321,7 +3322,7 @@ button[data-disabled] > .ability-cell {
   min-width: 18px;
   padding: 0 4px;
   border-bottom-width: 2px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--mantine-color-dark-2);
 }
 
@@ -3330,8 +3331,8 @@ button[data-disabled] > .ability-cell {
   align-items: center;
   gap: 6px;
   margin: 0 0 4px;
-  font-family: Cinzel, serif;
-  font-size: 11px;
+  font-family: var(--mantine-font-family-headings);
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -3347,7 +3348,7 @@ button[data-disabled] > .ability-cell {
 
 .keys-row {
   padding: 3px 0;
-  border-bottom: 1px dashed rgb(61 52 70 / 0.7);
+  border-bottom: 1px dashed color-mix(in srgb, var(--mantine-color-dark-4) 70%, transparent);
 }
 
 .keys-row:last-child {
@@ -3361,7 +3362,7 @@ button[data-disabled] > .ability-cell {
 
 .keys-foot {
   padding-top: 10px;
-  border-top: 1px solid rgb(169 132 79 / 0.25);
+  border-top: 1px solid color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent);
 }
 
 /* ---------- Busca de ações, Ctrl+K (B-32) ---------- */
@@ -3376,7 +3377,7 @@ button[data-disabled] > .ability-cell {
 /* A escolhida (setas ou mouse): Enter executa esta. */
 .palette-row.active {
   background: var(--mantine-color-dark-5);
-  border-color: rgb(169 132 79 / 0.45);
+  border-color: color-mix(in srgb, var(--mantine-color-bronze-6) 45%, transparent);
 }
 
 /* ---------- Cartão Preparar a mesa (L8) ---------- */
@@ -3396,8 +3397,12 @@ button[data-disabled] > .ability-cell {
 }
 
 .setup-step.next {
-  border-color: rgb(169 132 79 / 0.5);
-  background: linear-gradient(90deg, rgb(216 180 122 / 0.12), rgb(216 180 122 / 0.02));
+  border-color: color-mix(in srgb, var(--mantine-color-bronze-6) 50%, transparent);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mantine-color-bronze-4) 12%, transparent),
+    color-mix(in srgb, var(--mantine-color-bronze-4) 2%, transparent)
+  );
 }
 
 .setup-num {
@@ -3407,11 +3412,11 @@ button[data-disabled] > .ability-cell {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #3a3142, #1a161f 70%);
+  background: radial-gradient(circle at 35% 30%, var(--medal-hi), var(--medal-lo) 70%);
   box-shadow:
-    0 0 0 1px #6e5331,
+    0 0 0 1px var(--mantine-color-bronze-8),
     inset 0 2px 3px rgb(0 0 0 / 0.6);
-  font-family: Cinzel, serif;
+  font-family: var(--mantine-font-family-headings);
   font-size: 13px;
   font-weight: 700;
   color: var(--mantine-color-bronze-4);
@@ -3434,7 +3439,7 @@ button[data-disabled] > .ability-cell {
 
 .setup-foot {
   padding-top: 8px;
-  border-top: 1px dashed rgb(169 132 79 / 0.25);
+  border-top: 1px dashed color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent);
 }
 
 /*
@@ -3454,7 +3459,7 @@ button[data-disabled] > .ability-cell {
   box-shadow:
     0 0 0 9999px rgb(10 8 12 / 0.8),
     0 0 0 2px var(--mantine-color-bronze-3),
-    0 0 18px 4px rgb(216 180 122 / 0.4);
+    0 0 18px 4px color-mix(in srgb, var(--mantine-color-bronze-4) 40%, transparent);
   transition:
     left 0.25s,
     top 0.25s,
@@ -3466,7 +3471,7 @@ button[data-disabled] > .ability-cell {
 .tour-hole.light {
   box-shadow:
     0 0 0 2px var(--mantine-color-bronze-3),
-    0 0 18px 4px rgb(216 180 122 / 0.4);
+    0 0 18px 4px color-mix(in srgb, var(--mantine-color-bronze-4) 40%, transparent);
 }
 
 .tour-dim {
@@ -3485,7 +3490,7 @@ button[data-disabled] > .ability-cell {
   width: 12px;
   height: 12px;
   background: var(--mantine-color-dark-6);
-  border: 1px solid #4a3f52;
+  border: 1px solid var(--edge);
   transform: rotate(45deg);
 }
 
@@ -3546,7 +3551,7 @@ button[data-disabled] > .ability-cell {
 }
 
 .tour-trail:hover:not(:disabled) {
-  border-color: rgb(169 132 79 / 0.5);
+  border-color: color-mix(in srgb, var(--mantine-color-bronze-6) 50%, transparent);
   background: var(--mantine-color-dark-5);
 }
 
@@ -3580,9 +3585,9 @@ button[data-disabled] > .ability-cell {
   40% {
     box-shadow:
       inset 0 0 0 3px var(--mantine-color-dark-6),
-      inset 0 0 0 4px rgb(169 132 79 / 0.22),
+      inset 0 0 0 4px color-mix(in srgb, var(--mantine-color-bronze-6) 22%, transparent),
       0 0 0 2px var(--mantine-color-bronze-4),
-      0 0 24px rgb(216 180 122 / 0.45);
+      0 0 24px color-mix(in srgb, var(--mantine-color-bronze-4) 45%, transparent);
   }
 }
 
@@ -3592,14 +3597,14 @@ button[data-disabled] > .ability-cell {
 
 /* Menu "Mais" do Selecionado (L8): a mesma placa de couro do menu do token. */
 .more-menu {
-  border-color: #4a3f52;
+  border-color: var(--edge);
   background:
     linear-gradient(rgb(255 240 210 / 0.04), transparent 40%),
     var(--grain) 0 0 / 160px 160px,
     var(--mantine-color-dark-6);
   box-shadow:
     inset 0 0 0 2px var(--mantine-color-dark-6),
-    inset 0 0 0 3px rgb(169 132 79 / 0.25),
+    inset 0 0 0 3px color-mix(in srgb, var(--mantine-color-bronze-6) 25%, transparent),
     0 12px 32px rgb(0 0 0 / 0.7);
 }
 
@@ -3644,17 +3649,17 @@ button[data-disabled] > .ability-cell {
 .game-tip {
   padding: 6px 12px;
   border-radius: 3px;
-  background: linear-gradient(#f1e6d0, #e2d2b0);
-  color: #2b1f12;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
   font-size: var(--mantine-font-size-sm);
   line-height: 1.4;
   box-shadow: inset 0 0 12px rgb(110 83 49 / 0.25);
-  filter: drop-shadow(0 1px 0 #8a6a3e) drop-shadow(0 -1px 0 #8a6a3e) drop-shadow(1px 0 0 #8a6a3e) drop-shadow(-1px 0 0 #8a6a3e)
+  filter: drop-shadow(0 1px 0 var(--tip-edge)) drop-shadow(0 -1px 0 var(--tip-edge)) drop-shadow(1px 0 0 var(--tip-edge)) drop-shadow(-1px 0 0 var(--tip-edge))
     drop-shadow(0 6px 10px rgb(0 0 0 / 0.5));
 }
 
 .game-tip-arrow {
-  background: #ebdcbf;
+  background: var(--tip-arrow);
 }
 
 /* Com título (TipTitle): nome em Cinzel e tecla em cima, filete, explicação embaixo. */
@@ -3663,18 +3668,18 @@ button[data-disabled] > .ability-cell {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-family: Cinzel, serif;
+  font-family: var(--mantine-font-family-headings);
   font-weight: 700;
   font-size: var(--mantine-font-size-xs);
   letter-spacing: 0.03em;
-  color: #4a3417;
+  color: var(--tip-title);
 }
 
 .tip-key {
   min-width: 18px;
   padding: 0 4px;
   border-radius: 4px;
-  background: #2b1f12;
+  background: var(--tip-ink);
   color: #f1e6d0;
   font:
     700 11px/16px "Alegreya Sans",
@@ -3691,29 +3696,29 @@ button[data-disabled] > .ability-cell {
 .tip-body {
   font-size: var(--mantine-font-size-xs);
   line-height: 1.35;
-  color: #3b2a17;
+  color: var(--tip-title);
 }
 
 /* ---------- Janela de loot (baús, Fase 6; protótipo aprovado) ---------- */
 .loot-window {
-  background: radial-gradient(ellipse at 30% 0%, #3a3044, var(--mantine-color-dark-6) 65%);
-  border: 1px solid #6e5331;
+  background: radial-gradient(ellipse at 30% 0%, var(--window-top), var(--mantine-color-dark-6) 65%);
+  border: 1px solid var(--mantine-color-bronze-8);
   box-shadow:
     0 16px 40px rgb(0 0 0 / 0.6),
     inset 0 0 0 2px var(--mantine-color-dark-6),
-    inset 0 0 0 3px rgb(216 180 122 / 0.3);
+    inset 0 0 0 3px color-mix(in srgb, var(--mantine-color-bronze-4) 30%, transparent);
 }
 
 .loot-row {
   padding: 8px 10px;
   border-radius: var(--mantine-radius-sm);
-  background: rgb(20 18 24 / 0.55);
+  background: var(--sunk);
   border: 1px solid var(--mantine-color-dark-4);
 }
 
 .loot-row.mine {
-  border-color: rgb(216 180 122 / 0.6);
-  background: rgb(169 132 79 / 0.12);
+  border-color: color-mix(in srgb, var(--mantine-color-bronze-4) 60%, transparent);
+  background: color-mix(in srgb, var(--mantine-color-bronze-6) 12%, transparent);
 }
 
 .loot-ico {
@@ -3724,7 +3729,7 @@ button[data-disabled] > .ability-cell {
   place-items: center;
   border-radius: 50%;
   background: var(--mantine-color-dark-7);
-  border: 1px solid #6e5331;
+  border: 1px solid var(--mantine-color-bronze-8);
   color: var(--mantine-color-bronze-4);
 }
 
@@ -3732,18 +3737,18 @@ button[data-disabled] > .ability-cell {
 .loot-results {
   padding: 8px;
   border-radius: var(--mantine-radius-sm);
-  background: linear-gradient(#f1e6d0, #e2d2b0);
-  color: #2b1f12;
-  border: 1px solid #8a6a3e;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
+  border: 1px solid var(--tip-edge);
   display: grid;
   gap: 4px;
 }
 
 .loot-results-title {
-  font-family: Cinzel, serif;
+  font-family: var(--mantine-font-family-headings);
   font-weight: 700;
   font-size: var(--mantine-font-size-xs);
-  color: #4a3417;
+  color: var(--tip-title);
 }
 
 .loot-d20 {
@@ -3762,7 +3767,7 @@ button[data-disabled] > .ability-cell {
   height: 22px;
   font-weight: 700;
   font-size: 12px;
-  background: #2b1f12;
+  background: var(--tip-ink);
   color: #f1e6d0;
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
@@ -3773,12 +3778,12 @@ button[data-disabled] > .ability-cell {
 
 /* ---------- Ficha completa (modal; duplo clique no token) ---------- */
 .sheet-window {
-  background: radial-gradient(ellipse at 20% 0%, #2e2836, var(--mantine-color-dark-6) 60%);
-  border: 1px solid #6e5331;
+  background: radial-gradient(ellipse at 20% 0%, var(--window-top), var(--mantine-color-dark-6) 60%);
+  border: 1px solid var(--mantine-color-bronze-8);
   box-shadow:
     0 16px 40px rgb(0 0 0 / 0.6),
     inset 0 0 0 2px var(--mantine-color-dark-6),
-    inset 0 0 0 3px rgb(216 180 122 / 0.3);
+    inset 0 0 0 3px color-mix(in srgb, var(--mantine-color-bronze-4) 30%, transparent);
 }
 
 .sheet-grid {
@@ -3828,7 +3833,7 @@ button[data-disabled] > .ability-cell {
 }
 .journal-group {
   font-family: var(--mantine-font-family-headings);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -4016,4 +4021,206 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
 
 .stair-has-back svg {
   vertical-align: -2px;
+}
+
+/* ---------- Menus (B-104) ---------- */
+
+/* Topo: a largura da própria barra decide se os botões mostram o nome ou só o ícone. */
+.topbar {
+  container: topbar / inline-size;
+}
+
+.top-btn {
+  --button-height: 36px;
+  --button-padding-x: 9px;
+  flex: none;
+}
+
+.top-btn .mantine-Button-label {
+  gap: 6px;
+}
+
+.top-btn-text {
+  display: none;
+}
+
+@container topbar (min-width: 1180px) {
+  .top-btn-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .top-btn.top-search {
+    background: var(--mantine-color-dark-7);
+    border: 1px solid var(--mantine-color-dark-4);
+  }
+}
+
+/* "Sua vez!": um aviso entre dois filetes, sem cara de botão. */
+.your-turn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.2;
+}
+
+.your-turn::before,
+.your-turn::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--mantine-color-bronze-4);
+  opacity: 0.6;
+}
+
+/* Ataques da ficha: um clique rola. */
+.attack-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-7);
+  color: var(--mantine-color-text);
+}
+
+.attack-btn > svg {
+  flex: none;
+  color: var(--mantine-color-bronze-4);
+}
+
+.attack-btn:not(:disabled):hover {
+  border-color: var(--mantine-color-bronze-4);
+}
+
+.attack-btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.attack-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Zoom e enquadrar no canto de baixo do mapa; a barra de construir para antes dele. */
+.map-zoom {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  background: var(--float-bg) !important;
+  border-color: var(--mantine-color-dark-4) !important;
+}
+
+/* O convite do tutorial também fica acima do zoom. */
+body:has(.map-zoom) .tour-offer {
+  transform: translateY(-52px);
+}
+
+.battle-map:has(.map-zoom) .build-dock {
+  bottom: 62px;
+}
+
+/* Cartões de tema em Configurações: a amostra usa as cores do tema que ela mostra, não as do ligado. */
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  color: var(--mantine-color-text);
+}
+
+.theme-card[data-checked] {
+  border-color: var(--mantine-color-bronze-4);
+  box-shadow: inset 0 0 0 1px var(--mantine-color-bronze-4);
+}
+
+.theme-swatch {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid var(--sw-edge);
+  background: var(--sw-panel);
+}
+
+.theme-swatch i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: var(--sw-bar);
+}
+
+.theme-swatch i:nth-child(2) {
+  top: 18px;
+  left: 6px;
+  right: 6px;
+  height: 7px;
+  background: var(--sw-accent);
+}
+
+.theme-swatch i:nth-child(3) {
+  top: 31px;
+  left: 6px;
+  right: 16px;
+  height: 4px;
+  background: var(--sw-text);
+}
+
+[data-theme-card="forja"] {
+  --sw-panel: #1a1512;
+  --sw-bar: #0c0a09;
+  --sw-edge: #c9954e;
+  --sw-accent: linear-gradient(#f0c57e, #935c22);
+  --sw-text: #f0e6d6;
+}
+
+[data-theme-card="astrolabio"] {
+  --sw-panel: #0c1c33;
+  --sw-bar: #071120;
+  --sw-edge: #8d7a57;
+  --sw-accent: #e8c98d;
+  --sw-text: #edf3fb;
+}
+
+[data-theme-card="biombo"] {
+  --sw-panel: #d8c296;
+  --sw-bar: #3a1d16;
+  --sw-edge: #a3683d;
+  --sw-accent: #8d1f1d;
+  --sw-text: #2a1710;
+}
+
+[data-theme-card="grimorio"] {
+  --sw-panel: #1f1b25;
+  --sw-bar: #141218;
+  --sw-edge: #a9844f;
+  --sw-accent: #a9844f;
+  --sw-text: #ece4d4;
+}
+
+/* Toque: alvos de 44 px no celular. */
+@media (hover: none) {
+  .mobile-shell {
+    --ai-size-lg: 44px;
+  }
+
+  .mobile-shell .top-btn {
+    --button-height: 44px;
+  }
+
+  .mobile-pane .mantine-Button-root:not(.mantine-Button-root[data-size^="compact"]) {
+    --button-height: 44px;
+  }
+
+  .mobile-pane .mantine-Input-input:not(textarea) {
+    --input-size: 44px;
+    --input-height: 44px;
+  }
 }

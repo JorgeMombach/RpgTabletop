@@ -9,7 +9,7 @@ import { useApp } from "../store";
 import { memo, useState } from "react";
 
 /** Ouro do 20 natural (L6), o mesmo do resultado no mapa. */
-export const GOLD = "#f3cf6a";
+export const GOLD = "var(--gold)";
 /** Alvos à vista numa linha do log; numa área cheia (até 30), o resto abre num botão. */
 const SHOWN_TARGETS = 8;
 

@@ -5,6 +5,8 @@ import {
   IconArrowUpRight,
   IconCloudFog,
   IconFocusCentered,
+  IconMinus,
+  IconPlus,
   IconHammer,
   IconHandFinger,
   IconHandStop,
@@ -3567,7 +3569,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
       {trackShown && <InitiativeTrack state={state} width={bigScreen ? size.width / BIG_TRACK_ZOOM : size.width} onFocus={glideTo} />}
       {readOnly && !bigScreen && <ViewAsBanner onFit={fit} />}
-      {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 780} onZoom={zoomFromToolbar} onFit={fit} paused={!!state.pause} />}
+      {!readOnly && !compact && <MapZoom onZoom={zoomFromToolbar} onFit={fit} />}
+      {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 720} onFit={fit} paused={!!state.pause} />}
       {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
       {gm && !readOnly && !compact && <BuildDock />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
@@ -4011,7 +4014,7 @@ function BuildHammer({ narrow }: { narrow: boolean }) {
           data-tour="build-hammer"
           size="lg"
           variant={shown ? "filled" : "subtle"}
-          color={shown ? undefined : "gray"}
+          color={shown ? "bronze" : "gray"}
           onClick={toggle}
           aria-label={t("build.title")}
           aria-pressed={shown}
@@ -4022,7 +4025,7 @@ function BuildHammer({ narrow }: { narrow: boolean }) {
         <Button
           data-tour="build-hammer"
           variant={shown ? "filled" : "subtle"}
-          color={shown ? undefined : "gray"}
+          color={shown ? "bronze" : "gray"}
           onClick={toggle}
           leftSection={<IconHammer size={14} />}
           aria-pressed={shown}
@@ -4039,7 +4042,6 @@ const MapToolbar = memo(function MapToolbar({
   gm,
   compact,
   narrow,
-  onZoom,
   onFit,
   paused,
 }: {
@@ -4050,7 +4052,6 @@ const MapToolbar = memo(function MapToolbar({
   compact: boolean;
   /** Mapa estreito: ferramentas só com ícone. */
   narrow: boolean;
-  onZoom: (factor: number) => void;
   onFit: () => void;
 }) {
   const t = useT();
@@ -4072,7 +4073,7 @@ const MapToolbar = memo(function MapToolbar({
               <ActionIcon
                 size="lg"
                 variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
+                color={tool === id ? "bronze" : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
                 data-tour={`tool-${id}`}
                 aria-label={label}
@@ -4120,7 +4121,7 @@ const MapToolbar = memo(function MapToolbar({
               <ActionIcon
                 size="lg"
                 variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
+                color={tool === id ? "bronze" : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
                 data-tour={`tool-${id}`}
                 aria-label={text}
@@ -4132,9 +4133,10 @@ const MapToolbar = memo(function MapToolbar({
               <Button
                 data-tour={`tool-${id}`}
                 variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
+                color={tool === id ? "bronze" : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
                 leftSection={<Icon size={14} />}
+                aria-pressed={tool === id}
               >
                 {text}
               </Button>
@@ -4143,29 +4145,30 @@ const MapToolbar = memo(function MapToolbar({
         ))}
         {gm && tool === "calibrate" && <Button onClick={() => setTool("move")}>{t("map.cancelCalibration")}</Button>}
         {gm && <BuildHammer narrow={narrow} />}
-        <Divider orientation="vertical" mx={2} />
-        <Tooltip label={t("map.zoomOut")}>
-          <ActionIcon onClick={() => onZoom(1 / 1.25)} aria-label={t("map.zoomOut")}>
-            −
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label={t("map.zoomIn")}>
-          <ActionIcon onClick={() => onZoom(1.25)} aria-label={t("map.zoomIn")}>
-            +
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label={t("map.fit")}>
-          {narrow ? (
-            <ActionIcon size="lg" variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
-              <IconFocusCentered size={16} />
-            </ActionIcon>
-          ) : (
-            <Button variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
-              {t("map.fitShort")}
-            </Button>
-          )}
-        </Tooltip>
         {gm && <PauseButton paused={paused} size="lg" />}
+      </MGroup>
+    </Paper>
+  );
+});
+
+/** Zoom e enquadrar, no canto do mapa (B-104): são da vista, não ferramentas, e a barra de cima fica menor. */
+const MapZoom = memo(function MapZoom({ onZoom, onFit }: { onZoom: (factor: number) => void; onFit: () => void }) {
+  const t = useT();
+  const buttons = [
+    { label: t("map.zoomOut"), icon: IconMinus, run: () => onZoom(1 / 1.25) },
+    { label: t("map.zoomIn"), icon: IconPlus, run: () => onZoom(1.25) },
+    { label: t("map.fit"), icon: IconFocusCentered, run: onFit },
+  ];
+  return (
+    <Paper className="map-zoom" p={4} shadow="md" radius="md">
+      <MGroup gap={2} wrap="nowrap">
+        {buttons.map(({ label, icon: Icon, run }) => (
+          <Tooltip key={label} label={label}>
+            <ActionIcon size="lg" onClick={run} aria-label={label}>
+              <Icon size={16} />
+            </ActionIcon>
+          </Tooltip>
+        ))}
       </MGroup>
     </Paper>
   );

@@ -82,6 +82,7 @@ import {
   type SettingsTab,
   type WallMode,
 } from "../optionLabels";
+import { THEME_IDS, THEME_LABEL } from "../themes/themes";
 import type { CommandId } from "./commandList";
 
 /**
@@ -563,11 +564,13 @@ export const OPTION_FAMILIES: readonly OptionFamily[] = [
     pickers: [
       "components/Settings.tsx:lang.label",
       "components/Settings.tsx:volume.overall",
+      "components/Settings.tsx:settings.theme",
       "components/Settings.tsx:settings.mapQuality",
       "components/Settings.tsx:settings.title",
     ],
     options: [
       { id: "lang", label: "lang.label", words: ["words.lang"], target: settings("device") },
+      { id: "theme", label: "settings.theme", words: THEME_IDS.map((id) => THEME_LABEL[id]), target: settings("device") },
       { id: "volume", label: "volume.overall", target: settings("device") },
       { id: "quality", label: "settings.mapQuality", words: MAP_QUALITIES.map((quality) => QUALITY_LABEL[quality]), target: settings("device") },
     ],

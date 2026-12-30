@@ -1,5 +1,5 @@
 import { ActionIcon, Badge, Group, Indicator, Menu, Text, UnstyledButton } from "@mantine/core";
-import { IconDeviceDesktop, IconDice5, IconInfoCircle, IconLogout, IconMap, IconMenu2, IconSwords, IconUser } from "@tabler/icons-react";
+import { IconDeviceDesktop, IconDice5, IconInfoCircle, IconLogout, IconMap, IconMenu2, IconSchool, IconSwords, IconUser, IconWorld } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { useEffect, useState, type ReactNode } from "react";
 import { BattleMap } from "../map/BattleMap";
@@ -11,7 +11,7 @@ import { Logo } from "./Logo";
 import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
 import { JournalButton, JournalWindow } from "./JournalWindow";
-import { WorldMapButton, WorldMapWindow } from "./WorldMapWindow";
+import { WorldMapWindow } from "./WorldMapWindow";
 import { SpellCatalogWindow } from "./SpellCatalogWindow";
 import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
@@ -21,7 +21,9 @@ import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { SettingsButton } from "./Settings";
-import { TourButton, TourOffer } from "../tour/TourLayer";
+import { TourList, TourOffer } from "../tour/TourLayer";
+import { openTourList, trailsFor } from "../tour/runTrail";
+import { openWorldMap } from "./worldMapStore";
 import { showMobileTab, useMobileTab, type MobileTab } from "./mobileTab";
 
 type Tab = MobileTab;
@@ -91,12 +93,10 @@ export function MobileShell({ state }: { state: ClientState }) {
           <PaletteButton />
           <HandoutButton compact />
           <JournalButton />
-          <WorldMapButton />
-          <TourButton gm={state.self.role === "gm"} />
           <SettingsButton state={state} />
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>
-              <ActionIcon variant="default" size="lg" aria-label={t("mobile.menu")}>
+              <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("mobile.menu")}>
                 <IconMenu2 size={18} />
               </ActionIcon>
             </Menu.Target>
@@ -104,6 +104,16 @@ export function MobileShell({ state }: { state: ClientState }) {
               <Menu.Label>
                 {state.self.name} · {t("common.player")}
               </Menu.Label>
+              {state.worlds.length > 0 && (
+                <Menu.Item leftSection={<IconWorld size={14} />} onClick={openWorldMap}>
+                  {t("worldMap.title")}
+                </Menu.Item>
+              )}
+              {trailsFor("player").length > 0 && (
+                <Menu.Item leftSection={<IconSchool size={14} />} onClick={() => openTourList()}>
+                  {t("tour.title")}
+                </Menu.Item>
+              )}
               <Menu.Item leftSection={<IconDeviceDesktop size={14} />} onClick={() => setLayoutChoice("desktop")}>
                 {t("mobile.desktopLayout")}
               </Menu.Item>
@@ -176,6 +186,7 @@ export function MobileShell({ state }: { state: ClientState }) {
       <TurnClockChime />
       <AboutModal opened={about} onClose={() => setAbout(false)} />
       <SheetImportModal gm={false} />
+      <TourList gm={false} />
       <HandoutModal />
       <JournalWindow fullScreen />
       <WorldMapWindow fullScreen />

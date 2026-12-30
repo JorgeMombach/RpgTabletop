@@ -387,7 +387,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
         </div>
         {sheet ? (
           <Tooltip label={t("selected.sheetTip")}>
-            <Button leftSection={<IconBook2 size={14} />} onClick={() => openSheet(c.id)}>
+            <Button variant="default" leftSection={<IconBook2 size={14} />} onClick={() => openSheet(c.id)}>
               {t("selected.sheet")}
             </Button>
           </Tooltip>

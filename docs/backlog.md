@@ -78,6 +78,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
 - **Notas:** —
 
+### B-104 — Menus mais claros e temas (G) · em revisão (o dono aprova pelas fotos)
+- **Por quê:** a auditoria ([design/lapidacao.md](design/lapidacao.md)) achou tudo com o mesmo peso na tela, até quatro botões dourados juntos e texto pequeno. O dono pediu menus melhores e temas mais marcados.
+- **Pronto quando:** menus novos nos quatro temas (Forja, Astrolábio, Biombo do mestre e Grimório), escolha em *Configurações*, conferidos no computador e no celular.
+- **Testes:** `npm test`; em tela, os quatro temas, os tutoriais e o celular. Roteiro em [testes/2.27.md](testes/2.27.md).
+- **Onde mexer:** `client/src/themes/`, `client/src/components/` (`Shell`, `InitiativePanel`, `HpControl`, `DicePanel`, `RightTabs`), [ADR-31](adr/ADR-31-temas-por-variaveis-de-css.md).
+- **Notas:** feito na branch `feat/temas-e-menus` em 2026-12-29. O chat e o log saíram do painel *Dados* e viraram aba, o que revê a decisão de 2026-12-14 de não mexer nele (o dono aprovou as duas abas em 2026-12-29). Não medido: o teste de desempenho do mapa (o desenho dele não mudou). A compressão dos arquivos pelo servidor, também aprovada, vai em branch própria.
+
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
 - **O que faz:** levantar terra, abrir mar, erguer serra e mudar o clima com um pincel; os rios se refazem.

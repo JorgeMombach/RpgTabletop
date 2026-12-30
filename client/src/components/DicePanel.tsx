@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   Code,
+  Collapse,
   Divider,
   Group,
   Menu,
@@ -16,8 +17,9 @@ import {
   Text,
   TextInput,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
-import { IconDice5, IconHeartPlus, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import { IconChevronDown, IconDice5, IconHeartPlus, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize, IconMessage } from "@tabler/icons-react";
 import {
   DICE,
   LIMITS,
@@ -37,13 +39,13 @@ import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { bringLogBack, CAN_POP_OUT, popOutLog } from "../logWindow";
 import { allCombatants, fmtMod, playerLabel } from "../format";
+import { goToLog } from "../logSight";
 import { useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
 import { LiveRollLog } from "./RollLog";
-import { goToLog } from "../logSight";
 import { ChatBar } from "./ChatBar";
 import { AimButton, MarkedAreaHint } from "./AimButton";
 import { aimFields, healAimFields } from "../aim";
@@ -174,6 +176,35 @@ function QuickPick({
   );
 }
 
+/** Até quantos ataques viram botão; com mais, a lista com busca aparece junto. */
+const ATTACK_BUTTONS = 4;
+
+/** Ataques da ficha à vista: um clique rola, sem abrir lista. */
+function AttackButtons({ items, blocked, onPick }: { items: QuickItem[]; blocked: boolean; onPick: (item: QuickItem) => void }) {
+  const t = useT();
+  return (
+    <Stack gap={4}>
+      {items.map((item) => (
+        <UnstyledButton
+          key={item.id}
+          className="attack-btn"
+          disabled={blocked && quickRollOf(item) !== null}
+          aria-label={t("dice.attackRoll", { name: item.name })}
+          onClick={() => onPick(item)}
+        >
+          <IconSword size={16} aria-hidden />
+          <Text span size="sm" fw={700} truncate title={item.name} style={{ flex: 1, minWidth: 0 }}>
+            {item.name}
+          </Text>
+          <Text span size="sm" c="dimmed" style={{ flex: "none" }}>
+            {[item.bonus !== undefined ? fmtMod(item.bonus) : null, item.damage].filter(Boolean).join(" · ")}
+          </Text>
+        </UnstyledButton>
+      ))}
+    </Stack>
+  );
+}
+
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <Text size="xs" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.04em" }}>
@@ -218,8 +249,6 @@ function FormulaHelp({ onPick }: { onPick: (expr: string) => void }) {
 
 export function DicePanel({ state, inline = false }: { state: ClientState; inline?: boolean }) {
   const t = useT();
-  const logDetached = useApp((s) => s.logDetached) && !inline;
-  const logOut = useApp((s) => s.logOut);
   const gm = state.self.role === "gm";
   const { combat, rolls } = state.battle;
   const saved = useState(readAttack)[0];
@@ -230,6 +259,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   const [attackMod, setAttackMod] = useState<string | number>(saved.mod);
   const [damage, setDamage] = useState(saved.damage);
   const [crit, setCrit] = useState(false);
+  const [more, setMore] = useState(false);
+  const [asking, setAsking] = useState(false);
   // Mestre rola atrás do escudo por padrão (SPEC E16); desmarca para mostrar.
   const [hidden, setHidden] = useState(gm);
   // Jogador: rolagem às cegas, só o mestre vê o resultado (Passo 6).
@@ -251,6 +282,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
 
   // O selecionado ganha de quem está na vez (E26); como confundia, o painel diz de quem é a vez e troca num clique (B-84).
   const turnOf = current && current.id !== asId && side.some((c) => c.id === current.id) ? current : undefined;
+
+  const hasPlayers = state.players.some((p) => p.role === "player");
 
   // Trava por turno: o servidor também recusa; aqui só desabilita e explica.
   const me = state.self.id;
@@ -386,6 +419,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   // Os formulários (ataque, dano, dados livres) não mudam com a vida, o log ou a vez de ninguém: redesenhavam a cada
   // envio do servidor (~10 ms no build numa cena pesada, B-70). Ficam guardados enquanto o que mostram não muda; as
   // ações leem as funções mais novas (com o estado atual) pela referência.
+  // Quantidade e modificador valem para os dados soltos mesmo com as opções recolhidas: o botão diz o que está mudado.
+  const dice = Math.trunc(Number(count)) || 1;
+  const changed = [dice > 1 ? t("dice.moreCount", { n: dice }) : null, Number(mod) ? fmtMod(Math.trunc(Number(mod))) : null].filter(Boolean).join(", ");
   const latest = useRef({ rollAttack, rollDamage, rollHealing, rollDie, rollExpr });
   latest.current = { rollAttack, rollDamage, rollHealing, rollDie, rollExpr };
   const forms = useMemo(
@@ -450,13 +486,15 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           </Tooltip>
         </Group>
         <MarkedAreaHint />
-        <Tooltip label={t("dice.critTip")}>
-          <Checkbox
-            checked={crit}
-            onChange={(e) => setCrit(e.currentTarget.checked)}
-            label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")}
-          />
-        </Tooltip>
+        {(crit || damage.trim()) && (
+          <Tooltip label={t("dice.critTip")}>
+            <Checkbox
+              checked={crit}
+              onChange={(e) => setCrit(e.currentTarget.checked)}
+              label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")}
+            />
+          </Tooltip>
+        )}
 
         <Divider label={t("dice.free")} labelPosition="left" />
         <SimpleGrid cols={4} spacing={6} verticalSpacing={6}>
@@ -472,35 +510,6 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           ))}
         </SimpleGrid>
 
-        <Group grow gap="sm" align="flex-start">
-          <NumberInput
-            label={<Abbr title={t("dice.countTitle")}>{t("dice.count")}</Abbr>}
-            min={1}
-            max={LIMITS.dice.count}
-            allowDecimal={false}
-            allowNegative={false}
-            clampBehavior="strict"
-            value={count}
-            onChange={setCount}
-          />
-          <NumberInput label={t("dice.modifier")} allowDecimal={false} value={mod} onChange={setMod} />
-        </Group>
-
-        <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollExpr(e)}>
-          <TextInput
-            style={{ flex: 1, minWidth: 0 }}
-            value={expr}
-            maxLength={LIMITS.dice.exprLength}
-            onChange={(e) => setExpr(e.currentTarget.value)}
-            placeholder={t("dice.exprPlaceholder")}
-            aria-label={t("dice.expr")}
-            rightSection={<FormulaHelp onPick={setExpr} />}
-          />
-          <Button type="submit" disabled={blocked || !expr.trim()}>
-            {t("dice.roll")}
-          </Button>
-        </Group>
-
         {gm ? (
           <Checkbox
             checked={hidden}
@@ -513,9 +522,52 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             <Checkbox checked={secret} onChange={(e) => setSecret(e.currentTarget.checked)} label={t("dice.secret")} w="fit-content" />
           </Tooltip>
         )}
+
+        <Button
+          variant="subtle"
+          color="gray"
+          justify="space-between"
+          aria-expanded={more}
+          rightSection={<IconChevronDown size={14} style={{ transform: more ? "rotate(180deg)" : undefined }} />}
+          onClick={() => setMore((open) => !open)}
+        >
+          {changed ? t("dice.moreOn", { what: changed }) : t("dice.more")}
+        </Button>
+        <Collapse expanded={more}>
+          <Stack gap="sm">
+            <Group grow gap="sm" align="flex-start">
+              <NumberInput
+                label={<Abbr title={t("dice.countTitle")}>{t("dice.count")}</Abbr>}
+                min={1}
+                max={LIMITS.dice.count}
+                allowDecimal={false}
+                allowNegative={false}
+                clampBehavior="strict"
+                value={count}
+                onChange={setCount}
+              />
+              <NumberInput label={t("dice.modifier")} allowDecimal={false} value={mod} onChange={setMod} />
+            </Group>
+
+            <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollExpr(e)}>
+              <TextInput
+                style={{ flex: 1, minWidth: 0 }}
+                value={expr}
+                maxLength={LIMITS.dice.exprLength}
+                onChange={(e) => setExpr(e.currentTarget.value)}
+                placeholder={t("dice.exprPlaceholder")}
+                aria-label={t("dice.expr")}
+                rightSection={<FormulaHelp onPick={setExpr} />}
+              />
+              <Button type="submit" disabled={blocked || !expr.trim()}>
+                {t("dice.roll")}
+              </Button>
+            </Group>
+          </Stack>
+        </Collapse>
       </>
     ),
-    [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret],
+    [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret, more, changed],
   );
 
   return (
@@ -523,13 +575,17 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       title={t("dice.title")}
       anchor="dice"
       aside={
-        // O chat e o log ficam no fim do painel, abaixo de todos os dados (B-84).
-        !logDetached &&
-        !logOut && (
-          <Button variant="subtle" color="gray" size="compact-xs" leftSection={<IconMessage size={14} />} onClick={goToLog}>
+        gm && !state.battle.rolls.request ? (
+          <Tooltip label={t("dice.askTip")}>
+            <Button variant="subtle" size="compact-sm" disabled={!hasPlayers} aria-expanded={asking} onClick={() => setAsking((open) => !open)}>
+              {t("dice.ask")}
+            </Button>
+          </Tooltip>
+        ) : inline ? (
+          <Button variant="subtle" size="compact-sm" leftSection={<IconMessage size={14} />} onClick={goToLog}>
             {t("dice.goToLog")}
           </Button>
-        )
+        ) : undefined
       }
     >
       {gm && side.length > 0 && (
@@ -556,10 +612,15 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         </Group>
       )}
 
-      {!gm && combat.active && <TurnLock state={state} myTurn={myTurn} requested={requested} reactionOpen={reactionOpen} reactionUsed={reactionUsed} />}
+      {!gm && combat.active && (!myTurn || requested) && (
+        // Sempre em cima, também quando o log sobe: o *Usar reação* não pode ficar embaixo da lista.
+        <div style={{ order: -2 }}>
+          <TurnLock state={state} myTurn={myTurn} requested={requested} reactionOpen={reactionOpen} reactionUsed={reactionUsed} />
+        </div>
+      )}
       {!gm && !combat.active && outside !== "free" && <OutsideLock state={state} requested={requested} />}
       {gm && !combat.active && <OutsideControl mode={outside} />}
-      {gm && <RequestControl state={state} />}
+      {gm && <RequestControl state={state} open={asking} onOpen={setAsking} />}
       {waiting && (
         <Text size="xs" c="dimmed">
           {t("dice.waiting")}
@@ -567,6 +628,12 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       )}
 
       {who && quick.length > 0 && (
+        <>
+          <SectionTitle>{t("dice.quickAttacks", { name: who.name })}</SectionTitle>
+          <AttackButtons items={quick.slice(0, ATTACK_BUTTONS)} blocked={blocked} onPick={(a) => void quickAttack(a, false)} />
+        </>
+      )}
+      {who && quick.length > ATTACK_BUTTONS && (
         <QuickPick
           label={t("dice.quickAttacks", { name: who.name })}
           placeholder={t("dice.pickAttack")}
@@ -602,14 +669,45 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
 
       {forms}
 
-      <Divider />
-      <LogHeader canDetach={!inline} />
-      {logOut && !inline ? (
+      {inline && (
+        // Travado (fora da vez), os campos não servem: o chat e o log sobem para antes deles.
+        <Stack gap="sm" data-log-box style={{ order: blocked ? -1 : undefined }}>
+          <Divider label={t("dice.goToLog")} labelPosition="left" />
+          <Log.ChatBar />
+          <Log.LiveRollLog selfId={state.self.id} />
+        </Stack>
+      )}
+    </Panel>
+  );
+}
+
+/** Chat e log na coluna da direita: aba própria, para não ficarem no fim do painel de dados (B-104). */
+export function LogPanel({ selfId, shown }: { selfId: string; shown: boolean }) {
+  const t = useT();
+  const logDetached = useApp((s) => s.logDetached);
+  const logOut = useApp((s) => s.logOut);
+  const away = logOut || logDetached;
+  return (
+    <Panel
+      title={t("dice.goToLog")}
+      anchor="log"
+      aside={
+        // Destacar o log numa janela (E22). Animar rolagens fica em Configurações → Este dispositivo (B-32).
+        !away && (
+          <Tooltip label={t(CAN_POP_OUT ? "logWindow.detachTip" : "logWindow.floatTip")}>
+            <ActionIcon size={24} aria-label={t(CAN_POP_OUT ? "logWindow.open" : "logWindow.float")} onClick={() => popOutLog()}>
+              <IconWindowMaximize size={16} />
+            </ActionIcon>
+          </Tooltip>
+        )
+      }
+    >
+      {logOut ? (
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Text size="xs" c="dimmed">
             {t("logWindow.isOut")}
           </Text>
-          <Button size="compact-xs" variant="default" onClick={bringLogBack} style={{ flex: "none" }}>
+          <Button variant="default" onClick={bringLogBack} style={{ flex: "none" }}>
             {t("logWindow.bringBack")}
           </Button>
         </Group>
@@ -620,26 +718,11 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       ) : (
         <Stack gap="sm" data-log-box>
           <Log.ChatBar />
-          <Log.LiveRollLog selfId={state.self.id} />
+          {/* Com a aba fechada, a lista não é montada: cada rolagem não redesenha o que ninguém vê. */}
+          {shown && <Log.LiveRollLog selfId={selfId} />}
         </Stack>
       )}
     </Panel>
-  );
-}
-
-/** Cabeçalho do log (E22): destacar o log numa janela. Animar rolagens fica em Configurações → Este dispositivo (B-32). */
-function LogHeader({ canDetach }: { canDetach: boolean }) {
-  const t = useT();
-  const logDetached = useApp((s) => s.logDetached || s.logOut) || !canDetach;
-  if (logDetached) return null;
-  return (
-    <Group justify="flex-end" wrap="nowrap" gap="xs">
-      <Tooltip label={t(CAN_POP_OUT ? "logWindow.detachTip" : "logWindow.floatTip")}>
-        <ActionIcon size="sm" aria-label={t(CAN_POP_OUT ? "logWindow.open" : "logWindow.float")} onClick={() => popOutLog()}>
-          <IconWindowMaximize size={16} />
-        </ActionIcon>
-      </Tooltip>
-    </Group>
   );
 }
 
@@ -714,9 +797,8 @@ function OutsideLock({ state, requested }: { state: ClientState; requested: bool
 }
 
 /** Mestre: pedir uma rolagem fora da vez (ex.: "Resistência DES") a todos ou a alguns jogadores. */
-function RequestControl({ state }: { state: ClientState }) {
+function RequestControl({ state, open, onOpen }: { state: ClientState; open: boolean; onOpen: (open: boolean) => void }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [who, setWho] = useState<string[]>([]);
   const request = state.battle.rolls.request;
@@ -735,20 +817,13 @@ function RequestControl({ state }: { state: ClientState }) {
       </Alert>
     );
 
-  if (!open)
-    return (
-      <Tooltip label={t("dice.askTip")}>
-        <Button variant="default" disabled={players.length === 0} onClick={() => setOpen(true)}>
-          {t("dice.ask")}
-        </Button>
-      </Tooltip>
-    );
+  if (!open) return null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const res = await act("roll:request", { label, playerIds: who });
     if (res.ok) {
-      setOpen(false);
+      onOpen(false);
       setLabel("");
       setWho([]);
     }
@@ -773,7 +848,7 @@ function RequestControl({ state }: { state: ClientState }) {
         comboboxProps={{ withinPortal: true }}
       />
       <Group justify="flex-end" gap="xs">
-        <Button variant="default" onClick={() => setOpen(false)}>
+        <Button variant="default" onClick={() => onOpen(false)}>
           {t("common.close")}
         </Button>
         <Button type="submit" disabled={!label.trim()}>

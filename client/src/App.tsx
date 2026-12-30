@@ -7,7 +7,7 @@ import { IS_PHOTO_WINDOW } from "./photo/photoMode";
 import { PhotoWindow } from "./photo/PhotoWindow";
 import { Shell } from "./components/Shell";
 import { useApp } from "./store";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 export function App() {
   const state = useApp((s) => s.state);
@@ -16,6 +16,11 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-fx", reduceFx);
   }, [reduceFx]);
+  // Tema da interface (B-104): as cores saem do CSS por este atributo. Antes da primeira pintura, para não piscar.
+  const theme = useApp((s) => s.theme);
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
   // Janela escondida que desenha a foto de uma cena para a IA: só o mapa.
   if (IS_PHOTO_WINDOW) return <PhotoWindow />;
   // Janela do log (outro monitor): nem tela de entrada, nem mesa; só o log.

@@ -1,4 +1,4 @@
-import { ActionIcon, Badge, Group, Kbd, Modal, SimpleGrid, Stack, Text, Tooltip } from "@mantine/core";
+import { Badge, Group, Kbd, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
 import { IconKeyboard } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { Fragment, memo, useEffect } from "react";
@@ -76,18 +76,6 @@ export function Shortcuts({ state }: { state: ClientState }) {
     return () => window.removeEventListener("keydown", down);
   }, [gm, active]);
   return <ShortcutsHelp gm={gm} />;
-}
-
-/** Botão da barra do topo que abre a ajuda. */
-export function ShortcutsButton() {
-  const t = useT();
-  return (
-    <Tooltip label={t("keys.button")}>
-      <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => useShortcutsHelp.setState({ open: true })} aria-label={t("keys.title")}>
-        <IconKeyboard size={18} />
-      </ActionIcon>
-    </Tooltip>
-  );
 }
 
 /** A ajuda monta todas as linhas: em `memo`, para não refazer tudo (fechada) a cada envio do servidor. */

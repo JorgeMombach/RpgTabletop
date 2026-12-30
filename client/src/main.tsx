@@ -1,6 +1,7 @@
 import "@fontsource/alegreya-sans/400.css";
 import "@fontsource/alegreya-sans/500.css";
 import "@fontsource/alegreya-sans/700.css";
+import "@fontsource/cinzel/400.css";
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "@mantine/core/styles.css";
@@ -14,6 +15,8 @@ import { App } from "./App";
 import { useT } from "./i18n";
 import "./session";
 import "./styles.css";
+import "./themes/textures.css";
+import "./themes/themes.css";
 // antes de qualquer palco do Konva: camada que não escuta o mouse não refaz o canvas de clique (B-63)
 import "./map/konvaHit";
 // e a densidade das camadas dele no telefone (B-62)

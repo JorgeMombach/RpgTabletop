@@ -53,6 +53,7 @@ import { nextSessionNumber, recapDraft } from "../recap";
 import { socket } from "../socket";
 import { useApp } from "../store";
 import { askJournalConflicts } from "./EditConflict";
+import { TopButton } from "./TopButton";
 
 export const TAG_ICON: Record<JournalTag, Icon> = { session: IconCalendar, quest: IconFlag, npc: IconUser, place: IconMapPin, other: IconNotes };
 const TAG_LABEL: Record<JournalTag, MessageKey> = {
@@ -169,7 +170,7 @@ export function groupEntries(entries: JournalEntry[], query: string, tag: Journa
 }
 
 /** Botão do livro (topo): o mestre sempre; o jogador só com alguma entrada liberada, com bolinha se há novidade. */
-export function JournalButton({ size = "lg" }: { size?: "md" | "lg" }) {
+export function JournalButton() {
   const t = useT();
   const gm = useApp((s) => s.state?.self.role === "gm");
   const journal = useApp((s) => s.journal);
@@ -177,13 +178,14 @@ export function JournalButton({ size = "lg" }: { size?: "md" | "lg" }) {
   if (!gm && journal.length === 0) return null;
   const news = !gm && hasNews(journal, seenAt);
   return (
-    <Tooltip label={t("journal.title")}>
-      <Indicator disabled={!news} color="bronze" size={8} offset={3} processing>
-        <ActionIcon variant="default" size={size} aria-label={news ? t("journal.openNews") : t("journal.title")} onClick={() => void openJournal()}>
-          <IconBook size={18} />
-        </ActionIcon>
-      </Indicator>
-    </Tooltip>
+    <Indicator disabled={!news} color="bronze" size={8} offset={3} processing>
+      <TopButton
+        tip={news ? t("journal.openNews") : t("journal.title")}
+        text={t("top.journalShort")}
+        icon={<IconBook size={18} />}
+        onClick={() => void openJournal()}
+      />
+    </Indicator>
   );
 }
 

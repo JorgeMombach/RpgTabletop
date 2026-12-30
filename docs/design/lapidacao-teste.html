@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lapidação da interface: temas</title>
+<!-- Página de teste (ADR-22) de docs/design/lapidacao.md. Protótipo: turno, seleção, abas e dados respondem; o resto é desenho. -->
+<style>
+  @font-face { font-family: "Alegreya Sans"; font-weight: 400; src: url("../../node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url("../../node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-500-normal.woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url("../../node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 900; src: url("../../node_modules/@fontsource/alegreya-sans/files/alegreya-sans-latin-900-normal.woff2"); }
+  @font-face { font-family: "Cinzel"; font-weight: 400; src: url("../../node_modules/@fontsource/cinzel/files/cinzel-latin-400-normal.woff2"); }
+  @font-face { font-family: "Cinzel"; font-weight: 700; src: url("../../node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2"); }
+  @font-face { font-family: "MedievalSharp"; font-weight: 400; src: url("../../node_modules/@fontsource/medievalsharp/files/medievalsharp-latin-400-normal.woff2"); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #191817; color: #ebe7df; font: 400 17px/1.5 "Alegreya Sans", "Segoe UI", sans-serif; }
+  .pagina { max-width: 1488px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1, h2 { font-weight: 700; line-height: 1.25; margin: 0; text-wrap: balance; }
+  h1 { font-size: 30px; } h2 { font-size: 22px; margin-top: 36px; }
+  .pagina > p { max-width: 72ch; color: #c3beb4; margin: 6px 0 16px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .escolha { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px 20px; }
+  .escolha > div { position: relative; }
+  .mini { position: relative; overflow: hidden; }
+  .escolha > div > button { width: 100%; min-height: 44px; padding: 6px 0; text-align: left; border: 0; background: none; font-weight: 700; }
+  .escolha > div > button::before { content: ""; position: absolute; inset: 0; }
+  .escolha > div > button[aria-pressed="true"]::before { outline: 3px solid #fff; outline-offset: 4px; }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .opcoes button { min-height: 44px; padding: 0 16px; border: 1px solid #6a655c; background: none; font-weight: 700; } .opcoes button[aria-pressed="true"] { background: #ebe7df; color: #191817; }
+  .palco { position: relative; overflow: hidden; } .palco > img { display: block; width: 100%; } .lado { max-width: 375px; }
+  .escala { transform-origin: 0 0; }
+  [hidden] { display: none !important; }
+
+  /* ================= estrutura única: os temas só trocam variáveis, material e medalhão ================= */
+  .t { position: relative; font-size: 15px; line-height: 1.3; font-variant-numeric: lining-nums tabular-nums; color: var(--tx); background: var(--bg); overflow: hidden; }
+  .t button { border: 0; background: none; padding: 0; }
+  .t button:focus-visible, .escolha > div > button:focus-visible, .opcoes button:focus-visible { outline: 2px solid var(--ac, #fff); outline-offset: 2px; }
+  .t .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .t h3, .t h4 { font-family: var(--hf); font-weight: var(--hw, 700); color: var(--ac); margin: 0; line-height: 1.15; }
+  .cap { display: block; flex: none; }
+  .mapa { background: #2a1a12 url("previas/lapidacao/mapa.webp") center / cover; }
+  .cresce { flex: 1; min-width: 0; } .fila { display: flex; align-items: center; gap: 8px; }
+  .poli { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .t.d { width: 1440px; height: 900px; display: grid; grid-template: 56px 1fr / 312px 1fr 332px; }
+  .cab { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; padding: 0 20px; background: var(--cab); background-image: var(--cabt, none); border-bottom: 1px solid var(--ln); color: var(--ctx, var(--tx)); z-index: 3; }
+  .marca { font: var(--hw, 700) 20px var(--hf); color: var(--cac, var(--ac)); }
+  .txt { min-height: 36px; padding: 0 4px; display: inline-flex; align-items: center; gap: 7px; font-weight: 500; } .txt:hover { text-decoration: underline; text-underline-offset: 4px; } .cab .txt.on { color: var(--cac, var(--ac)); font-weight: 700; box-shadow: inset 0 -2px; }
+  .campo { height: 38px; min-width: 0; padding: 0 10px; display: flex; align-items: center; background: var(--cp); color: var(--ap); border: 1px solid var(--ln); border-radius: var(--ra); }
+  .procura { margin: 0 auto; width: 300px; height: 34px; gap: 8px; } .cab .campo { background: var(--ccp, var(--cp)); color: var(--ctx, var(--ap)); }
+  .folha { position: relative; padding: 16px 18px 12px; display: flex; flex-direction: column; background: var(--pn); background-image: var(--pt, none); min-height: 0; overflow: hidden; } .folha > * { flex: none; }
+  .abas { display: flex; gap: 4px; margin: 0 0 14px; } .abas button { min-height: 34px; padding: 0 12px; font-weight: 700; color: var(--ap); border-radius: var(--ra); } .abas button:hover { color: var(--tx); }
+  .abas .on { color: var(--ac); box-shadow: inset 0 -2px; border-radius: 0; }
+  .turno { display: grid; grid-template-columns: 92px 1fr; gap: 0 14px; } .turno h3 { font-size: 25px; } .turno p, .ficha p { margin: 3px 0 0; color: var(--ap); }
+  .pri { min-height: 40px; padding: 0 16px !important; font-weight: 700; font-size: 16px; background: var(--bt) !important; color: var(--btx) !important; border-radius: var(--ra); } .pri:hover { filter: brightness(1.12); }
+  .gastos { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; margin-top: 10px; } .gastos button { min-height: 30px; display: flex; align-items: center; gap: 9px; }
+  .gastos i { width: 12px; height: 12px; border: 1.5px solid var(--ac); border-radius: var(--gr, 0); transform: var(--gt, none); } .gastos [aria-pressed="false"] i { background: var(--ac); } .gastos [aria-pressed="true"] { color: var(--ap); text-decoration: line-through; }
+  .folha .ordem { flex: 0 1 auto; list-style: none; margin: 10px 0 0; padding: 0; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--ap) transparent; }
+  .volta { display: flex; align-items: center; gap: 10px; height: 26px; font-size: 14px; font-weight: 700; color: var(--ac); } .volta::before, .volta::after { content: ""; flex: 1; height: 1px; background: var(--ln); }
+  .verso { width: 100%; display: grid; grid-template-columns: 24px 38px 1fr auto; align-items: center; gap: 10px; min-height: 50px; padding: 0 6px 0 0 !important; text-align: left; border-bottom: 1px solid var(--ln) !important; }
+  .verso:hover { background: var(--sel); } .verso[aria-pressed="true"] { background: var(--sel); box-shadow: inset 0 0 0 1px var(--ac); }
+  .verso .n { font: var(--hw, 700) 16px var(--hf); color: var(--ac); text-align: right; } .verso b { font-weight: 500; font-size: 17px; } .verso small { display: block; font-size: 14px; color: var(--al); } .verso .pv { color: var(--ap); } .verso .f { color: var(--al); font-weight: 700; } .verso .tr { display: none; }
+  .resto { margin: 10px 0 0; color: var(--ap); } .resto button { color: var(--tx); text-decoration: underline; text-underline-offset: 3px; min-height: 28px; }
+  .meio { position: relative; min-width: 0; } .meio .mapa { position: absolute; inset: 0; }
+  .ferr { position: absolute; z-index: 1; left: 50%; top: 10px; transform: translateX(-50%); display: flex; padding: 4px; background: var(--fb, var(--pn)); background-image: var(--ft, var(--pt, none)); color: var(--ftx, var(--tx)); border-radius: var(--ra); box-shadow: 0 4px 12px rgb(0 0 0 / .45); }
+  .ferr button { height: 40px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500; white-space: nowrap; border-radius: var(--ra); } .ferr button:hover { background: rgb(128 128 128 / .2); } .ferr .on { background: var(--lig) !important; color: var(--ligx); font-weight: 700; }
+  .pe { position: absolute; z-index: 1; right: 10px; bottom: 10px; display: flex; align-items: center; padding: 0 0 0 6px; background: var(--fb, var(--pn)); background-image: var(--ft, var(--pt, none)); color: var(--ftx, var(--tx)); border-radius: var(--ra); box-shadow: 0 4px 12px rgb(0 0 0 / .45); } .pe button { height: 42px; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-weight: 500; }
+  .ceu { width: 56px; height: 56px; border-radius: 50%; margin: -8px 4px -4px; border: 2px solid var(--ar, var(--ac)); display: grid; place-items: end center; padding-bottom: 7px; font-size: 13px; font-weight: 700; color: #1a1208; background: radial-gradient(circle at 68% 32%, #f6dc8e 0 9px, transparent 10px), linear-gradient(#8fc0e2 45%, #e6eee9); }
+  .ficha { display: grid; grid-template-columns: 72px 1fr; gap: 14px; } .ficha h3 { font-size: 23px; }
+  .vida { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; } .vida b { font: var(--hw, 700) 38px/1 var(--hf); } .vida b.f { color: var(--al); } .vida span { color: var(--ap); font-size: 17px; }
+  .fio { height: 8px; margin: 7px 0 10px; background: var(--tri, var(--cp)); border-radius: var(--ra); overflow: hidden; } .fio i { display: block; height: 100%; background: var(--ok); transition: width .25s; } .fio i.f { background: var(--alb, var(--al)); }
+  .linha { min-height: 38px; padding: 0 12px !important; font-weight: 700; border: 1px solid var(--bl, var(--ap)) !important; border-radius: var(--ra); } .linha:hover { background: var(--sel); }
+  .atr { display: flex; justify-content: space-between; margin: 12px 0 8px; text-align: center; } .atr div { font-size: 13px; color: var(--ap); } .atr b { display: block; font-size: 18px; color: var(--tx); }
+  .sec { display: flex; align-items: baseline; justify-content: space-between; margin: 12px 0 0; } .sec h4 { font-size: 18px; } .cond { color: var(--al); font-weight: 500; }
+  .golpe { width: 100%; min-height: 42px; display: flex; align-items: center; gap: 10px; text-align: left; border-bottom: 1px solid var(--ln) !important; } .golpe b { font-weight: 500; font-size: 17px; flex: 1; } .golpe span { color: var(--ap); } .golpe .ic { color: var(--ac); } .golpe:hover { background: var(--sel); }
+  .modo { display: flex; gap: 18px; } .modo button { min-height: 30px; color: var(--ap); } .modo .on { color: var(--ac); font-weight: 700; box-shadow: inset 0 -2px; }
+  .dados { display: flex; justify-content: space-between; margin: 6px -4px 8px; } .dados button { width: 40px; height: 44px; color: var(--ac); border-radius: var(--ra); } .dados button:hover { background: var(--sel); }
+  .cronica { margin: 6px 0 0; padding: 0; list-style: none; } .cronica li { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 50px; border-bottom: 1px solid var(--ln); } .cronica li:last-child { border: 0; } .cronica small { display: block; font-size: 14px; color: var(--ap); } .cronica b { font: var(--hw, 700) 26px var(--hf); color: var(--ac); }
+
+  /* ---------- disposição "mapa aberto": a coluna esquerda vira uma faixa no topo ---------- */
+  .aberta.d { display: block; } .aberta .cab { height: 56px; }
+  .aberta .meio { position: absolute; inset: 56px 0 0; }
+  .aberta .folha { position: absolute; z-index: 2; } .aberta .dir { right: 14px; top: 70px; width: 332px; max-height: 816px; box-shadow: 0 8px 22px rgb(0 0 0 / .5); }
+  .aberta .esq { left: 104px; right: 360px; top: 70px; padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; flex-direction: row; gap: 8px; align-items: flex-start; }
+  .aberta .esq .abas, .aberta .extra, .aberta .volta { display: none; }
+  .aberta .turno { width: 304px; padding: 12px 14px 8px; background: var(--pn); background-image: var(--pt, none); box-shadow: 0 8px 18px rgb(0 0 0 / .45); border-radius: var(--ra); }
+  .aberta .turno .gastos { grid-template-columns: repeat(2, 1fr); margin-top: 6px; }
+  .aberta .folha .ordem { flex: 1; margin: 0; display: flex; gap: 5px; overflow: visible; } .aberta .ordem li { flex: 1 1 0; min-width: 0; max-width: 108px; }
+  .aberta .verso { display: flex; flex-direction: column; gap: 3px; padding: 7px 2px 8px !important; min-height: 0; border: 0 !important; background: var(--pn); background-image: var(--pt, none); box-shadow: 0 6px 12px rgb(0 0 0 / .45); border-radius: var(--ra); text-align: center; } .aberta .verso[aria-pressed="true"] { outline: 3px solid var(--ar, var(--ac)); outline-offset: -3px; }
+  .aberta .verso .n { line-height: 1; } .aberta .verso b { font-size: 15px; } .aberta .verso small, .aberta .cheia b, .aberta .cheia .pv { display: none; } .aberta .verso .pv { font-size: 14px; } .aberta .cheia .tr { display: block; width: 42px; height: 5px; background: var(--tri, var(--cp)); } .tr i { display: block; height: 100%; background: var(--ok); } .tr i.f { background: var(--alb, var(--al)); }
+  .aberta .ferr { left: 14px; top: 14px; transform: none; flex-direction: column; width: 78px; } .aberta .ferr button { height: 54px; flex-direction: column; gap: 2px; font-size: 14px; padding: 0; }
+  .aberta .pe { right: 360px; bottom: 14px; }
+
+  /* ---------- celular ---------- */
+  .t.c { width: 375px; height: 812px; display: flex; flex-direction: column; font-size: 16px; background: var(--pn); background-image: var(--pt, none); }
+  .c .corpo { flex: 1; min-height: 0; overflow: hidden; padding: 18px 16px; } .c .campo, .c .linha, .c .pri, .c .golpe { min-height: 48px; } .c .turno { grid-template-columns: 104px 1fr; } .c .pri { margin-top: 10px; }
+  .c .nav { display: flex; background: var(--cab); background-image: var(--cabt, none); color: var(--ctx, var(--ap)); border-top: 1px solid var(--ln); } .c .nav button { flex: 1; height: 64px; display: grid; place-content: center; justify-items: center; gap: 3px; font-size: 14px; } .c .nav .ic { width: 23px; height: 23px; } .c .nav .on { background: var(--lig); color: var(--ligx); font-weight: 700; }
+
+  /* ================= 1. FORJA: ferro escuro, bronze gravado, brasa ================= */
+  .forja { --bg: #0c0a09; --pn: #1a1512; --pt: linear-gradient(rgb(255 190 120 / .05), transparent 220px), var(--g-ferro); --cab: #120e0c; --tx: #f0e6d6; --ap: #bfae97; --ac: #e2b46c; --ln: #4a392a; --cp: #0d0a08; --sel: rgb(214 92 40 / .2); --bt: linear-gradient(#f0c57e, #b67b35 55%, #935c22); --btx: #1c0f04; --lig: linear-gradient(#7d3014, #55200e); --ligx: #ffe2b8; --al: #ff8e6b; --alb: #d8532b; --ok: #c99a4b; --bl: #7a5c3b; --hf: Cinzel, serif; --ra: 2px; --gt: rotate(45deg); }
+  .forja .folha:not(.corpo), .forja .ferr, .aberta.forja .turno { border: 14px solid transparent; border-image: var(--m-forja) 28 / 14px; background-clip: border-box; background-origin: border-box; }
+  .forja.colunas .folha { padding: 8px 10px 4px; } .forja .ferr { padding: 0; border-width: 8px; border-image-width: 10px; } .aberta.forja .esq { border: 0 !important; } .aberta.forja .turno { padding: 0; width: 310px; } .forja .meio { box-shadow: inset 0 0 0 1px #4a392a; }
+  .forja .pri { clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%); padding: 0 20px !important; }
+  .aberta.forja .verso { box-shadow: inset 0 0 0 1px #8d6a3e, 0 6px 12px rgb(0 0 0 / .5); }
+
+  /* ================= 2. FELTRO: mesa de jogo, feltro verde, nogueira e latão ================= */
+  .feltro { --bg: #1d110a; --pn: #15463a; --pt: var(--g-feltro); --cab: #2b1a10; --cabt: linear-gradient(rgb(22 10 4 / .45), rgb(22 10 4 / .45)), url("../../client/public/objetos/madeira_escura_cor.jpg"); --ctx: #f4e8d0; --cac: #edc777; --tx: #f8f1df; --ap: #c3d6c6; --ac: #f0cd80; --ln: #2f6757; --cp: #0c2e26; --sel: rgb(240 205 128 / .16); --bt: linear-gradient(#f7dc9c, #cf9c45); --btx: #2a1705; --lig: linear-gradient(#f7dc9c, #cf9c45); --ligx: #2a1705; --al: #ffb09c; --alb: #e2694c; --ok: #f0cd80; --fb: #2b1a10; --ft: var(--cabt); --ftx: #f4e8d0; --bl: #6d9a88; --hf: "Alegreya Sans", sans-serif; --hw: 900; --ra: 19px; --gr: 50%; }
+  .feltro .folha:not(.corpo), .aberta.feltro .turno { border: 12px solid; border-image: linear-gradient(rgb(22 10 4 / .1), rgb(22 10 4 / .1)) 1; background: linear-gradient(transparent, transparent) padding-box, var(--g-feltro) padding-box, linear-gradient(#15463a, #15463a) padding-box, url("../../client/public/objetos/madeira_escura_cor.jpg") border-box; box-shadow: inset 0 0 0 1px #cf9c45, inset 0 6px 14px rgb(0 0 0 / .45); border-radius: 0; }
+  .feltro.colunas .folha { padding: 10px 12px 4px; } .aberta.feltro .esq { border: 0 !important; background: none !important; box-shadow: none !important; } .aberta.feltro .turno { width: 316px; padding: 8px 10px 4px; } .feltro .verso { border-radius: 0; } .aberta.feltro .verso { border-radius: 10px; }
+
+  /* ================= 3. ASTROLÁBIO: carta celeste, azul da noite, linhas de latão ================= */
+  .astro { --bg: #071120; --pn: #0c1c33; --pt: var(--g-ceu); --cab: #081426; --tx: #edf3fb; --ap: #a9bdd6; --ac: #e8c98d; --ln: #29425f; --cp: #07142a; --sel: rgb(120 175 235 / .16); --bt: #e8c98d; --btx: #0c1c33; --lig: #1f416b; --ligx: #ffffff; --al: #ffa79a; --alb: #ee7564; --ok: #86c5e8; --bl: #4c6c91; --hf: Cinzel, serif; --hw: 400; --ra: 20px; --gr: 50%; }
+  .astro.colunas .esq { border-right: 1px solid #8d7a57; } .astro.colunas .dir { border-left: 1px solid #8d7a57; } .astro .fio, .astro .verso { border-radius: 0; } .aberta.astro .dir, .aberta.astro .turno, .aberta.astro .verso, .astro .ferr, .astro .pe { border-radius: 14px; box-shadow: 0 0 0 1px #8d7a57, 0 8px 18px rgb(0 0 0 / .5); } .aberta.astro .ferr button { border-radius: 12px; }
+
+  /* ================= 4. CARTÓGRAFO: tema claro, papel de mapa, nanquim e vermelhão ================= */
+  .carto { --bg: #d9cfb8; --pn: #eee6d2; --pt: var(--g-relevo); --cab: #eee6d2; --tx: #1d2b33; --ap: #4d5a5e; --ac: #1c4a59; --ln: #b9ab8b; --cp: #faf5e8; --sel: rgb(28 74 89 / .13); --bt: #b53a20; --btx: #fff8ea; --lig: #1c4a59; --ligx: #fff8ea; --al: #a32c14; --ok: #2f7466; --tri: #cfc2a3; --bl: #1d2b33; --hf: MedievalSharp, serif; --hw: 400; --ra: 0; }
+  .carto .folha { outline: 1.5px solid #1d2b33; outline-offset: -7px; } .carto.colunas .folha { padding: 20px 20px 14px; } .aberta.carto .esq { outline: 0; } .aberta.carto .turno, .aberta.carto .verso, .carto .ferr, .carto .pe { box-shadow: 0 0 0 1.5px #1d2b33, 0 6px 12px rgb(0 0 0 / .4); } .carto .cab { border-bottom: 5px solid; border-image: repeating-linear-gradient(90deg, #1d2b33 0 40px, #eee6d2 40px 80px) 5; }
+
+  /* ================= 5. CRIPTA: pedra lavrada, musgo e luz de tocha ================= */
+  .cripta { --bg: #15191a; --pn: #363e40; --pt: var(--g-pedra); --cab: #23292b; --cabt: var(--g-pedra); --tx: #f3f1e9; --ap: #c9cfca; --ac: #ffc27a; --ln: #566063; --cp: #1f2527; --sel: rgb(255 170 80 / .17); --bt: #ef9438; --btx: #201003; --lig: #171c1d; --ligx: #ffc27a; --al: #ffb3a0; --alb: #e2664a; --ok: #9dbb6a; --bl: #7d8a8c; --hf: "Alegreya Sans", sans-serif; --hw: 900; --ra: 3px; }
+  .cripta .folha:not(.corpo), .cripta .ferr, .cripta .pe, .aberta.cripta .turno, .aberta.cripta .verso { box-shadow: inset 2px 2px 0 #667174, inset -2px -2px 0 #1b2021, 0 6px 12px rgb(0 0 0 / .5); } .aberta.cripta .esq { box-shadow: none; } .cripta .campo, .cripta .fio { box-shadow: inset 0 2px 4px rgb(0 0 0 / .6); } .cripta .pri { box-shadow: inset 0 2px 0 #ffc98a, inset 0 -3px 0 #a85a15; } .cripta h3, .cripta h4 { text-shadow: 0 -1px 0 #14191a; }
+
+  /* ================= 6. BIOMBO: couro costurado e cartões de papel ================= */
+  .biombo { --bg: #2a120d; --pn: #d8c296; --pt: var(--g-papel); --cab: #3a1d16; --cabt: var(--g-couro); --ctx: #f0e1c5; --cac: #e6bd6d; --ccp: #220f0a; --tx: #2a1710; --ap: #563620; --ac: #831b19; --ln: #ab9160; --cp: #e6d5ae; --sel: rgb(131 27 25 / .13); --bt: #8d1f1d; --btx: #fff1de; --lig: #e6bd6d; --ligx: #26110b; --al: #8d1f1d; --ok: #24583f; --tri: #a88d5c; --fb: #3a1d16; --ft: var(--g-couro); --ftx: #f0e1c5; --bl: #2a1710; --ar: #e6bd6d; --hf: Cinzel, serif; --ra: 0; }
+  .biombo .cab { border-bottom: 4px solid #1d0c08; box-shadow: inset 0 -3px 0 #3a1d16, inset 0 -5px 0 -0.5px #a3683d; } .biombo .sec { border-bottom: 1.5px solid var(--ac); } .biombo.colunas .folha { margin: 10px; } .biombo.d { background-image: var(--g-couro); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8dca4"/><stop offset=".35" stop-color="#9a6a33"/><stop offset=".55" stop-color="#e0b169"/><stop offset="1" stop-color="#4f2f13"/></linearGradient>
+  <linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1cc"/><stop offset="1" stop-color="#d89c48"/></linearGradient>
+  <radialGradient id="esm-a" cx=".4" cy=".3"><stop offset="0" stop-color="#3f7fc0"/><stop offset="1" stop-color="#0d2747"/></radialGradient>
+  <radialGradient id="esm-m" cx=".4" cy=".3"><stop offset="0" stop-color="#b8411f"/><stop offset="1" stop-color="#3a0f08"/></radialGradient>
+  <linearGradient id="pedra" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9b3b1"/><stop offset="1" stop-color="#5b6668"/></linearGradient>
+  <pattern id="hach" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="#1d2b33" stroke-width="2" opacity=".35"/></pattern>
+</defs></svg>
+<div class="pagina">
+  <h1>Seis temas para validar</h1>
+  <p>Todos têm os mesmos botões no mesmo lugar; muda o visual. Escolha um tema e clique em <b>Próximo turno</b>, nos combatentes, nos ataques e nos dados: o protótipo responde.</p>
+  <div class="escolha" id="escolha"></div>
+  <h2 id="nome"></h2>
+  <p id="sobre"></p>
+  <div class="opcoes" id="opcoes"><button data-disp="colunas">Com colunas</button><button data-disp="aberta">Mapa aberto</button><button data-cheia id="cheia">12 combatentes</button><button data-hoje>Ver o app de hoje</button></div>
+  <div class="palco"><img id="hojeD" src="previas/lapidacao/mestre-combate.webp" alt="Tela do mestre em combate no app de hoje" /><div class="escala" id="telaD" data-w="1440" data-h="900"></div></div>
+  <h2>Jogador no celular, fora da vez</h2>
+  <p>Neste exemplo, quem joga é Lyra.</p>
+  <div class="palco lado"><img id="hojeC" src="previas/lapidacao/celular-dados.webp" alt="Aba Dados no celular no app de hoje" /><div class="escala" id="telaC" data-w="375" data-h="812"></div></div>
+</div>
+<script>
+  // ---------- ícones ----------
+  const I = {
+    lupa: "M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12M15 15l5 5", livro: "M12 6v14M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1", globo: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+    disco: "M5 4h11l4 4v12H4V4zM8 4v5h7V4M8 20v-6h8v6", mais: "M5 11v2M12 11v2M19 11v2M4 12h2M11 12h2M18 12h2", mao: "M8 13V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v9c0 4-2 6-5 6-4 0-5-2-7-6-1-2 1-3 3-1z",
+    regua: "m3 16 13-13 5 5L8 21zM8 11l2 2M11 8l2 2M14 5l2 2", area: "M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z", ping: "M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11zM12 10h.01", lapis: "M4 20h4L20 8l-4-4L4 16z", nuvem: "M7 16a4 4 0 0 1 0-8 5 5 0 0 1 10 0 4 4 0 0 1 0 8zM5 20h14",
+    martelo: "m4 20 8-8M10 6l4-3 6 6-3 4z", pausa: "M9 5v14M15 5v14", espada: "M20 4 9 15M6 12l6 6M8 16l-4 4M20 4h-4M20 4v4", camadas: "m12 4 8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4", ajustar: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+    pessoa: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5 21c0-9 14-9 14 0", mapa: "m3 7 6-3 6 3 6-3v13l-6 3-6-3-6 3zM9 4v13M15 7v13", dado: "M12 2 21 7v10l-9 5-9-5V7zM12 2v5M7 15l5-8 5 8zM3 7l4 8M21 7l-4 8M12 22l-5-7M12 22l5-7", menos: "M6 12h12", soma: "M6 12h12M12 6v12",
+  };
+  const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+
+  // ---------- capitular iluminada: letra do nome + ramos sorteados pelo próprio nome ----------
+  const CORES = { aliado: ["#1f4f94", "#2f7d65"], mob: ["#8d2724", "#6b3d1c"] };
+  const sorteio = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0) / 4294967296; };
+  function ramo(x, y, r, a0, sentido, voltas) {
+    let d = "", folhas = "";
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, a = a0 + sentido * t * voltas * 6.283, k = r * (1 - t * 0.86), px = x + Math.cos(a) * k, py = y + Math.sin(a) * k;
+      d += `${i ? "L" : "M"}${px.toFixed(1)} ${py.toFixed(1)}`;
+      if (i % 7 === 3 && i < 30) { const g = (a * 180) / Math.PI + sentido * 50; folhas += `<path transform="translate(${px.toFixed(1)} ${py.toFixed(1)}) rotate(${g.toFixed(0)}) scale(${(r / 26).toFixed(2)})" d="M0 0C3-6 9-7 13-3 10 2 4 3 0 0z"/>`; }
+    }
+    const f = a0 + sentido * voltas * 6.283, cx = x + Math.cos(f) * r * 0.14, cy = y + Math.sin(f) * r * 0.14;
+    return `<path d="${d}" fill="none" stroke="#f3e6cc" stroke-width="2.6" stroke-linecap="round"/><g fill="#f3e6cc">${folhas}</g><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4" fill="#e6bd62"/>`;
+  }
+  function capitular(c, px, grande = px >= 60) {
+    const s = sorteio(c.nome), [c1, c2] = CORES[c.tipo], num = c.nome.match(/\d+$/)?.[0];
+    let ramos = "";
+    if (grande) for (const [x, y] of [[27, 27], [74, 25], [25, 74], [75, 75]]) ramos += ramo(x + s() * 4 - 2, y + s() * 4 - 2, 19 + s() * 5, s() * 6.28, s() > 0.5 ? 1 : -1, 1.5 + s() * 0.5);
+    const selo = num && !grande ? `<text x="79" y="84" font-size="40" text-anchor="middle" font-family="Cinzel" font-weight="700" fill="#fff3e2">${num}</text>` : num ? `<path d="M74 100V74H100V100z" fill="#1a0d10"/><text x="87" y="94" font-size="20" text-anchor="middle" font-family="Cinzel" font-weight="700" fill="#f3d58d">${num}</text>` : "";
+    return `<svg class="cap" width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#d3a64f"/><rect x="4" y="4" width="92" height="92" fill="${c1}"/>${grande ? `<rect x="15" y="15" width="70" height="70" fill="${c2}"/><rect x="15" y="15" width="70" height="70" fill="none" stroke="#e6bd62" stroke-width="1.5"/>` : ""}<g>${ramos}</g><text x="${num && !grande ? 38 : 50}" y="${grande ? 74 : num ? 72 : 76}" font-size="${grande ? 68 : num ? 62 : 72}" text-anchor="middle" font-family="Cinzel" font-weight="700" fill="#f7d98f" stroke="#1a0d10" stroke-width="${grande ? 7 : 5}" stroke-linejoin="round" paint-order="stroke">${c.nome[0]}</text>${selo}</svg>`;
+  }
+
+  // ---------- dados desenhados ----------
+  const POLI = { 4: "M20 5 36 34H4zM20 5v0", 6: "M20 4 35 12v17l-15 8-15-8V12zM5 12l15 8 15-8M20 20v17", 8: "M20 3 36 27 20 38 4 27zM4 27h32M20 3 4 27M20 3l16 24", 10: "M20 3 37 17v7L20 38 3 24v-7zM20 3l-9 20 9 6 9-6zM3 24l8-1M37 24l-8-1M20 29v9", 12: "M20 3l11 4 6 9v9l-6 9-11 4-11-4-6-9v-9l6-9zM20 10l10 7-4 12H14l-4-12zM20 3v7M37 16l-7 1M31 34l-5-5M9 34l5-5M3 16l7 1", 20: "M20 3 35 11v18l-15 8-15-8V11zM20 9 31 28H9zM20 3v6M35 11l-4 17M5 11l4 17M35 29l-4-1M5 29l4-1M20 37 9 28M20 37l11-9", 100: "M14 7 27 18v5L14 34 2 23v-5zM27 9l11 9v5L27 34M14 7 8 22l6 5 6-5zM14 27v7" };
+  const poli = (n, px) => `<button data-dado="${n}" aria-label="Rolar d${n}"><svg class="poli" width="${px}" height="${px}" viewBox="0 0 40 40" style="display:block;margin:auto" aria-hidden="true"><path d="${POLI[n]}"/></svg><span style="font-size:14px;font-weight:700">d${n}</span></button>`;
+
+  // ---------- estado do protótipo ----------
+  const gob = [["Cimitarra", 4, "1d6+2"], ["Arco curto", 4, "1d6+2"]];
+  const G = { tipo: "mob", ca: 15, atr: [-1, 2, 0, 0, -1, -1], golpes: gob, ini: "+2" };
+  const C = [
+    { nome: "Thorin", tipo: "aliado", n: 22, pv: 28, max: 28, ca: 18, atr: [3, 1, 2, 0, 1, -1], golpes: [["Espada longa", 5, "1d8+3"], ["Machadinha", 5, "1d6+3"]], ini: "+1" },
+    { ...G, nome: "Goblin 3", n: 21, pv: 7, max: 7 }, { ...G, nome: "Goblin 1", n: 19, pv: 4, max: 7, cond: "Envenenado, 3 rodadas" },
+    { nome: "Lyra", tipo: "aliado", n: 19, pv: 22, max: 22, ca: 14, atr: [0, 3, 1, 2, 1, 2], golpes: [["Adaga", 5, "1d4+3"], ["Raio de fogo", 5, "1d10"]], ini: "+3" },
+    { ...G, nome: "Goblin 2", n: 13, pv: 7, max: 7 }, { nome: "Ogro 1", tipo: "mob", n: 7, pv: 59, max: 59, ca: 11, atr: [4, -1, 3, -3, -2, -2], golpes: [["Clava grande", 6, "2d8+4"], ["Azagaia", 6, "2d6+4"]], ini: "−1" },
+  ];
+  const S = { v: "a", vez: 0, rodada: 1, sel: 2, aba: "ficha", modo: 0, gastos: [true, false, false, false], log: [["Goblin 1", "Cimitarra: 13 no d20, mais 4", 17], ["Thorin", "Espada longa, dano: 6 no d8, mais 3", 9], ["Thorin", "Espada longa: 12 no d20, mais 5", 17]] };
+  const sinal = (n) => (n < 0 ? "−" + -n : "+" + n), fraco = (c) => (c.pv / c.max <= 0.6 ? "f" : "");
+  const gastos = () => ["Ação", "Bônus", "Movimento", "Reação"].map((g, i) => `<button data-gasto="${i}" aria-pressed="${S.gastos[i]}"><i></i>${g}</button>`).join("");
+  const atr = (c) => `<div class="atr"><div>CA<b>${c.ca}</b></div>${["FOR", "DES", "CON", "INT", "SAB", "CAR"].map((k, i) => `<div>${k}<b>${sinal(c.atr[i])}</b></div>`).join("")}</div>`;
+  const golpes = (c) => c.golpes.map((g, i) => `<button class="golpe" data-golpe="${i}">${ic("espada")}<b>${g[0]}</b><span>${sinal(g[1])}, ${g[2]}</span></button>`).join("");
+  const modo = () => `<div class="modo">${["Normal", "Vantagem", "Desvantagem"].map((m, i) => `<button data-modo="${i}" class="${S.modo === i ? "on" : ""}" aria-pressed="${S.modo === i}">${m}</button>`).join("")}</div>`;
+  const cronica = (n) => `<ul class="cronica" aria-live="polite">${S.log.slice(0, n).map((l) => `<li><span>${l[0]}<small>${l[1]}</small></span><b>${l[2]}</b></li>`).join("")}</ul>`;
+  const FERR = [["mao", "Mover"], ["regua", "Régua"], ["area", "Área"], ["ping", "Ping"], ["lapis", "Desenho"], ["nuvem", "Névoa"], ["martelo", "Construir"], ["pausa", "Pausar"]];
+  const ferr = () => FERR.map(([i, n], k) => `<button class="${k ? "" : "on"}">${ic(i)}${n}</button>`).join("");
+  const topo = `<span class="marca">Jamal's Tabletop</span><button class="txt">Preparar</button><button class="txt on">Jogar</button><span class="campo procura">${ic("lupa")}<span class="cresce">Buscar ação, magia, monstro…</span>Ctrl K</span><button class="txt">${ic("disco")}Salvar</button><button class="txt">${ic("livro")}Diário</button><button class="txt">${ic("globo")}Mundo</button><button class="txt" aria-label="Mais opções">Mestre ${ic("mais")}</button>`;
+  const pe = `<button>${ic("camadas")}Térreo</button><button aria-label="Afastar">${ic("menos")}</button><button aria-label="Aproximar">${ic("soma")}</button><button>${ic("ajustar")}Ajustar</button><span class="ceu">15:30</span>`;
+  const vida = (c) => `<div class="vida"><b class="${fraco(c)}">${c.pv}</b><span>de ${c.max} de vida</span></div>`;
+  const danoCura = `<div class="fila"><span class="campo cresce">Valor</span><button class="linha">Dano</button><button class="linha">Cura</button><button class="linha" aria-label="Vida temporária, desfazer, vida cheia, remover">${ic("mais")}</button></div>`;
+  const chat = `<div class="fila" style="margin-top:14px"><span class="campo cresce">Mensagem para a mesa…</span><button class="linha">Enviar</button></div>`;
+
+  // ---------- materiais: imagens geradas uma vez ----------
+  const svg = (w, h, x) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${x}</svg>`)}")`;
+  const grao = ([r, g, b], freq, op) => svg(320, 320, `<filter id='f' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='4' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} 0 ${op} 0 0 -${op * 0.36}'/></filter><rect width='320' height='320' filter='url(#f)'/>`);
+  const rel = () => { let d = ""; for (const [x, y, n, f] of [[70, 120, 6, 1], [330, 420, 9, 2.1], [360, 60, 5, 4]]) for (let k = 1; k <= n; k++) { for (let i = 0; i <= 48; i++) { const a = (i / 48) * 6.2832, r = k * 17 * (1 + 0.17 * Math.sin(a * 3 + f + k * 0.12) + 0.1 * Math.sin(a * 5 - f)); d += `${i ? "L" : "M"}${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}`; } d += "Z"; } return svg(420, 560, `<path d='${d}' fill='none' stroke='#8a6f3d' stroke-opacity='.17'/>`); };
+  const ceu = () => { let h = 11, x = ""; const s = () => (h = (h * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 36; i++) x += `<circle cx='${(s() * 420).toFixed(0)}' cy='${(s() * 840).toFixed(0)}' r='${(0.4 + s()).toFixed(1)}' fill='#cfe2fa' opacity='${(0.15 + s() * 0.35).toFixed(2)}'/>`; for (const r of [120, 190, 196, 280, 380]) x += `<circle cx='330' cy='640' r='${r}' fill='none' stroke='#e8c98d' stroke-opacity='.13'/>`; for (let a = 0; a < 360; a += 5) x += `<path d='M330 450v${a % 30 ? 5 : 12}' transform='rotate(${a} 330 640)' stroke='#e8c98d' stroke-opacity='.2'/>`; return svg(420, 840, x); };
+  const canto = "<path d='M2 30V2H30M7 30V7H30' fill='none' stroke='#c9954e' stroke-width='1.8'/><path d='M7 18C16 18 18 16 18 7M12 12 2 2' fill='none' stroke='#c9954e' stroke-width='1.6'/><circle cx='13' cy='13' r='2.6' fill='#f0c57e'/>";
+  const moldura = svg(90, 90, `${[0, 90, 180, 270].map((a) => `<g transform='rotate(${a} 45 45)'>${canto}<path d='M30 2H60M30 7H60' stroke='#c9954e' stroke-width='1.8'/></g>`).join("")}`);
+  for (const [k, v] of Object.entries({ "g-ferro": grao([0.9, 0.6, 0.35], "0.5 0.7", 0.16), "g-feltro": grao([0.65, 0.95, 0.75], "0.8", 0.3), "g-ceu": ceu(), "g-relevo": rel(), "g-pedra": grao([0.85, 0.92, 0.9], "0.45 0.55", 0.34), "g-papel": grao([0.38, 0.22, 0.08], "0.025 0.05", 0.45), "g-couro": grao([0.05, 0.01, 0], "0.35", 1.3), "m-forja": moldura })) document.documentElement.style.setProperty("--" + k, v);
+
+  // ---------- medalhões: círculo é aliado e quadrado é mob em todos os temas, como no app ----------
+  const forma = (c, m, a) => (c.tipo === "aliado" ? `<circle cx="50" cy="50" r="${50 - m}" ${a}/>` : `<rect x="${m}" y="${m}" width="${100 - 2 * m}" height="${100 - 2 * m}" rx="${Math.max(2, 12 - m / 2)}" ${a}/>`);
+  function letra(c, px, tam, a) {
+    const num = c.nome.match(/\d+$/)?.[0] ?? "", dois = num ? tam * 0.82 : tam;
+    return `<text x="50" y="${50 + dois * 0.35}" font-size="${dois}" text-anchor="middle" ${a}>${c.nome[0]}${num ? `<tspan font-size="${dois * 0.62}">${num}</tspan>` : ""}</text>`;
+  }
+  const al = (c, a, m) => (c.tipo === "aliado" ? a : m);
+  const MEDALHAO = {
+    forja: (c, px) => forma(c, 1, 'fill="url(#metal)"') + forma(c, 9, 'fill="#140c07"') + forma(c, 12, `fill="url(#${al(c, "esm-a", "esm-m")})"`) + (px > 60 ? forma(c, 17, 'fill="none" stroke="#e0b169" stroke-opacity=".6" stroke-width="1.2"') + [45, 135, 225, 315].map((a) => `<circle cx="50" cy="5" r="2.4" fill="#fff1cc" transform="rotate(${a} 50 50)${c.tipo === "aliado" ? "" : " translate(0 -13)"}"/>`).join("") : "") + letra(c, px, 52, 'font-family="Cinzel" font-weight="700" fill="url(#ouro)" stroke="#140c07" stroke-width="4" paint-order="stroke"'),
+    feltro: (c, px) => forma(c, 1, 'fill="#f6ead0"') + forma(c, 9, `fill="none" stroke="${al(c, "#1f5b9c", "#a3301f")}" stroke-width="13" stroke-dasharray="17 14.9"`) + forma(c, 18, `fill="${al(c, "#1f5b9c", "#a3301f")}"`) + forma(c, 22, 'fill="none" stroke="#f6ead0" stroke-width="1.6"') + letra(c, px, 50, 'font-family="Alegreya Sans" font-weight="900" fill="#fffaf0"'),
+    astro: (c, px) => {
+      const s = sorteio(c.nome), cor = al(c, "#8fd0f5", "#ffb09e"); let x = forma(c, 2, 'fill="#081528" stroke="#e8c98d" stroke-width="2.5"') + forma(c, 8, `fill="none" stroke="#e8c98d" stroke-width="5" stroke-dasharray="1.2 ${px > 60 ? 3.2 : 6}"`) + forma(c, 13, `fill="${al(c, "#14406b", "#5b2430")}"`);
+      if (px > 60) { const p = Array.from({ length: 6 }, (_, i) => { const a = i * 1.05 + s() * 0.7, r = 25 + s() * 9; return [50 + Math.cos(a) * r, 50 + Math.sin(a) * r]; }); x += `<path d="M${p.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join("L")}" fill="none" stroke="${cor}" stroke-opacity=".6"/>` + p.map((q, i) => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${i % 3 ? 1.8 : 3}" fill="#fff"/>`).join(""); }
+      return x + letra(c, px, 46, 'font-family="Cinzel" font-weight="700" fill="#fff" stroke="#081528" stroke-width="3" paint-order="stroke"');
+    },
+    carto: (c, px) => forma(c, 3, `fill="#faf5e8" stroke="#1d2b33" stroke-width="4"`) + forma(c, 10, `fill="${al(c, "#2f7f96", "#c04a2c")}"`) + forma(c, 10, 'fill="url(#hach)" stroke="#1d2b33" stroke-width="2"') + letra(c, px, 58, 'font-family="MedievalSharp" fill="#fffaf0" stroke="#1d2b33" stroke-width="7" stroke-linejoin="round" paint-order="stroke"'),
+    cripta: (c, px) => forma(c, 1, 'fill="#171c1d"') + forma(c, 3, 'fill="url(#pedra)"') + forma(c, 12, `fill="none" stroke="${al(c, "#1d5f94", "#96341c")}" stroke-width="7"`) + `<g transform="translate(0 2.5)">${letra(c, px, 56, 'font-family="Alegreya Sans" font-weight="900" fill="#d5dcd9"')}</g>` + letra(c, px, 56, 'font-family="Alegreya Sans" font-weight="900" fill="#14191a"'),
+  };
+  const medalhao = (tema, c, px) => (tema === "biombo" ? capitular(c, px) : `<svg class="cap" width="${px}" height="${px}" viewBox="0 0 100 100" aria-hidden="true">${MEDALHAO[tema](c, px)}</svg>`);
+
+  const TEMAS = {
+    forja: ["Forja", "O mais próximo do app de hoje: escuro com bronze, agora com cara de RPG de computador. Ferro quente, moldura gravada só na coluna inteira e medalhões esmaltados."],
+    feltro: ["Mesa de feltro", "Uma mesa de jogo de verdade: feltro verde, borda de nogueira, latão e fichas de aposta no lugar dos retratos."],
+    astro: ["Astrolábio", "Carta celeste: azul da noite, linhas finas de latão e uma constelação para cada personagem. É o mais limpo dos escuros."],
+    carto: ["Cartógrafo", "O único claro: papel de mapa com curvas de nível, nanquim e vermelhão. Bom para jogar de dia ou transmitir numa TV."],
+    cripta: ["Cripta", "Pedra lavrada em baixo relevo com luz de tocha. Cinza frio, letra pesada e o maior contraste entre painel e mapa."],
+    biombo: ["Biombo do mestre", "O da rodada anterior: couro costurado e cartões de papel. Combina mais com o mapa aberto."],
+  };
+
+  function mesa(tema, disp) {
+    const at = C[S.vez], s = C[S.sel], m = (c, px) => medalhao(tema, c, px); let lista = "";
+    for (let k = 1; k < C.length; k++) {
+      const i = (S.vez + k) % C.length, c = C[i];
+      if (i === 0) lista += `<li class="volta">Rodada ${S.rodada + 1}</li>`;
+      lista += `<li><button class="verso ${C.length > 7 ? "cheia" : ""}" title="${c.nome}" data-sel="${i}" aria-pressed="${i === S.sel}"><span class="n">${c.n}</span>${m(c, 38)}<span><b>${c.nome}</b>${c.cond ? `<small>${c.cond}</small>` : ""}</span><span class="pv ${fraco(c)}">${c.pv} de ${c.max}</span><span class="tr"><i class="${fraco(c)}" style="width:${(c.pv / c.max) * 100}%"></i></span></button></li>`;
+    }
+    const dir = S.aba === "ficha"
+      ? `<div class="ficha">${m(s, 72)}<div><h3>${s.nome}</h3><p>${s.tipo === "mob" ? "Mob" : "Aliado"}, iniciativa ${s.ini}</p><button class="txt" style="padding:0;min-height:28px">Abrir ficha</button></div></div>
+        ${vida(s)}<div class="fio"><i class="${fraco(s)}" style="width:${(s.pv / s.max) * 100}%"></i></div>${danoCura}${atr(s)}
+        <div class="fila"><span class="cresce cond">${s.cond || ""}</span><button class="txt">${ic("soma")}Condição</button></div>
+        <div class="sec"><h4>Ataques</h4><button class="txt" style="min-height:28px">${ic("ping")}Mirar</button></div>${golpes(s)}
+        <div class="sec"><h4>Dados</h4></div>${modo()}<div class="dados">${[4, 6, 8, 10, 12, 20, 100].map((n) => poli(n, 26)).join("")}</div>
+        <div class="fila"><span class="campo cresce">1d8+3</span><button class="linha">Rolar</button><button class="linha" aria-label="Pedir rolagem, rolagem oculta, cura">${ic("mais")}</button></div>${cronica(1)}`
+      : `<h3 style="font-size:23px">Crônica</h3>${cronica(8)}${chat}`;
+    return `<div class="t d ${tema} ${disp}"><div class="cab">${topo}</div>
+      <div class="folha esq"><div class="abas"><button class="on">Combate</button><button>Cena</button></div>
+        <div class="turno">${m(at, 92)}<div><h3>${at.nome}</h3><p>Rodada ${S.rodada}, vez de ${at.n}</p><button class="pri" data-prox style="margin-top:8px">Próximo turno</button></div><div class="gastos">${gastos()}</div></div>
+        <ol class="ordem">${lista}</ol><p class="resto extra">Fora da luta: <button>Tobias</button>, <button>Torvin</button></p><div class="fila extra"><button class="txt">Atrasar</button><button class="txt">Voltar turno</button><button class="txt" aria-label="Rolar iniciativa de novo, encerrar combate">${ic("mais")}</button></div></div>
+      <div class="meio"><div class="mapa"></div><div class="ferr">${ferr()}</div><div class="pe">${pe}</div></div>
+      <div class="folha dir"><div class="abas"><button class="${S.aba === "ficha" ? "on" : ""}" data-aba="ficha">Selecionado</button><button class="${S.aba === "log" ? "on" : ""}" data-aba="log">Crônica e chat</button>${disp === "aberta" ? "<button>Cena</button>" : ""}</div>${dir}</div></div>`;
+  }
+  const nav = [["mapa", "Mapa"], ["pessoa", "Ficha"], ["dado", "Dados"], ["espada", "Combate"]].map(([i, n]) => `<button class="${n === "Dados" ? "on" : ""}">${ic(i)}${n}</button>`).join("");
+  function celular(tema) {
+    const eu = C.findIndex((c) => c.nome === "Lyra"), falta = (eu - S.vez + C.length) % C.length, at = C[S.vez];
+    const aviso = !falta ? "É a sua vez" : falta === 1 ? "Você é a próxima" : `Faltam ${falta} para a sua vez`;
+    return `<div class="t c ${tema}"><div class="corpo"><div class="turno">${medalhao(tema, at, 104)}<div><h3>${at.nome}</h3><p>${aviso}</p><button class="pri">Usar reação</button></div></div>
+      <div class="sec" style="margin-top:22px"><h4>Crônica</h4></div>${cronica(3)}${chat}
+      <div class="sec" style="margin-top:20px"><h4>Seus ataques</h4><span>${falta ? "abrem na sua vez" : "toque para rolar"}</span></div>${C[eu].golpes.map((g) => `<div class="golpe">${ic("espada")}<b>${g[0]}</b><span>${sinal(g[1])}, ${g[2]}</span></div>`).join("")}</div><div class="nav">${nav}</div></div>`;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  Object.assign(S, { v: "forja", disp: "colunas", hoje: false, gastos: [true, false, false, false] });
+  $("escolha").innerHTML = Object.entries(TEMAS).map(([k, [n]]) => `<div><div class="mini" inert aria-hidden="true"><div class="escala" data-w="1440" data-h="900">${mesa(k, k === "biombo" ? "aberta" : "colunas")}</div></div><button data-v="${k}">${n}</button></div>`).join("");
+  function escalar() { for (const e of document.querySelectorAll(".escala")) { const f = e.parentElement.clientWidth / e.dataset.w; e.style.cssText = `transform:scale(${f});width:${e.dataset.w}px;height:${e.dataset.h * f}px`; } }
+  function desenhar() {
+    for (const b of $("escolha").querySelectorAll("button[data-v]")) b.setAttribute("aria-pressed", String(b.dataset.v === S.v && !S.hoje));
+    const [dc, da, ch, ho] = $("opcoes").children;
+    for (const [b, on] of [[dc, S.disp === "colunas"], [da, S.disp === "aberta"], [ch, C.length > 7], [ho, S.hoje]]) b.setAttribute("aria-pressed", String(on));
+    $("nome").textContent = S.hoje ? "App de hoje (2.26.0)" : TEMAS[S.v][0]; $("sobre").textContent = S.hoje ? "Foto da tela atual, para comparar." : TEMAS[S.v][1];
+    for (const [img, tela] of [["hojeD", "telaD"], ["hojeC", "telaC"]]) { $(img).hidden = !S.hoje; $(tela).hidden = S.hoje; }
+    if (!S.hoje) { $("telaD").innerHTML = mesa(S.v, S.disp); $("telaC").innerHTML = celular(S.v); }
+    escalar();
+  }
+  const d = (n) => 1 + Math.floor(Math.random() * n);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const q = b.dataset, chave = Object.keys(q)[0]; if (!chave) return;
+    if (q.v) { S.v = q.v; S.hoje = false; S.disp = q.v === "biombo" ? "aberta" : S.disp; }
+    if (q.disp) { S.disp = q.disp; S.hoje = false; }
+    if ("hoje" in q) S.hoje = !S.hoje;
+    if ("cheia" in q) {
+      S.vez = 0; S.sel = 2; S.hoje = false;
+      if (C.length < 8) for (const [nome, tipo, n, pv] of [["Lobo 1", "mob", 12, 11], ["Lobo 2", "mob", 11, 5], ["Brisa", "aliado", 10, 17], ["Xamã", "mob", 9, 22], ["Esqueleto 1", "mob", 5, 13], ["Esqueleto 2", "mob", 4, 13]]) C.push({ ...G, nome, tipo, n, pv, max: nome === "Lobo 2" ? 11 : pv, extra: true });
+      else for (let i = C.length - 1; i >= 0; i--) if (C[i].extra) C.splice(i, 1);
+      C.sort((x, y) => y.n - x.n);
+    }
+    if ("prox" in q) { S.vez = (S.vez + 1) % C.length; if (!S.vez) S.rodada++; S.gastos = [false, false, false, false]; }
+    if (q.sel) { S.sel = +q.sel; S.aba = "ficha"; }
+    if (q.aba) S.aba = q.aba;
+    if (q.modo) S.modo = +q.modo;
+    if (q.gasto) S.gastos[q.gasto] = !S.gastos[q.gasto];
+    if (q.dado) S.log.unshift(["Mestre", `d${q.dado} avulso`, d(+q.dado)]);
+    if (q.golpe) { const g = C[S.sel].golpes[q.golpe], x = d(20), y = d(20), r = S.modo === 1 ? Math.max(x, y) : S.modo === 2 ? Math.min(x, y) : x; S.log.unshift([C[S.sel].nome, `${g[0]}: ${r} no d20, mais ${g[1]}`, r + g[1]]); }
+    desenhar();
+    if (!b.isConnected) $("telaD").querySelector(`[data-${chave}="${q[chave]}"]`)?.focus({ preventScroll: true });
+  });
+  addEventListener("resize", escalar);
+  desenhar();
+</script>
+</body>
+</html>

@@ -198,6 +198,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-28 — Casa de telhado como peça do mapa](docs/adr/ADR-28-casa-de-telhado-como-peca-do-mapa.md)
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 - [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](docs/adr/ADR-30-andares-dentro-da-cena.md)
+- [ADR-31 — Temas da interface por variáveis de CSS](docs/adr/ADR-31-temas-por-variaveis-de-css.md)
 
 ---
 
@@ -831,3 +832,7 @@ Itens no histórico em [docs/historico/backlog-2.26.md](docs/historico/backlog-2
 - **Arquivos:** sessão e cena salvas na 2.26 não abrem nas versões anteriores; as antigas abrem aqui.
 - **O que a mesa vê (B-98, fase 4;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** a iniciativa de mobs e NPCs pode ser escondida por regra da mesa (`hideFoeInitiative`, começa desligada); o número não sai do servidor. O nome da magia vai com a área do jogador; o da magia do mestre o servidor corta. O telão abre o quadro para os adversários a até 12 casas e a área marcada, sem passar de 24 casas de altura.
 - **Adiado:** as outras sobras do QA dos andares (B-103), como seguir a vez entre andares, e as do QA da sessão inteira (B-102).
+
+### Próxima versão — Menus mais claros e temas (branch `feat/temas-e-menus`)
+- **Temas (B-104;** [docs/design/lapidacao.md](docs/design/lapidacao.md), [ADR-31](docs/adr/ADR-31-temas-por-variaveis-de-css.md)**):** Forja (padrão), Astrolábio, Biombo do mestre e Grimório, o visual do E20. A escolha é de cada aparelho; o mapa e os tokens não mudam.
+- **Menus (B-104):** uma ação principal por painel e o resto em menus de três pontos; coluna da direita em duas abas; zoom no canto do mapa. Nenhuma função saiu.

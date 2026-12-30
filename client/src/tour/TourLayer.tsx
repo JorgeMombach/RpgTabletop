@@ -1,7 +1,8 @@
-import { ActionIcon, Badge, Button, CloseButton, Group, Modal, Paper, Portal, Progress, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconCheck, IconChevronRight, IconSchool } from "@tabler/icons-react";
+import { Badge, Button, CloseButton, Group, Modal, Paper, Portal, Progress, Stack, Text, UnstyledButton } from "@mantine/core";
+import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useGmMode } from "../components/gmMode";
+import { showRightTabOf } from "../components/rightTab";
 import { useMobileLayout } from "../layout";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
@@ -165,6 +166,11 @@ export function TourLayer() {
   const current = trailId ? currentStep() : null;
   // No celular, o passo pode apontar para outro lugar (com o normal de reserva) e falar de toque em vez de mouse.
   const mobileTarget = mobile ? current?.step.mobileTarget : undefined;
+  // Painel da coluna da direita: abre a aba onde ele mora.
+  const panel = current?.step.target?.startsWith("panel:") ? current.step.target.slice(6) : null;
+  useEffect(() => {
+    if (panel) showRightTabOf(panel);
+  }, [panel]);
   const { hole: rect, anchor } = useTargetRect(
     mobileTarget === undefined ? current?.step.target : mobileTarget,
     mobileTarget === undefined ? undefined : current?.step.target,
@@ -258,10 +264,9 @@ export function TourLayer() {
 }
 
 /** Botão do topo (ao lado da engrenagem) e a janela com as trilhas do papel. Some se o papel não tem trilha. */
-export function TourButton({ gm, size = "lg" }: { gm: boolean; size?: "md" | "lg" }) {
+export function TourList({ gm }: { gm: boolean }) {
   const t = useT();
   const open = useTour((tour) => tour.listOpen);
-  const active = useTour((tour) => tour.trailId !== null);
   const done = useTour((tour) => tour.done);
   const busy = useTour((tour) => tour.busy);
   const inCombat = useApp((app) => !!app.state?.battle.combat.active);
@@ -269,11 +274,6 @@ export function TourButton({ gm, size = "lg" }: { gm: boolean; size?: "md" | "lg
   if (trails.length === 0) return null;
   return (
     <>
-      <Tooltip label={t("tour.tip")}>
-        <ActionIcon variant={active ? "light" : "default"} size={size} aria-label={t("tour.title")} onClick={() => openTourList()}>
-          <IconSchool size={18} />
-        </ActionIcon>
-      </Tooltip>
       <Modal opened={open} onClose={() => openTourList(false)} title={t("tour.title")} size="md">
         <Text size="sm" c="dimmed" mb="sm">
           {t("tour.intro")}

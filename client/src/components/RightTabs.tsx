@@ -1,0 +1,48 @@
+import { Indicator, Tabs, Text } from "@mantine/core";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useT } from "../i18n";
+import { useApp } from "../store";
+import { LogPanel } from "./DicePanel";
+import { showRightTab, useRightTab } from "./rightTab";
+
+/**
+ * Coluna da direita em duas abas (B-104): o que se usa na vez (o selecionado e os dados) e a conversa (chat e log). Antes
+ * o log ficava no fim da coluna, fora da tela. As duas ficam montadas: trocar de aba não perde o que foi digitado.
+ */
+export function RightTabs({ selfId, children }: { selfId: string; children: ReactNode }) {
+  const t = useT();
+  const tab = useRightTab((s) => s.tab);
+  const selectedId = useApp((s) => s.selectedId);
+  const newest = useApp((s) => s.state?.log.at(-1)?.id);
+
+  // Escolheu alguém no mapa: mostra ele.
+  useEffect(() => {
+    if (selectedId) showRightTab("sheet");
+  }, [selectedId]);
+
+  // Ponto na aba do log quando chega algo com ela fechada.
+  const seen = useRef(newest);
+  if (tab === "log") seen.current = newest;
+  const news = tab !== "log" && newest !== undefined && newest !== seen.current;
+
+  return (
+    <Tabs value={tab} onChange={(value) => showRightTab(value === "log" ? "log" : "sheet")} className="gm-tabs">
+      <Tabs.List grow className="gm-tabs-list" style={{ flexWrap: "nowrap" }}>
+        <Tabs.Tab value="sheet" px={4} py={10}>
+          <Text size="sm">{t("right.sheet")}</Text>
+        </Tabs.Tab>
+        <Tabs.Tab value="log" px={4} py={10}>
+          <Indicator disabled={!news} size={7} offset={-4} color="bronze">
+            <Text size="sm">{t("dice.goToLog")}</Text>
+          </Indicator>
+        </Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="sheet" className="gm-tabs-panel">
+        {children}
+      </Tabs.Panel>
+      <Tabs.Panel value="log" className="gm-tabs-panel">
+        <LogPanel selfId={selfId} shown={tab === "log"} />
+      </Tabs.Panel>
+    </Tabs>
+  );
+}

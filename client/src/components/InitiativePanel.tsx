@@ -1,9 +1,12 @@
-import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Divider, Group, NumberInput, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Badge, Box, Button, Checkbox, Divider, Group, Menu, NumberInput, Stack, Text, Tooltip } from "@mantine/core";
 import {
   IconCaretRightFilled,
   IconChevronDown,
   IconChevronUp,
+  IconClockPause,
   IconDice5,
+  IconDots,
+  IconFlagOff,
   IconPlayerTrackNext,
   IconPlayerTrackPrev,
   IconSwords,
@@ -22,7 +25,7 @@ import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
 import { StoreyTag } from "./StoreyTag";
 import { TurnClock } from "./TurnClock";
-import { TurnControls } from "./TurnControls";
+import { TurnControls, delayTargets } from "./TurnControls";
 import { HazardWarnings } from "./HazardWarnings";
 
 export function InitiativePanel({ state }: { state: ClientState }) {
@@ -67,36 +70,26 @@ export function InitiativePanel({ state }: { state: ClientState }) {
       }
     >
       {myTurn && (
-        <Alert variant="filled" p={6} styles={{ message: { textAlign: "center", fontWeight: 700 } }}>
+        // Aviso, não botão: sem fundo cheio, para ninguém clicar nele.
+        <Text className="your-turn" ff="heading" fw={700} fz={18} c="bronze.4" ta="center" role="status">
           {t("init.yourTurn")}
-        </Alert>
+        </Text>
       )}
 
       {gm && (
         <Group gap="xs" wrap="wrap">
           {combat.active ? (
             <>
-              <Tooltip label={t("init.prev")}>
-                <Button variant="default" onClick={() => act("combat:prev", {})} aria-label={t("init.prev")}>
-                  <IconPlayerTrackPrev size={14} />
-                </Button>
-              </Tooltip>
               <Button
                 data-tour="combat-next"
+                size="sm"
                 style={{ flex: "1 1 120px" }}
-                rightSection={<IconPlayerTrackNext size={14} />}
+                rightSection={<IconPlayerTrackNext size={16} />}
                 onClick={() => act("combat:next", {})}
               >
                 {t("init.next")}
               </Button>
-              <Button data-tour="combat-end" variant="default" onClick={() => void endCombat()}>
-                {t("init.end")}
-              </Button>
-              <Tooltip label={t("init.rerollTip")}>
-                <Button variant="default" leftSection={<IconDice5 size={14} />} onClick={() => void rerollAll()}>
-                  {t("init.reroll")}
-                </Button>
-              </Tooltip>
+              <CombatMenu state={state} onReroll={rerollAll} onEnd={endCombat} />
             </>
           ) : (
             <>
@@ -175,6 +168,50 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   );
 }
 
+/** O que se usa de vez em quando no combate, ao lado do *Próximo turno*: um botão só, em vez de quatro iguais. */
+function CombatMenu({ state, onReroll, onEnd }: { state: ClientState; onReroll: () => void; onEnd: () => void }) {
+  const t = useT();
+  const later = delayTargets(state);
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <Tooltip label={t("init.more")}>
+          <ActionIcon data-tour="combat-end" variant="default" size={36} aria-label={t("init.more")}>
+            <IconDots size={18} />
+          </ActionIcon>
+        </Tooltip>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<IconPlayerTrackPrev size={14} />} onClick={() => act("combat:prev", {})}>
+          {t("init.prev")}
+        </Menu.Item>
+        {later.length > 0 && (
+          <Menu.Sub>
+            <Menu.Sub.Target>
+              <Menu.Sub.Item leftSection={<IconClockPause size={14} />}>{t("turn.delay")}</Menu.Sub.Item>
+            </Menu.Sub.Target>
+            <Menu.Sub.Dropdown mah={320} style={{ overflowY: "auto" }}>
+              <Menu.Label>{t("turn.delayLabel")}</Menu.Label>
+              {later.map((c) => (
+                <Menu.Item key={c.id} onClick={() => act("combat:delay", { afterId: c.id })}>
+                  {c.name}
+                </Menu.Item>
+              ))}
+            </Menu.Sub.Dropdown>
+          </Menu.Sub>
+        )}
+        <Menu.Item leftSection={<IconDice5 size={14} />} title={t("init.rerollTip")} onClick={onReroll}>
+          {t("init.reroll")}
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Item color="red" leftSection={<IconFlagOff size={14} />} onClick={onEnd}>
+          {t("init.endFull")}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
+  );
+}
+
 /** Ordem em blocos: cada combatente sozinho ou um grupo de mobs iguais lado a lado (agem juntos). */
 export function groupsOf(order: CombatantView[]): { start: number; members: CombatantView[] }[] {
   const ids = order.map((c) => c.id);
@@ -220,7 +257,7 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
         </Tooltip>
         <Tooltip label={open ? t("init.groupClose") : t("init.groupOpen")}>
           <ActionIcon
-            size="sm"
+            size={24}
             aria-label={open ? t("init.groupClose") : t("init.groupOpen")}
             aria-expanded={open}
             onClick={(e) => {
@@ -320,36 +357,33 @@ function InitRow(props: {
           </Tooltip>
         )}
 
-        {/* Rolar de novo e mudar a ordem: só com o mouse em cima ou a linha escolhida (B-32). */}
-        <span className="row-actions">
-          {editable && (
-            <Tooltip label={t("init.rollAgainTip")}>
-              <ActionIcon size="sm" aria-label={t("init.rollAgainOf", { name: c.name })} onClick={stop(() => void act("init:roll", { id: c.id }))}>
-                <IconDice5 size={16} />
-              </ActionIcon>
-            </Tooltip>
-          )}
-          {gm && (
-            // Empilhados para sobrar largura para o nome em colunas estreitas.
-            <Stack gap={0}>
-              <Tooltip label={t("init.upTip")}>
-                <ActionIcon
-                  size={16}
+        {/* Rolar de novo e mudar a ordem: um botão só, com o mouse em cima ou a linha escolhida (B-32, B-104). */}
+        {gm && editable && (
+          <span className="row-actions" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <ActionIcon size={24} aria-label={t("init.moreOf", { name: c.name })}>
+                  <IconDots size={16} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item leftSection={<IconDice5 size={14} />} title={t("init.rollAgainTip")} onClick={() => void act("init:roll", { id: c.id })}>
+                  {t("init.rollAgain")}
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={<IconChevronUp size={14} />}
                   disabled={index === 0}
-                  aria-label={t("init.up")}
-                  onClick={stop(() => void act("init:move", { id: c.id, toIndex: index - 1 }))}
+                  onClick={() => void act("init:move", { id: c.id, toIndex: index - 1 })}
                 >
-                  <IconChevronUp size={12} stroke={2.5} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip label={t("init.downTip")}>
-                <ActionIcon size={16} disabled={last} aria-label={t("init.down")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index + 1 }))}>
-                  <IconChevronDown size={12} stroke={2.5} />
-                </ActionIcon>
-              </Tooltip>
-            </Stack>
-          )}
-        </span>
+                  {t("init.upTip")}
+                </Menu.Item>
+                <Menu.Item leftSection={<IconChevronDown size={14} />} disabled={last} onClick={() => void act("init:move", { id: c.id, toIndex: index + 1 })}>
+                  {t("init.downTip")}
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </span>
+        )}
       </Group>
       <StoreyTag c={c} indent={26} />
       {c.conditions.length > 0 && (

@@ -1,6 +1,6 @@
 import { Badge, Button, Group, Menu, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconLogout, IconUserPlus } from "@tabler/icons-react";
-import { groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
+import { IconChevronDown, IconDeviceMobile, IconInfoCircle, IconKeyboard, IconLogout, IconSchool, IconUserPlus } from "@tabler/icons-react";
+import { APP_VERSION, groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
 import { memo, useCallback, useMemo, useState } from "react";
 import { BattleMap } from "../map/BattleMap";
 import { currentGroup } from "../format";
@@ -24,15 +24,18 @@ import { JournalButton, JournalWindow } from "./JournalWindow";
 import { WorldMapButton, WorldMapWindow } from "./WorldMapWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { InitiativePanel } from "./InitiativePanel";
-import { Shortcuts, ShortcutsButton } from "./Shortcuts";
+import { Shortcuts, useShortcutsHelp } from "./Shortcuts";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
-import { AboutLink, AboutModal } from "./About";
+import { AboutModal } from "./About";
+import { KeyCaps } from "../palette/KeyCaps";
 import { MobileShell } from "./MobileShell";
 import { PlayersPanel } from "./PlayersPanel";
+import { RightTabs } from "./RightTabs";
 import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { SettingsButton } from "./Settings";
-import { TourButton, TourLayer, TourOffer } from "../tour/TourLayer";
+import { TourLayer, TourList, TourOffer } from "../tour/TourLayer";
+import { openTourList, trailsFor } from "../tour/runTrail";
 import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
 import { SheetModal } from "./SheetModal";
@@ -115,7 +118,6 @@ const Chrome = {
   HandoutButton: memo(HandoutButton),
   JournalButton: memo(JournalButton),
   WorldMapButton: memo(WorldMapButton),
-  ShortcutsButton: memo(ShortcutsButton),
   PaletteButton: memo(PaletteButton),
   SettingsButton: memo(SettingsButton, sameSettings),
   HandoutModal: memo(HandoutModal),
@@ -125,7 +127,7 @@ const Chrome = {
   WorldMapWindow: memo(WorldMapWindow),
   // B-70: estes também redesenhavam a cada envio sem precisar (~5–8 ms por mensagem no build, numa cena pesada).
   GmModeSwitch: memo(GmModeSwitch),
-  TourButton: memo(TourButton),
+  TourList: memo(TourList),
   TourOffer: memo(TourOffer),
   ColumnResizer: memo(ColumnResizer),
   DiceOverlay: memo(DiceOverlay),
@@ -194,12 +196,12 @@ function DesktopShell({ state }: { state: ClientState }) {
           <Text fw={700} ff="heading" c="bronze.4" fz={18}>
             Jamal's Tabletop
           </Text>
-          <AboutLink onOpen={openAbout} />
           {/* Os modos mudam a coluna da esquerda: o seletor fica em cima dela. */}
           {gm && <Chrome.GmModeSwitch />}
         </Group>
-        <Memo.TurnStatus state={state} />
-        <Group gap="sm" wrap="nowrap">
+        {/* Em combate, a vez já está na faixa do mapa e na Iniciativa: aqui fica só a hora do jogo. */}
+        {!state.battle.combat.active && <Memo.TurnStatus state={state} />}
+        <Group gap={4} ml="auto" wrap="nowrap">
           {!connected && (
             <Badge color="yellow" variant="light">
               {t("top.reconnecting")}
@@ -212,13 +214,11 @@ function DesktopShell({ state }: { state: ClientState }) {
               </Button>
             </Tooltip>
           )}
-          {gm && <Chrome.SaveButton />}
           <Chrome.PaletteButton />
+          {gm && <Chrome.SaveButton />}
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
           <Chrome.WorldMapButton />
-          <Chrome.ShortcutsButton />
-          <Chrome.TourButton gm={gm} />
           <Chrome.SettingsButton state={state} />
           {/* Nome e papel abrem o menu com Sobre e Sair (B-32: sair é raro e não precisa de botão próprio). */}
           <Menu position="bottom-end" withinPortal>
@@ -241,7 +241,20 @@ function DesktopShell({ state }: { state: ClientState }) {
                   {t("invite.title")}
                 </Menu.Item>
               )}
-              <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={openAbout}>
+              {/* Ajuda: o que se procura de vez em quando sai do topo e ganha nome (B-104). */}
+              {trailsFor(gm ? "gm" : "player").length > 0 && (
+                <Menu.Item leftSection={<IconSchool size={14} />} onClick={() => openTourList()}>
+                  {t("tour.title")}
+                </Menu.Item>
+              )}
+              <Menu.Item
+                leftSection={<IconKeyboard size={14} />}
+                rightSection={<KeyCaps parts={["?"]} />}
+                onClick={() => useShortcutsHelp.setState({ open: true })}
+              >
+                {t("keys.title")}
+              </Menu.Item>
+              <Menu.Item leftSection={<IconInfoCircle size={14} />} rightSection={<Text size="xs" c="dimmed">{`v${APP_VERSION}`}</Text>} onClick={openAbout}>
                 {t("about.title")}
               </Menu.Item>
               <Menu.Divider />
@@ -276,10 +289,12 @@ function DesktopShell({ state }: { state: ClientState }) {
       </main>
 
       <Chrome.ColumnResizer side="right" width={widths.right} max={max.right} collapsed={collapsed.right} {...rightColumn} />
-      <aside className={`col right ${collapsed.right ? "collapsed" : ""}`}>
+      <aside className={`col right with-tabs ${collapsed.right ? "collapsed" : ""}`}>
         <Memo.JoinFightBanner state={state} />
-        <Memo.SelectedPanel state={state} />
-        <Memo.DicePanel state={state} />
+        <RightTabs selfId={state.self.id}>
+          <Memo.SelectedPanel state={state} />
+          <Memo.DicePanel state={state} />
+        </RightTabs>
       </aside>
 
       {gm && <Chrome.CloseGuard />}
@@ -289,6 +304,7 @@ function DesktopShell({ state }: { state: ClientState }) {
       <SoundSync sound={state.sound} />
       <TurnClockChime />
       <AboutModal opened={about} onClose={closeAbout} />
+      <Chrome.TourList gm={gm} />
       <Chrome.HandoutModal />
       <Chrome.JournalWindow />
       <Chrome.WorldMapWindow />
