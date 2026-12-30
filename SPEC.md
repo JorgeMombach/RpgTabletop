@@ -845,3 +845,9 @@ Itens no histórico em [docs/historico/backlog-2.27.md](docs/historico/backlog-2
 - **Sobras do QA (B-105):** a mira vale também pelas listas e não leva o alvo do ataque para a cura; o dano por aplicar avisa como a cura; quem procura casa livre não atravessa parede. Os avisos sugerem, a pessoa decide (ADR-06).
 - **Aura com dano:** quando o dono anda, quem ela alcança recebe o aviso, uma vez por turno, como ao arrastar o efeito.
 - **Arquivos:** o formato de sessão e de cena não mudou.
+
+### 2.27.1 — Publicação por ambiente (branch `release/2.27.1`)
+Primeira versão publicada pelo CD de prod; roteiro em [docs/testes/2.27.1.md](docs/testes/2.27.1.md).
+- **Git Flow e CD de prod e de dev ([ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)):** versão nova na `master` publica sozinha; o app de teste sai pelo botão, com identidade DEV.
+- **No app de produção:** nada muda. A identidade DEV só aparece no que o CD de dev gera.
+- **Arquivos:** o formato de sessão e de cena não mudou.
