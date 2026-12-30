@@ -42,7 +42,7 @@ import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
-import { takeToStorey } from "../map/storeys/storeyActions";
+import { takeToStorey } from "../map/storeys/storeyTaking";
 import { storeyAway, storeysToGo } from "../map/storeys/storeyList";
 import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";

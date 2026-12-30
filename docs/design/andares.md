@@ -294,6 +294,17 @@ Aprovado pelo dono em 2026-12-29, para a 2.27, em três fases. O arquivo de sess
    - `farStairAt` (`storeyList.ts`) decide se há o que dizer. Cala também a escada embaixo da névoa, a que já dá o botão e quem não tem personagem no andar *(minha)*. O mestre não recebe o aviso.
    - Nome igual conta sem diferenciar maiúsculas *(minha)*. Só o renomear recusa: criar e duplicar já escolhem um nome livre.
 
+### Sobras do segundo QA (B-104)
+
+Aprovado pelo dono e feito em 2026-12-29, para a 2.27.
+
+- **Levar com clique:** *Levar ao andar…* vai ao andar e espera a casa de chegada (`storeyTaking.ts`, no molde da chegada da escada). Muda o que a fase de *Levar* dizia: a tela do mestre agora vai junto, e o aviso oferece voltar. *Na mesma casa* guarda o jeito antigo *(minha)*.
+  - No servidor, `group:storey` ganhou `at` (opcional): o primeiro da lista fica nela; quem saiu do mesmo andar mantém a formação, e quem veio de outro fica na livre mais perto. Sem `at`, tudo como antes (o *Trazer* do *Levar o grupo para cá* usa assim).
+- **Escada:** `storeyToSuggest` dá o andar vizinho pelo sentido da escada. É um botão, e não ligação automática *(minha)*: há escada só de enfeite.
+- **Painel da escada:** `useCardSide`, o mesmo das zonas, escolhe o lado ao selecionar a escada. A conta passou a comparar **quanto** se tapa, e não só se tapa.
+- **Lugar fechado:** `CLOSED_FLOOR` (`sceneLight.ts`), entre o mínimo de sempre e o de construir; não vale no telão, na imagem exportada nem no *Ver como jogador*.
+- **Mira:** `refusedByAim` (`storeyActions.ts`) segura o clique da trilha e das listas.
+
 ### Versão
 
 **Decidido pelo dono (2026-12-29):** a 2.25 sai primeiro, sem os andares, porque a mudança é arriscada. Os andares são da 2.26, junto com o que a mesa vê (B-98, fase 4) e as correções do teste da 2.25.

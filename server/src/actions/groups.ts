@@ -189,7 +189,15 @@ export const groupHandlers: HandlerMap = {
     const storey = findStorey(store, payload.storeyId);
     const leaving = members.filter((member) => member.storeyId !== storey.id);
     if (leaving.length === 0) fail("O grupo já está nesse andar.");
-    const seekers = leaving.map((member) => ({ member, pos: member.pos ?? fail("{name} está fora do mapa.", { name: member.name }), placed: true }));
+    const at = payload.at === undefined ? null : gridPosOf(payload.at);
+    const [leader] = leaving;
+    const seekers = leaving.map((member): SpotSeeker => {
+      const pos = member.pos ?? fail("{name} está fora do mapa.", { name: member.name });
+      if (!at) return { member, pos, placed: true };
+      // De outro andar que não o do primeiro, não há formação a manter: a casa livre mais perto.
+      if (!leader.pos || member.storeyId !== leader.storeyId) return { member, pos: at, placed: false };
+      return { member, pos: translatedCell(pos, leader.pos, at, storey.map.grid), placed: true };
+    });
     changeStorey(store, player, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
   },
 

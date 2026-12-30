@@ -153,6 +153,12 @@ export function exitToward(exit: StairExit, up: boolean): StairExit {
   return "down";
 }
 
+/** O andar a que uma escada que sobe (ou desce) costuma levar (B-104): o vizinho do que está à vista, se existe. */
+export function storeyToSuggest({ list, seen }: NonNullable<ClientState["storeys"]>, up: boolean): { id: string; name: string } | undefined {
+  const here = list.findIndex(({ id }) => id === seen);
+  return here < 0 ? undefined : list[here + (up ? 1 : -1)];
+}
+
 /** O clima que o mapa desenha: num andar fechado, a chuva fica lá fora. Com um andar só, vale o que o mestre escolheu, como sempre. */
 export function weatherInside({ storeys, battle }: ClientState): WeatherState {
   return storeys && battle.weather.indoor && battle.weather.kind ? { ...battle.weather, kind: null } : battle.weather;

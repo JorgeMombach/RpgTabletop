@@ -1,5 +1,5 @@
 import { ActionIcon, CloseButton, Divider, Group, Paper, Stack, Text, Tooltip } from "@mantine/core";
-import { memo, useEffect } from "react";
+import { memo, useEffect, useRef } from "react";
 import { create } from "zustand";
 import {
   IconBox,
@@ -25,6 +25,9 @@ import { BridgeOptions } from "../map/bridge/BridgeOptions";
 import { HouseOptions } from "../map/house/HouseOptions";
 import { ShipOptions } from "../map/ship/ShipOptions";
 import { StairOptions } from "../map/stair/StairOptions";
+import type { MapView } from "../map/viewTracker";
+import { boxOfStair } from "../map/zones/cardSide";
+import { useCardSide } from "../map/zones/useCardSide";
 import { MapChestOptions } from "../map/MapChests";
 import { PropOptions } from "../map/MapProps";
 import { MapTorchOptions } from "../map/MapTorches";
@@ -121,7 +124,7 @@ export function useBuildDockShown(): boolean {
  * mesas, e as opções da ferramenta escolhida numa placa ao lado dela, perto de onde se constrói. No *Preparar* fica
  * sempre à vista; no *Jogar*, recolhida no martelo da barra do mapa, e a tecla de uma ferramenta abre sozinha.
  */
-export const BuildDock = memo(function BuildDock() {
+export const BuildDock = memo(function BuildDock({ viewNow }: { viewNow: () => MapView }) {
   const t = useT();
   const shown = useBuildDockShown();
   const tool = useApp((s) => s.tool);
@@ -135,13 +138,25 @@ export const BuildDock = memo(function BuildDock() {
     openBuildDock();
   }, [tool]);
   const title = isBuildTool(tool) ? t(TOOLS[tool].text) : frameShown ? t("mapPanel.frame") : null;
+  // As opções crescem com uma escada escolhida (B-104): se a tapam, abrem do outro lado do mapa.
+  const options = useRef<HTMLDivElement>(null);
+  const selectedStair = useApp((s) => (tool === "stair" && s.state?.battle.stairs.find((stair) => stair.id === s.selectedStairId)) || null);
+  const side = useCardSide(options, "left", {
+    moment: selectedStair?.id ?? "",
+    enabled: !!selectedStair,
+    others: ".zone-card, .zone-alerts",
+    zones: () => {
+      const map = useApp.getState().state?.battle.map;
+      return selectedStair && map ? [boxOfStair(selectedStair, map, viewNow())] : [];
+    },
+  });
   // A janela *Gerar cena* fica montada num lugar só, com a barra aberta ou recolhida: a busca Ctrl+K também a abre, e
   // recolher a barra com ela aberta não pode apagar as escolhas.
   return (
     <>
       <SceneGenDialog />
       {shown && (
-        <div className="build-dock">
+        <div className={`build-dock at-${side}`}>
           <Paper className="build-rail" p={4} shadow="md" radius="md" role="radiogroup" aria-label={t("build.pick")}>
             <Stack gap={2}>
               {/* Primeiro e separada das peças: é o tamanho da cena, a decisão de antes de construir. */}
@@ -199,7 +214,7 @@ export const BuildDock = memo(function BuildDock() {
             </Stack>
           </Paper>
           {title && (
-            <Paper className="build-options plaque" p="sm" shadow="md" radius="md">
+            <Paper ref={options} className="build-options plaque" p="sm" shadow="md" radius="md">
               <Group justify="space-between" wrap="nowrap" mb={6}>
                 <Text ff="heading" fw={700} size="sm" c="bronze.4" truncate>
                   {title}

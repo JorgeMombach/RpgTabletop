@@ -8,7 +8,7 @@ import { toast } from "../../notify";
 import { showMobileTab } from "../../components/mobileTab";
 import { select, setDicePrefs, useApp } from "../../store";
 import { slideMapTo, viewStorey } from "../viewStorey";
-import { bornUnderground, storeyBeside, storeyToVisit } from "./storeyList";
+import { bornUnderground, storeyAway, storeyBeside, storeyToVisit } from "./storeyList";
 
 /** O que o seletor de andares mostra agora, só nesta tela. */
 export const useStoreyPicker = create<{ open: boolean; renaming: string | null }>(() => ({ open: false, renaming: null }));
@@ -57,19 +57,17 @@ export async function duplicateStorey(id: string) {
   if (result.ok) await openCreated(result.ids?.[0]);
 }
 
-/** Leva um ou vários a outro andar; a tela do mestre fica onde está, e o aviso oferece ir junto. */
-export async function takeToStorey(ids: string[], storeyId: string) {
-  if ((await act("group:storey", { ids, storeyId })).ok) announceTaken(ids, storeyId);
-}
-
-function announceTaken(ids: string[], storeyId: string) {
+function announceClimb(combatantId: string, storeyId: string) {
   const { state } = useApp.getState();
   const storey = state?.storeys?.list.find(({ id }) => id === storeyId)?.name;
-  const first = state && allCombatants(state).find(({ id }) => id === ids[0]);
-  if (!storey || !first) return;
-  const text = ids.length === 1 ? t("storeys.taken", { name: first.name, storey }) : t("storeys.takenMany", { n: ids.length, storey });
-  const away = useApp.getState().state?.storeys?.seen !== storeyId;
-  toast({ kind: "success", text, ...(away && { action: { label: t("storeys.goSee"), onward: true, run: () => void viewStorey(storeyId) } }) });
+  const climber = state && allCombatants(state).find(({ id }) => id === combatantId);
+  if (!storey || !climber) return;
+  const away = state.storeys?.seen !== storeyId;
+  toast({
+    kind: "success",
+    text: t("storeys.taken", { name: climber.name, storey }),
+    ...(away && { action: { label: t("storeys.goSee"), onward: true, run: () => void viewStorey(storeyId) } }),
+  });
 }
 
 /** Sobe ou desce pela escada. A tela do jogador segue o personagem; a do mestre fica, e o aviso oferece ir junto. */
@@ -77,7 +75,7 @@ export async function climbStair(stairId: string, combatantId: string) {
   const { state } = useApp.getState();
   const link = state?.battle.stairs.find(({ id }) => id === stairId)?.link;
   const result = await act("stair:use", { id: stairId, combatantId });
-  if (result.ok && link) announceTaken([combatantId], link.storeyId);
+  if (result.ok && link) announceClimb(combatantId, link.storeyId);
 }
 
 /** O andar aonde clicar nesta pessoa leva. No *Ver como jogador*, nenhum: a tela é a dele, e o andar trocado seria o do mestre. */
@@ -96,6 +94,18 @@ export async function visitCombatant(combatantId: string, storeyId: string) {
   if (!arrived?.pos) return;
   const center = geometryOf(state.battle.map.grid).shapeCenter(arrived.pos, arrived.size);
   slideMapTo({ col: center.x, row: center.y });
+}
+
+/**
+ * Com a mira ligada, o clique (numa lista ou na trilha) em quem está em outro andar não mira nem troca de andar: diz por
+ * quê (B-104). Devolve se o clique era da mira.
+ */
+export function refusedByAim(combatant: CombatantView): boolean {
+  const { state, aiming } = useApp.getState();
+  const storey = aiming && state ? storeyAway(state, combatant) : undefined;
+  if (!storey) return false;
+  toast({ kind: "info", text: t("aim.otherStorey", { name: combatant.name, storey }) });
+  return true;
 }
 
 /** Sobe ou desce um andar a partir do que está à vista. */

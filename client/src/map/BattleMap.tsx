@@ -179,6 +179,8 @@ import { StoreyGhost } from "./storeys/StoreyGhost";
 import { farStairAt, weatherInside } from "./storeys/storeyList";
 import { StoreyPicker } from "./storeys/StoreyPicker";
 import { StoreySwitch } from "./storeys/StoreySwitch";
+import { cancelTaking, finishTaking, useStoreyTaking } from "./storeys/storeyTaking";
+import { TakingHint } from "./storeys/TakingHint";
 import { openingAt } from "./openingAt";
 import {
   addBridge,
@@ -446,6 +448,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // mapa no React); a visão vai para o React quando a rodinha para. Qualquer outra mudança de visão aplica antes o
   // zoom pendente (nada pula). Toda mudança parte da visão mais nova, mesmo a que o React ainda não desenhou (B-56).
   const [views] = useState(() => new ViewTracker(INITIAL_VIEW));
+  /** A visão na hora, para quem mede a tela fora do desenho (sempre a mesma função). */
+  const viewNow = useCallback(() => views.latest(), [views]);
   const zoomTimer = useRef<number | null>(null);
   const setView = useCallback(
     (update: View | ((current: View) => View)) => {
@@ -613,8 +617,10 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const zoneOpen = useZoneTool((zoneTool) => zoneTool.step !== null);
   // Onde a escada chega (B-88): o próximo clique, no andar de destino.
   const arrival = useStairArrival((picking) => picking.arrival);
-  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada, a chegada de uma escada). */
-  const clickTaken = !!placing || !!arrival || kitStep !== null || zoneOpen;
+  // Onde chega quem o mestre leva a outro andar (B-104): também o próximo clique, já no andar de destino.
+  const taking = useStoreyTaking((choosing) => choosing.taking);
+  /** O próximo clique no mapa já tem dono (alguém ou um conjunto sendo posto, uma zona sendo desenhada, a chegada de uma escada ou de quem troca de andar). */
+  const clickTaken = !!placing || !!arrival || !!taking || kitStep !== null || zoneOpen;
   const rulerMode = !clickTaken && (tool === "ruler" || (tool === "move" && shiftHeld));
   // Próximo da fila que já chegou no estado e está fora do mapa (a resposta da ação pode vir antes do estado).
   const placingNext = placing ? placing.ids.map((id) => allCombatants(state).find((c) => c.id === id)).find((c) => c && !c.pos) : undefined;
@@ -629,22 +635,28 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     return () => window.removeEventListener("keydown", esc);
   }, [gathering]);
 
-  // Chegada da escada (B-88): Esc volta para ela sem mudar nada; ir a outro andar ou abrir uma ferramenta larga a escolha.
+  // Chegada da escada (B-88) ou de quem troca de andar (B-104): Esc volta ao andar de antes sem mudar nada; ir a outro
+  // andar ou abrir uma ferramenta larga a escolha.
   useEffect(() => {
-    if (!arrival) return;
+    if (!arrival && !taking) return;
     const esc = (e: KeyboardEvent) => {
       if (!escapesMap(e)) return;
       e.stopPropagation();
-      void endArrival();
+      void (arrival ? endArrival() : cancelTaking());
     };
     window.addEventListener("keydown", esc, true);
     return () => window.removeEventListener("keydown", esc, true);
-  }, [arrival]);
+  }, [arrival, taking]);
   useEffect(() => {
     setHoverCell(null);
     if (arrival && (tool !== "move" || placing || gathering || readOnly || state.battle.storeyId !== arrival.storeyId))
       useStairArrival.setState({ arrival: null });
   }, [arrival, tool, placing, gathering, readOnly, state.battle.storeyId]);
+  useEffect(() => {
+    setHoverCell(null);
+    if (taking && (tool !== "move" || placing || arrival || gathering || readOnly || state.battle.storeyId !== taking.storeyId))
+      useStoreyTaking.setState({ taking: null });
+  }, [taking, tool, placing, arrival, gathering, readOnly, state.battle.storeyId]);
 
   // Conjunto (B-89): Esc desiste, venha de onde vier; a escolha do token fica para o Esc seguinte.
   const kitOpen = useKitTool((kit) => kit.step !== null);
@@ -660,8 +672,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   }, [kitOpen]);
   // Outra ferramenta, ou outra coisa esperando o clique, larga o retângulo e a silhueta; a conferência continua.
   useEffect(() => {
-    if (kitStep && (tool !== "move" || placing || gathering)) closeKit();
-  }, [kitStep, tool, placing, gathering]);
+    if (kitStep && (tool !== "move" || placing || gathering || taking)) closeKit();
+  }, [kitStep, tool, placing, gathering, taking]);
   // A área e o conjunto são desta cena; vendo como jogador, nada se põe.
   useEffect(() => closeKit, [state.sceneId, readOnly]);
 
@@ -2020,13 +2032,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       lasso.current.pressed = lasso.current.dragged = true;
       return pressZone(stageRef.current, e.evt);
     }
-    if (arrival) {
+    if (arrival || taking) {
       const cell = cellAt(p, grid);
       // Dedo: o primeiro toque mostra a casa; tocar de novo nela confirma.
       if (e.evt.pointerType === "touch" && !sameCell(hoverCell, cell)) return setHoverCell(cell);
       // Este clique já foi usado: não abre a porta nem escolhe o token que está embaixo.
       lasso.current.pressed = lasso.current.dragged = true;
-      return void placeArrival(cell);
+      return void (arrival ? placeArrival(cell) : finishTaking(cell));
     }
     if (kitStep === "area") return startMapLasso(e.evt, reviewKit);
     if (kitStep === "place") {
@@ -2288,7 +2300,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       setStroke(strokeRef.current);
       return;
     }
-    if (placing || arrival) {
+    if (placing || arrival || taking) {
       const cell = cellAt(p, grid);
       setHoverCell((h) => (sameCell(h, cell) ? h : cell));
       return;
@@ -2456,6 +2468,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // Cena fechada (B-32): o mapa acende como noite sem lua, qualquer que seja a hora do jogo.
   const { minutes: litMinutes, moon: litMoon } = litClock(weather);
   // Só na tela dele, e nunca na imagem exportada nem no telão.
+  const closedSky = !!weather.indoor && !readOnly && !offscreen && !photoArea;
   const building = isBuildTool(tool) && !readOnly && !offscreen && !photoArea;
   const lighting = useMemo<LightingInput | null>(
     () =>
@@ -2468,12 +2481,12 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             minutes: litMinutes,
             moon: litMoon,
             // O mestre nunca fica no breu (dá para trabalhar); quem vê como jogador (outra visão) vê o breu deles.
-            floor: gm ? gmFloor(litMinutes, litMoon, building) : null,
+            floor: gm ? gmFloor(litMinutes, litMoon, building, closedSky) : null,
             frame: lightFrame,
           }
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `torchKey` resume o que importa dos tokens
-    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, gm, building, dragging, grid, lightFrame],
+    [groundLit, blockers, roofVolumes, roofs, state.battle.torches, torchKey, litMinutes, litMoon, closedSky, gm, building, dragging, grid, lightFrame],
   );
   // Névoa pela placa (docs/design/nevoa.md): as casas que chegaram, quem vê e o que para a visão. Refeita só quando o que
   // se vê muda (o estado chega como objetos novos a cada envio: a chave é pelo conteúdo, como a da névoa de hoje).
@@ -2821,7 +2834,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const mapCursor = toolCursor({
     tool,
     gm,
-    placing: !!placing || !!arrival || gathering || kitStep === "place" || zoneOpen,
+    placing: !!placing || !!arrival || !!taking || gathering || kitStep === "place" || zoneOpen,
     rulerMode,
     terrainBrush,
     floorMode: floorBrush.mode,
@@ -3488,6 +3501,16 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
                 cellOnly
               />
             )}
+            {taking && hoverCell && (
+              <RulerShape
+                ruler={{ from: hoverCell, to: hoverCell }}
+                grid={grid}
+                scale={view.scale}
+                label={taking.ids.length > 1 ? `${taking.leader} +${taking.ids.length - 1}` : taking.leader}
+                color="#d8b47a"
+                cellOnly
+              />
+            )}
             {/* Laço (B-86): posto direto no Konva, em `lasso.ts`. */}
             <Rect ref={lassoShape} visible={false} stroke="#d8b47a" fill="#d8b47a1f" />
             {gm && !readOnly && <KitOnMap state={state} scale={view.scale} />}
@@ -3571,7 +3594,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {readOnly && !bigScreen && <ViewAsBanner onFit={fit} />}
       {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 780} onZoom={zoomFromToolbar} onFit={fit} paused={!!state.pause} />}
       {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
-      {gm && !readOnly && !compact && <BuildDock />}
+      {gm && !readOnly && !compact && <BuildDock viewNow={viewNow} />}
       {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
       {!compact && !bigScreen && (
         <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
@@ -3641,6 +3664,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           </MGroup>
         </Paper>
       )}
+      {taking && <TakingHint taking={taking} compact={compact} />}
       {placing && placingNext && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">

@@ -826,6 +826,30 @@ body {
 }
 
 /* Linha da ordem de iniciativa. */
+/* Quem ainda não tem iniciativa: o nome escolhe a pessoa (B-104). */
+.init-pending {
+  border-radius: var(--mantine-radius-sm);
+}
+
+.init-pending-name {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 4px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.init-pending-name:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.init-pending.selected .init-pending-name {
+  box-shadow: inset 0 0 0 1px var(--mantine-color-dark-3);
+}
+
 .init-row {
   padding: 4px 6px;
   border-radius: var(--mantine-radius-sm);
@@ -977,6 +1001,17 @@ abbr.abbr {
   gap: 8px;
   z-index: 2;
   pointer-events: none;
+}
+
+/* As opções do outro lado do mapa, para não tapar a escada escolhida (B-104): entre o relógio do céu e os andares. */
+.build-dock.at-right {
+  right: 12px;
+  justify-content: space-between;
+}
+
+.build-dock.at-right .build-options {
+  margin-top: 14px;
+  max-height: calc(100% - 14px - var(--storeys-h, 0px) - var(--storeys-lift, 0px));
 }
 
 .build-rail,

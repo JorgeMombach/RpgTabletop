@@ -101,6 +101,24 @@ describe("levar ao andar", () => {
     assert.deepEqual(place(rat), { storeyId: cellar, col: 6, row: 5 });
   });
 
+  it("com a casa escolhida, o primeiro fica nela e os outros mantêm a formação em volta (B-104)", async () => {
+    const { gm, hall, cellar, thorin, lia } = await tavern();
+    await done(gm, "group:storey", { ids: [lia, thorin], storeyId: cellar, at: { col: 12, row: 9 } });
+    assert.deepEqual(place(lia), { storeyId: cellar, col: 12, row: 9 });
+    assert.deepEqual(place(thorin), { storeyId: cellar, col: 11, row: 9 });
+    // de andares diferentes não há formação: o outro fica na livre mais perto
+    await done(gm, "group:storey", { ids: [thorin], storeyId: hall, at: { col: 40, row: 40 } });
+    const [attic] = await done(gm, "storey:add", { name: "Sótão" });
+    await done(gm, "group:storey", { ids: [lia, thorin], storeyId: attic, at: { col: 3, row: 3 } });
+    assert.deepEqual(place(lia), { storeyId: attic, col: 3, row: 3 });
+    const { col = 99, row = 99 } = piece(thorin).pos ?? {};
+    assert.ok(Math.max(Math.abs(col - 3), Math.abs(row - 3)) === 1, "encostado no primeiro");
+    // casa inválida recusa sem levar ninguém
+    const refusal = await act(gm, "group:storey", { ids: [lia], storeyId: hall, at: { col: 1.5, row: 0 } });
+    assert.equal(refusal.ok, false);
+    assert.equal(place(lia).storeyId, attic);
+  });
+
   it("vai o grupo inteiro ou ninguém, e só o mestre leva", async () => {
     const { gm, ana, hall, cellar, thorin, lia } = await tavern();
     await refused(ana, "group:storey", { ids: [thorin], storeyId: cellar }, NO_PERMISSION);

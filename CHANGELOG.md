@@ -15,6 +15,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Personagem caído:** o jogador é avisado quando o personagem dele cai e quando a vez dele chega, com um botão que leva ao teste contra a morte.
 - Na aba *Ataques*, a arma guardada na bolsa aparece com o botão *Empunhar*. A que vinha de um baú não aparecia ali, sem explicação.
 - *Gerar cena* tem *Visão dos personagens*, já marcada: numa masmorra coberta pela névoa, cada jogador vê em volta do personagem dele assim que entra no mapa.
+- A escada escolhida oferece ligar ao andar vizinho com um clique: o de baixo se ela desce, o de cima se ela sobe (mestre).
+- No Ctrl+K: *Ver como jogador*, também pelo nome do jogador, e o andar em que você já está, com "Você está aqui" (mestre).
+- Dois cliques no nome de um andar abrem o campo para renomear, e o campo avisa quando o nome chega ao limite de letras.
+- Em *Iniciativa*, clicar em alguém de *Sem iniciativa* escolhe a pessoa, como nas outras listas.
 
 ### Alterado
 
@@ -23,6 +27,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Em *Iniciativa*, o grupo de mobs iguais fechado também mostra o andar.
 - Renomear um andar com o nome de outro é recusado: em *Levar ao andar…* e no Ctrl+K os dois ficavam iguais. Sessões antigas com nomes repetidos abrem como antes.
 - No painel *Dados*, um seletor *Dano* | *Cura* diz o que o campo rola, no botão e no Enter. Antes, o Enter sempre rolava dano, e a cura só saía pelo coração.
+- *Levar ao andar…* mostra o andar escolhido e espera o clique onde a pessoa chega; o grupo mantém a formação em volta do primeiro. *Na mesma casa* faz como antes, e Esc desiste.
+- Andar ou cena marcados como *Lugar fechado* ficam um pouco mais claros na tela do mestre, mesmo sem construir. Para os jogadores, nada muda.
+- Com a mira ligada, clicar nas listas em quem está em outro andar explica que a mira não vale entre andares.
 
 ### Corrigido
 
@@ -30,6 +37,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - O mapa podia ficar na luz antiga (escuro de dia, por exemplo) quando o andar, a cena ou a hora mudava com a aba do navegador escondida.
 - Em tela baixa, a lista de andares cobria o fim da ordem de iniciativa aberta no "+N".
 - *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, criava os mobs e não pedia onde pôr.
+- O painel da *Escada* abria por cima da escada escolhida: agora vai para o lado do mapa que a tapa menos. O cartão das zonas segue a mesma conta.
+- O aviso do rodapé cobria o fim do menu de um andar.
 
 ## [2.26.0] - 2026-12-29
 

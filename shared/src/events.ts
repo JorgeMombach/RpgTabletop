@@ -375,7 +375,12 @@ export interface ActionPayloads {
    * Mestre: leva o grupo a outro andar (B-88), cada um na mesma casa ou na livre mais perto: vai inteiro ou não vai. Quem já
    * está lá fica onde está. Não conta como entrar em zona nem em efeito.
    */
-  "group:storey": { ids: string[]; storeyId: string };
+  "group:storey": {
+    ids: string[];
+    storeyId: string;
+    /** O primeiro da lista vai para esta casa, e quem saiu do mesmo andar mantém a formação em volta dele (B-104). */
+    at?: GridPos;
+  };
   /** Soma o mesmo valor à vida de todos (negativo = dano), como `hp:change`. */
   "group:hp": { ids: string[]; delta: number };
   /** Desfaz de uma vez o último `group:hp` de todos; recusa inteiro se a vida de algum mudou depois. */

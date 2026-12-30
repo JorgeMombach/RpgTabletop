@@ -78,7 +78,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
 - **Notas:** plano aprovado pelo dono em 2026-12-29, com as quatro recomendações. **As três fases feitas** (seguir a vez; avisos; escada de longe e nomes repetidos). O [QA de novo](testes/qa/2026-12-29-andares-2.md) achou 3 bugs, já corrigidos: `stairEndCell` (`shared/src/stair.ts`) dá a casa de cada ponta, e `SceneFade` (`client/src/map/ground/sceneFade.ts`) só termina a troca de luz com ela desenhada. O resto foi para o B-104. Fora do item: o QA também se perdeu para abrir o telão.
 
-### B-104 — Sobras do segundo QA dos andares (M) · entra na 2.27 (plano a aprovar)
+### B-104 — Sobras do segundo QA dos andares (M) · feito, na branch feat/ajustes-2.27
 - **Por quê:** o [segundo QA](testes/qa/2026-12-29-andares-2.md) fechou sem trava nem vazamento, mas ainda se perdeu nestes pontos.
 - **Para escolher:**
   - **Levar sem escada:** avisar que a pessoa caiu fora das paredes, ou deixar clicar onde pôr.
@@ -89,7 +89,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o que o dono escolher, com foto de antes e depois.
 - **Testes:** os de cada ponto.
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `client/src/palette/commandList.ts`.
-- **Notas:** —
+- **Notas:** plano aprovado pelo dono em 2026-12-29, com todos os pontos. Feito; como ficou em [design/andares.md](design/andares.md#sobras-do-segundo-qa-b-104).
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · em espera (dono, 2026-12-29: grande para o valor que entrega)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
