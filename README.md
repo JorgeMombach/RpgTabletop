@@ -220,11 +220,11 @@ O passo a passo, com os comandos, está em [docs/git-flow.md](docs/git-flow.md).
 
 - O trabalho vai numa branch (`feat/…`, `fix/…`, `docs/…`) que sai da `develop` e volta para ela.
 - A `master` é protegida e só recebe, por Pull Request aprovado, `develop`, `release/X.Y.Z` ou `hotfix/…`.
-- Checks de todo PR (aba **Checks**):
-  - **Testes** no Linux e no Windows: typecheck, testes e build.
+- Todo PR roda os **Testes** no Linux e no Windows: typecheck, testes e build (aba **Checks**).
+- O PR para a `master` roda também:
   - **Executáveis**: o app do mestre (Electron) de Windows, Linux e macOS, com teste de fumaça. Ficam 7 dias em **Artifacts** na página da execução.
   - **Build e teste de fumaça** da imagem Docker.
-  - **Origem e versão do PR** (só para a `master`): a branch é uma das três, e quem mexeu no app subiu a versão.
+  - **Origem e versão do PR**: a branch é uma das três, e quem mexeu no app subiu a versão.
 - **App de teste:** *Actions → CD dev → Run workflow*, a partir de qualquer branch. Sai um *Jamal's Tabletop DEV*, com faixa e dados próprios, que pode ficar aberto junto com o normal.
 
 ### Publicar uma versão

@@ -1,11 +1,11 @@
 # Constrói a imagem Docker e valida a definição de pronto do E9 (SPEC §13).
 # O build da imagem já roda typecheck e testes (ver Dockerfile).
+# Só no PR para a master. O filtro fica aqui no gatilho, e não num `if` do job: job pulado conta como aprovado no check obrigatório.
 name: Docker
 
 on:
   pull_request:
-  push:
-    branches: [master, develop, "release/**", "hotfix/**"]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
