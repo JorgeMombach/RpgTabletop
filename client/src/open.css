@@ -1,0 +1,966 @@
+/*
+ * Mapa aberto (ADR-32): o mapa ocupa a tela toda e os painéis ficam por cima. As larguras vêm do OpenShell por variável:
+ * `--open-left` e `--open-right` (o que as placas dos lados cobrem) e `--foot` (a barra de baixo, com a folga).
+ */
+
+/* ---------- Tela ---------- */
+.shell.open {
+  --gap: 10px;
+  --bar-h: 52px;
+  /* Cada tema muda estas em themes.css. */
+  --cloth-cut: polygon(0 0, 100% 0, 100% calc(100% - 14px), 50% 100%, 0 calc(100% - 14px));
+  --cloth-edge: var(--mantine-color-bronze-6);
+  --cloth-now: linear-gradient(var(--mantine-color-bronze-3), var(--mantine-color-bronze-6));
+  --cloth-base: #150f14;
+  --cloth-glow: rgb(216 180 122 / 0.4);
+  grid-template: var(--bar-h) minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template-areas: "top" "map";
+}
+
+.shell.open .battle-map {
+  /* Topo que a iniciativa ocupa, para enquadrar o mapa embaixo dela. */
+  --fit-top: 16px;
+}
+
+.shell.open[data-pennants] .battle-map {
+  --fit-top: 156px;
+}
+
+/* As sobreposições do mapa (opções, avisos, andares, relógio) vivem no espaço que sobra entre as placas. */
+.map-overlays {
+  position: absolute;
+  inset: 0 var(--open-right, 0px) var(--foot, 0px) var(--open-left, 0px);
+  pointer-events: none;
+}
+
+.map-overlays > * {
+  pointer-events: auto;
+}
+
+.map-overlays > :is(.map-hint, .build-dock, .map-foot, .fps-meter) {
+  pointer-events: none;
+}
+
+/* Sem a barra de ferramentas em cima: sem estandartes, os avisos sobem; com eles, ficam logo abaixo. */
+.shell.open .battle-map {
+  --track-h: -50px;
+}
+
+.shell.open[data-pennants] .battle-map {
+  --track-h: 100px;
+}
+
+.shell.open .build-dock {
+  top: 12px;
+  bottom: 0;
+  left: 0;
+}
+
+.shell.open .pause-veil {
+  z-index: 3;
+}
+
+.shell.open .dice-overlay-result {
+  /* acima dos avisos rápidos */
+  bottom: calc(var(--foot) + 72px);
+  left: calc((100% + var(--open-left) - var(--open-right)) / 2);
+  max-width: calc(100% - var(--open-left) - var(--open-right) - 24px);
+}
+
+.shell.open .dice-overlay.over-sheet .dice-overlay-result {
+  bottom: 12%;
+  left: 50%;
+}
+
+.shell.open .tour-offer {
+  left: calc(var(--open-left) + 4px);
+  bottom: calc(var(--foot) + 4px);
+  transform: none;
+}
+
+/* Avisos rápidos: acima da barra, nunca em cima dos ataques e dos dados. */
+:root:has(.shell.open) .mantine-Notifications-root[data-position^="bottom"] {
+  bottom: var(--open-foot, 16px);
+}
+
+/* ---------- Abas da barra do topo ---------- */
+.open-nav {
+  display: flex;
+  align-self: center;
+  height: calc(var(--bar-h) - var(--bar-trim, 1px) * 2);
+  margin-left: 6px;
+}
+
+.open-tab {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 11px;
+  color: var(--bar-ink, var(--mantine-color-dark-1));
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.open-tab .mantine-Indicator-root {
+  display: grid;
+}
+
+.open-tab:hover {
+  background: rgb(255 225 170 / 0.08);
+}
+
+.open-tab:focus-visible {
+  outline: 2px solid var(--mantine-color-bronze-4);
+  outline-offset: -3px;
+}
+
+.open-tab[aria-expanded="true"] {
+  color: var(--bar-on, var(--mantine-color-bronze-3));
+  font-weight: 700;
+  background: radial-gradient(ellipse 60% 80% at 50% 100%, var(--tab-glow), transparent);
+}
+
+.open-tab[aria-expanded="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 8px 0;
+  height: 3px;
+  background: currentColor;
+}
+
+.shell.open .topbar > :first-child {
+  flex: none;
+}
+
+@container topbar (max-width: 1500px) {
+  .shell.open .top-title {
+    display: none;
+  }
+}
+
+/* Os nomes das abas valem mais que os dos botões, que também têm dica. */
+@container topbar (max-width: 1420px) {
+  .shell.open .top-btn-text {
+    display: none;
+  }
+
+  .shell.open .top-btn.top-search {
+    background: none;
+    border-color: transparent;
+  }
+}
+
+@container topbar (max-width: 1240px) {
+  .shell.open .open-tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 0 7px;
+    font-size: 12px;
+    line-height: 1.1;
+  }
+
+  .shell.open .top-name .mantine-Badge-root {
+    display: none;
+  }
+}
+
+/* ---------- Ferramentas ---------- */
+.map-rail,
+.action-bar {
+  background: var(--float-bg) !important;
+  border: 1px solid var(--mantine-color-dark-4) !important;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.5);
+}
+
+.map-rail {
+  position: absolute;
+  top: 12px;
+  left: var(--gap);
+  z-index: 3;
+  box-sizing: border-box;
+  width: 74px;
+  max-height: calc(100% - var(--foot) - 12px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.rail-btn {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 46px;
+  border-radius: var(--mantine-radius-sm);
+  color: var(--mantine-color-dark-1);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.rail-btn span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rail-btn[aria-label] {
+  min-height: 36px;
+}
+
+.rail-btn:hover {
+  background: var(--mantine-color-dark-5);
+}
+
+.rail-btn[aria-pressed="true"] {
+  background: var(--on-bg);
+  color: var(--on-ink);
+}
+
+.rail-line {
+  flex: none;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--mantine-color-dark-4);
+}
+
+.rail-pair {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  justify-items: center;
+}
+
+.rail-pair .mantine-ActionIcon-root {
+  /* o tamanho do botão vem escrito no elemento */
+  --ai-size: 28px !important;
+}
+
+/* sozinho (no *Preparar*, sem o martelo): no meio */
+.rail-pair > :only-child {
+  grid-column: span 2;
+}
+
+/* ---------- Estandartes ---------- */
+.pennants {
+  position: absolute;
+  top: 0;
+  left: var(--open-left);
+  /* o relógio do céu mora no canto */
+  right: calc(var(--open-right) + 78px);
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.pennants > * {
+  pointer-events: auto;
+}
+
+.pennant-round,
+.pennant-more {
+  flex: none;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-top: 0;
+  background: var(--float-bg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.45);
+}
+
+.pennant-round {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 52px;
+  padding: 6px 8px 8px;
+  color: var(--mantine-color-bronze-4);
+  font-family: var(--heading-font);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pennant-round small {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mantine-color-dark-1);
+}
+
+.pennant-round .turn-clock {
+  margin-top: 6px;
+}
+
+.pennant-more {
+  padding: 7px 10px;
+  color: var(--mantine-color-dark-1);
+  font: 500 13px/1.1 var(--mantine-font-family);
+  max-width: 92px;
+  cursor: pointer;
+}
+
+.pennant-more:hover {
+  color: var(--mantine-color-bronze-3);
+}
+
+.pennant-rail {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 2px 16px;
+  overflow: auto hidden;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.reduce-fx .pennant-rail {
+  scroll-behavior: auto;
+}
+
+/* Corta com esmaecido, não no meio de um pano. */
+.pennant-rail[data-start] {
+  --fade-start: 26px;
+}
+
+.pennant-rail[data-end] {
+  --fade-end: 34px;
+}
+
+.pennant-rail:is([data-start], [data-end]) {
+  mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+}
+
+.pennant {
+  all: unset;
+  --w: 76px;
+  --h: 122px;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: var(--w);
+  height: var(--h);
+  cursor: pointer;
+  filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.55));
+  transition:
+    width 0.25s,
+    height 0.25s;
+}
+
+.reduce-fx .pennant {
+  transition: none;
+}
+
+.pennant.current {
+  --w: 100px;
+  --h: 152px;
+}
+
+.many .pennant:not(.current) {
+  --w: 64px;
+}
+
+/* O pano: a borda é o próprio recorte; a cor do token entra por dentro. */
+.pennant-cloth,
+.pennant-cloth::before {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--cloth-cut);
+}
+
+.pennant-cloth {
+  background: var(--cloth-edge);
+}
+
+.pennant-cloth::before {
+  content: "";
+  inset: 0 1.5px 2px;
+  background:
+    linear-gradient(rgb(0 0 0 / 0.55), transparent 24px),
+    linear-gradient(color-mix(in srgb, var(--cloth) 52%, var(--cloth-base)), color-mix(in srgb, var(--cloth) 24%, var(--cloth-base)));
+}
+
+.pennant.current .pennant-cloth {
+  background: var(--cloth-now);
+}
+
+.pennant.current .pennant-cloth::before {
+  inset: 0 2.5px 3.5px;
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 108%, var(--cloth-glow), transparent), linear-gradient(rgb(0 0 0 / 0.5), transparent 24px),
+    linear-gradient(color-mix(in srgb, var(--cloth) 60%, var(--cloth-base)), color-mix(in srgb, var(--cloth) 28%, var(--cloth-base)));
+}
+
+.pennant:hover .pennant-cloth {
+  background: var(--mantine-color-bronze-3);
+}
+
+.pennant.selected .pennant-cloth {
+  background: #fff3d6;
+}
+
+.pennant:focus-visible {
+  outline: 2px solid var(--mantine-color-bronze-3);
+  outline-offset: -2px;
+}
+
+.pennant-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 4px 0;
+  /* o pano é escuro em todos os temas */
+  color: #f4ecdf;
+  line-height: 1;
+}
+
+.pennant.down .pennant-body {
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}
+
+.pennant-face {
+  position: relative;
+  line-height: 0;
+}
+
+.pennant-name {
+  box-sizing: border-box;
+  max-width: calc(var(--w) - 8px);
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pennant.current .pennant-name {
+  font-family: var(--heading-font);
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff1d2;
+}
+
+.pennant .init-chip-hp {
+  box-sizing: border-box;
+  width: calc(var(--w) - 22px);
+  height: 6px;
+  border-color: #000;
+  background: #120d0a;
+}
+
+.pennant-hp {
+  font-size: 12px;
+  color: #ddd0bd;
+}
+
+.pennant-hp b {
+  font-size: 13px;
+  color: #fff;
+}
+
+.pennant-init {
+  position: absolute;
+  top: 3px;
+  left: 1px;
+}
+
+.pennant-marks {
+  position: absolute;
+  top: 6px;
+  right: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #ffe2b8;
+}
+
+.pennant-marks svg {
+  box-sizing: content-box;
+  padding: 2px;
+  border: 1px solid var(--mantine-color-bronze-7);
+  border-radius: 50%;
+  background: #1b120c;
+}
+
+/* ---------- Gaveta e ficha ---------- */
+.open-drawer,
+.open-sheet {
+  position: absolute;
+  top: 12px;
+  z-index: 6;
+  box-sizing: border-box;
+  box-shadow: 0 8px 26px rgb(0 0 0 / 0.6);
+}
+
+.open-drawer {
+  left: var(--rail-w);
+  bottom: var(--foot);
+  width: var(--drawer-w);
+  animation: open-from-left 0.18s ease-out;
+}
+
+.open-drawer[hidden],
+.open-drawer-body[hidden] {
+  display: none;
+}
+
+.open-sheet {
+  right: var(--gap);
+  width: var(--sheet-w);
+  max-height: calc(100% - var(--foot) - 12px);
+  animation: open-from-right 0.18s ease-out;
+}
+
+.reduce-fx :is(.open-drawer, .open-sheet) {
+  animation: none;
+}
+
+@keyframes open-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
+@keyframes open-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+}
+
+.open-drawer-head {
+  position: sticky;
+  top: -8px;
+  z-index: 2;
+  flex: none;
+  margin: -8px -8px 0;
+  padding: 8px 10px 6px 14px;
+  background: var(--column-bg);
+}
+
+.open-drawer-title {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.open-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Barra de quem age ---------- */
+.action-slot {
+  position: absolute;
+  left: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.action-slot > * {
+  pointer-events: auto;
+}
+
+.action-bar {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-note {
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.action-row {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 76px;
+}
+
+.action-row > * + * {
+  padding-left: 12px;
+  border-left: 1px solid var(--mantine-color-dark-4);
+}
+
+.action-row > .mantine-ActionIcon-root {
+  align-self: center;
+  padding: 0;
+  border: 0;
+}
+
+.action-who {
+  flex: 0 1 190px;
+  min-width: 132px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.action-as {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.action-as:hover {
+  filter: brightness(1.2);
+}
+
+.action-name {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--heading-font);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--mantine-color-bronze-4);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-spent {
+  flex: none;
+  display: flex;
+  align-items: center;
+}
+
+.action-spent > div {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 5px;
+}
+
+.action-spent .mantine-Chip-label {
+  width: 100%;
+}
+
+.action-attacks {
+  flex: 1 1 0;
+  min-width: 120px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+
+.action-empty {
+  align-self: center;
+}
+
+.action-attack {
+  flex: 0 0 188px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--sunk);
+}
+
+.action-attack[data-crit] {
+  border-color: var(--gold);
+}
+
+.action-attack-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-bottom: 1px solid var(--mantine-color-dark-4);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.action-attack-name > svg {
+  flex: none;
+  color: var(--mantine-color-bronze-4);
+}
+
+.action-attack-name > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action-halves {
+  flex: 1;
+  display: flex;
+}
+
+.action-halves > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.action-halves > button + button {
+  border-left: 1px solid var(--mantine-color-dark-4);
+}
+
+.action-halves small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mantine-color-dark-1);
+}
+
+.action-attack[data-crit] button:last-child small {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.action-halves > button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 20%, transparent);
+}
+
+.action-halves > button:disabled,
+.action-die:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.action-picks {
+  flex: 0 0 170px;
+}
+
+.action-loose {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+
+.action-dice {
+  display: flex;
+  justify-content: space-between;
+}
+
+.action-die {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 2px 3px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+.action-die:not(:disabled):hover .die {
+  transform: translateY(-2px) rotate(-10deg);
+}
+
+.action-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.action-end .mantine-Button-root {
+  --button-height: 46px;
+  font-size: 16px;
+}
+
+/* Janela no limite: tudo continua na barra, mais junto. */
+@media (max-width: 1240px) {
+  .action-row {
+    gap: 8px;
+  }
+
+  .action-row > * + * {
+    padding-left: 8px;
+  }
+
+  .action-who {
+    flex-basis: 140px;
+    min-width: 112px;
+    gap: 6px;
+  }
+
+  .action-spent > div {
+    gap: 4px;
+  }
+
+  .action-spent .mantine-Chip-label {
+    padding-inline: 8px;
+  }
+
+  .action-loose .mantine-SegmentedControl-label {
+    padding-inline: 6px;
+  }
+
+  .action-end .mantine-Button-section {
+    display: none;
+  }
+
+  .action-attack {
+    flex-basis: 126px;
+  }
+
+  .action-halves > button > :first-child:not(:only-child) {
+    display: none;
+  }
+
+  .action-end .mantine-Button-root {
+    --button-padding-x: 12px;
+    font-size: 14px;
+  }
+
+  /* a gaveta aberta não deixa lugar para a fila: a ordem já está nela */
+  .shell.open[data-drawer] .pennants {
+    display: none;
+  }
+
+  .shell.open[data-drawer]:is([data-pennants], .open) .battle-map {
+    --fit-top: 16px;
+    --track-h: -50px;
+  }
+}
+
+@media (max-height: 760px) {
+  .rail-btn {
+    min-height: 40px;
+  }
+
+  .pennant.current {
+    --h: 140px;
+  }
+}
+
+/* ---------- Últimas linhas do log ---------- */
+.last-lines {
+  all: unset;
+  position: absolute;
+  left: calc(var(--rail-w) + 2px);
+  bottom: var(--foot);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  max-width: 290px;
+  cursor: pointer;
+}
+
+.last-lines:focus-visible {
+  outline: 2px solid var(--mantine-color-bronze-4);
+}
+
+.last-line {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 3px 10px;
+  overflow: hidden;
+  border-left: 3px solid var(--mantine-color-bronze-7);
+  background: rgb(14 11 9 / 0.8);
+  color: #e8dcc9;
+  font-size: 14px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.last-line b {
+  color: #e8c58a;
+}
+
+.last-line strong {
+  margin-left: 6px;
+  font-size: 16px;
+  color: #fff;
+}
+
+.last-line[data-tone="crit"] {
+  border-color: #f7d25e;
+}
+
+.last-line[data-tone="damage"],
+.last-line[data-tone="fumble"] {
+  border-color: #c4472a;
+}
+
+.last-lines:hover .last-line {
+  background: rgb(34 26 20 / 0.95);
+}
+
+/* ---------- Cartões da disposição, em Configurações ---------- */
+.layout-swatch {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 40px;
+  border: 1px solid var(--mantine-color-dark-3);
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 22%, var(--mantine-color-dark-7));
+}
+
+.layout-swatch i {
+  position: absolute;
+  background: var(--mantine-color-bronze-6);
+}
+
+[data-layout-card="columns"] .layout-swatch i {
+  top: 5px;
+  bottom: 0;
+  width: 13px;
+}
+
+[data-layout-card="columns"] .layout-swatch i:nth-child(2) {
+  right: 0;
+}
+
+.layout-swatch i:nth-child(3) {
+  inset: 0 0 auto;
+  width: auto !important;
+  height: 4px;
+}
+
+[data-layout-card="open"] .layout-swatch i:first-child {
+  left: 3px;
+  top: 8px;
+  width: 4px;
+  height: 18px;
+}
+
+[data-layout-card="open"] .layout-swatch i:nth-child(2) {
+  inset: auto 6px 3px;
+  height: 7px;
+}

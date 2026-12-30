@@ -72,7 +72,15 @@ export function flashPanel(anchor: string, rowId?: string) {
   // Numa aba fechada da coluna da direita: espera ela abrir para rolar até o painel.
   const hidden = !!el && el.getClientRects().length === 0;
   revealPanel(anchor);
-  if (!el) return;
+  if (!el) {
+    // Gaveta do mapa aberto: o painel só existe depois dela abrir.
+    window.setTimeout(() => {
+      const late = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
+      if (late && rowId) flashRow(late, rowId, true);
+      else if (late) flashElement(late, "start");
+    }, ROW_CHECK.interval);
+    return;
+  }
   if (rowId) flashRow(el, rowId, collapsed || hidden);
   else if (hidden) window.setTimeout(() => flashElement(el, "start"), ROW_CHECK.interval);
   else flashElement(el, "start");

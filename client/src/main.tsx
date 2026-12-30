@@ -18,6 +18,7 @@ import { App } from "./App";
 import { useT } from "./i18n";
 import "./session";
 import "./styles.css";
+import "./open.css";
 import "./themes/textures.css";
 import "./themes/themes.css";
 // antes de qualquer palco do Konva: camada que não escuta o mouse não refaz o canvas de clique (B-63)

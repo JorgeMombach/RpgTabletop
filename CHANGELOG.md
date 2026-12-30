@@ -12,9 +12,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Quem não tem retrato ganha um medalhão no estilo do tema, na cor e na forma do token.
 - Ataques da ficha com um botão cada no painel *Dados*: um clique rola.
 - **Cada dado com a sua forma** (d4, d6, d8, d10, d12, d20 e d100), na cor do tema: nos dados livres, nos botões de ataque e dano, na iniciativa e no log, onde o número que saiu aparece na face.
+- **Mapa aberto:** *Configurações*, *Este dispositivo*, *Disposição da tela*. O mapa ocupa a tela toda; a iniciativa vira estandartes no topo; a barra de baixo tem os ataques, os dados e as ações de quem está na vez; a ficha abre quando você escolhe alguém, e os outros painéis abrem pelas abas do topo. Vale para o mestre e para o jogador no computador. As *Colunas* continuam sendo o padrão.
 
 ### Alterado
 
+- **Abas das colunas** redesenhadas: a escolhida acende na cor do tema.
 - **Coluna da direita** em duas abas: *Selecionado e dados* e *Chat e log*. Um ponto avisa quando chega algo no log.
 - **Iniciativa:** *Próximo turno* é o botão principal. *Turno anterior*, *Atrasar*, *Iniciativa de novo* e *Encerrar o combate* foram para o menu de três pontos ao lado; o de cada linha guarda rolar de novo, subir e descer.
 - **Letra:** maior nos painéis e nas janelas, com os algarismos alinhados, e uma fonte de título para cada tema.
@@ -30,6 +32,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - Barras de rolagem das janelas na cor do tema, e o botão de fechar das janelas e avisos com nome para o leitor de tela.
 - **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
 - Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
+
+### Corrigido
+
+- A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
 
 ## [2.26.0] - 2026-12-29
 

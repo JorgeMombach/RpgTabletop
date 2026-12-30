@@ -1,4 +1,5 @@
-import { Indicator, Tabs, Text } from "@mantine/core";
+import { Indicator, Stack, Tabs, Text } from "@mantine/core";
+import { IconMessage, IconUser } from "@tabler/icons-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useT } from "../i18n";
 import { useApp } from "../store";
@@ -28,12 +29,22 @@ export function RightTabs({ selfId, children }: { selfId: string; children: Reac
   return (
     <Tabs value={tab} onChange={(value) => showRightTab(value === "log" ? "log" : "sheet")} className="gm-tabs">
       <Tabs.List grow className="gm-tabs-list" style={{ flexWrap: "nowrap" }}>
-        <Tabs.Tab value="sheet" px={4} py={10}>
-          <Text size="sm">{t("right.sheet")}</Text>
+        <Tabs.Tab value="sheet" px={2} py={6}>
+          <Stack gap={2} align="center">
+            <IconUser size={18} />
+            <Text size="xs" lh={1.1}>
+              {t("right.sheet")}
+            </Text>
+          </Stack>
         </Tabs.Tab>
-        <Tabs.Tab value="log" px={4} py={10}>
-          <Indicator disabled={!news} size={7} offset={-4} color="bronze">
-            <Text size="sm">{t("dice.goToLog")}</Text>
+        <Tabs.Tab value="log" px={2} py={6}>
+          <Indicator disabled={!news} size={7} offset={2} color="bronze">
+            <Stack gap={2} align="center">
+              <IconMessage size={18} />
+              <Text size="xs" lh={1.1}>
+                {t("dice.goToLog")}
+              </Text>
+            </Stack>
           </Indicator>
         </Tabs.Tab>
       </Tabs.List>

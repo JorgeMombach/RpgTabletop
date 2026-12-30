@@ -53,7 +53,7 @@ import { AimButton, MarkedAreaHint } from "./AimButton";
 import { aimFields, healAimFields } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
-const MODES: { value: RollMode; label: MessageKey }[] = [
+export const MODES: { value: RollMode; label: MessageKey }[] = [
   { value: "normal", label: "dice.normal" },
   { value: "adv", label: "dice.adv" },
   { value: "dis", label: "dice.dis" },
@@ -63,7 +63,7 @@ const MODES: { value: RollMode; label: MessageKey }[] = [
 const Log = { ChatBar: memo(ChatBar), LiveRollLog: memo(LiveRollLog) };
 
 const ATTACK_KEY = "rpg.attack";
-const AS_MASTER = "__mestre";
+export const AS_MASTER = "__mestre";
 
 /** Crítico: dobra só a quantidade de dados ("2d6+3" → "4d6+3"). O modificador não muda. */
 export function doubleDice(expr: string): string {
@@ -113,13 +113,13 @@ interface PickedAttack {
 }
 
 /** Ataque salvo ou magia: o que o painel Dados sabe rolar. */
-type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element">;
+export type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element">;
 
 /**
  * Escolher na lista (com busca) um ataque ou uma magia de quem rola. Funciona como botão: a escolha rola (ou
  * prepara o dano) e o campo volta vazio. Com as rolagens travadas, o que rola de cara fica apagado na lista.
  */
-function QuickPick({
+export function QuickPick({
   label,
   placeholder,
   icon,
@@ -130,7 +130,7 @@ function QuickPick({
   hint,
 }: {
   /** Linha abaixo do nome do campo. */ hint?: string;
-  label: string;
+  /** `null`: só o texto do campo vazio (barra do mapa aberto). */ label: string | null;
   placeholder: string;
   icon: ReactNode;
   items: QuickItem[];
@@ -143,6 +143,7 @@ function QuickPick({
   return (
     <Select
       label={label}
+      aria-label={label ?? placeholder}
       placeholder={placeholder}
       description={hint}
       leftSection={icon}
@@ -231,7 +232,6 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** `inline` = tela de celular (E23): o log fica sempre no painel, sem janela flutuante. */
 /** Fórmulas de outros sistemas (Passo 5): exemplos prontos; clicar põe no campo. */
 const FORMULAS: { expr: string; key: MessageKey }[] = [
   { expr: "2d20kh1", key: "dice.formulaKh" },
@@ -265,7 +265,11 @@ function FormulaHelp({ onPick }: { onPick: (expr: string) => void }) {
   );
 }
 
-export function DicePanel({ state, inline = false }: { state: ClientState; inline?: boolean }) {
+/**
+ * Tudo o que rola: quem rola, os ataques, os campos e a trava. A coluna (`DicePanel`) e a barra do mapa aberto
+ * (`open/ActionBar.tsx`) mostram a mesma coisa daqui. `turnFirst`: quem está na vez ganha de quem está selecionado.
+ */
+export function useDicePanel(state: ClientState, turnFirst = false) {
   const t = useT();
   const gm = state.self.role === "gm";
   const { combat, rolls } = state.battle;
@@ -289,13 +293,15 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   // (B-30) vem dele também: o elemento escolhido na ficha e se é magia.
   const [quickName, setQuickName] = useState<PickedAttack | null>(null);
   // Escolha manual do "rolar como" vale até a seleção ou o turno mudar.
-  const asKey = `${combat.turn}:${selectedId ?? ""}`;
+  const asKey = turnFirst && combat.active ? String(combat.turn) : `${combat.turn}:${selectedId ?? ""}`;
   const [asChoice, setAsChoice] = useState<{ key: string; id: string } | null>(null);
 
   const current = combat.active ? allCombatants(state).find((c) => c.id === combat.order[combat.turnIndex]) : undefined;
   const side = gm ? gmSide(state) : [];
   // "Rolar como" (E26): o combatente selecionado do lado do mestre; senão, o da vez; senão, Mestre.
-  const defaultAs = side.find((c) => c.id === selectedId)?.id ?? (current && side.some((c) => c.id === current.id) ? current.id : AS_MASTER);
+  const picked = side.find((c) => c.id === selectedId)?.id;
+  const onTurn = side.find((c) => c.id === current?.id)?.id;
+  const defaultAs = (turnFirst ? (onTurn ?? picked) : (picked ?? onTurn)) ?? AS_MASTER;
   const asId = asChoice && asChoice.key === asKey && (asChoice.id === AS_MASTER || side.some((c) => c.id === asChoice.id)) ? asChoice.id : defaultAs;
 
   // O selecionado ganha de quem está na vez (E26); como confundia, o painel diz de quem é a vez e troca num clique (B-84).
@@ -368,6 +374,20 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (!res.ok) return;
     const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
+  }
+
+  /** O dano (ou a cura) de um ataque da lista, sem passar pelo campo; depois de um 20 natural dele, já dobrado. */
+  async function quickDamage(a: QuickItem, spell: boolean) {
+    if (!a.damage) return;
+    const source = { name: a.name, element: a.element, spell };
+    const doubled = crit && quickName?.name === a.name;
+    const res =
+      elementFor(source) === "cura"
+        ? await roll({ expr: a.damage, kind: "heal", name: a.name, ...healTargets(source) })
+        : await roll({ expr: doubled ? doubleDice(a.damage) : a.damage, kind: "damage", crit: doubled, name: a.name, ...aimFields(state, who, source) });
+    if (!res.ok) return;
+    setCrit(false);
+    setDamage("");
   }
 
   /** Alvos de uma cura (B-67): os da mira; sem mira, quem rola (o mestre como Mestre, sem ninguém, fica sem alvo). */
@@ -589,6 +609,18 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret, more, changed],
   );
 
+  const setAs = (id: string) => setAsChoice({ key: asKey, id });
+  return {
+    ...{ t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, mode, setMode, hidden, setHidden, secret, setSecret },
+    ...{ asking, setAsking, hasPlayers, myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, critOf: crit ? quickName?.name : undefined },
+    ...{ quickAttack, quickDamage, quickSaved, rollDie, forms },
+  };
+}
+
+/** `inline` = tela de celular (E23): o log fica sempre no painel, sem janela flutuante. */
+export function DicePanel({ state, inline = false }: { state: ClientState; inline?: boolean }) {
+  const { t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, asking, setAsking, hasPlayers, ...dice } = useDicePanel(state);
+  const { myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, quickAttack, quickSaved, forms } = dice;
   return (
     <Panel
       title={t("dice.title")}
@@ -613,7 +645,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             label={t("dice.as")}
             data={[{ value: AS_MASTER, label: t("common.gm") }, ...side.map((c) => ({ value: c.id, label: c.name }))]}
             value={asId}
-            onChange={(v) => setAsChoice(v ? { key: asKey, id: v } : null)}
+            onChange={(v) => v && setAs(v)}
             allowDeselect={false}
             comboboxProps={{ withinPortal: true }}
           />
@@ -625,7 +657,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           <Text size="xs" c="dimmed" truncate title={turnOf.name}>
             {t("dice.asTurn", { name: turnOf.name })}
           </Text>
-          <Button size="compact-xs" variant="default" style={{ flex: "none", maxWidth: "60%" }} onClick={() => setAsChoice({ key: asKey, id: turnOf.id })}>
+          <Button size="compact-xs" variant="default" style={{ flex: "none", maxWidth: "60%" }} onClick={() => setAs(turnOf.id)}>
             {t("dice.asTurnUse", { name: turnOf.name })}
           </Button>
         </Group>
@@ -746,7 +778,7 @@ export function LogPanel({ selfId, shown }: { selfId: string; shown: boolean }) 
 }
 
 /** Jogador em combate: de quem é a vez e o que pode rolar fora dela. */
-function TurnLock(props: { state: ClientState; myTurn: boolean; requested: boolean; reactionOpen: boolean; reactionUsed: boolean }) {
+export function TurnLock(props: { state: ClientState; myTurn: boolean; requested: boolean; reactionOpen: boolean; reactionUsed: boolean }) {
   const { state, myTurn, requested, reactionOpen, reactionUsed } = props;
   const t = useT();
   if (myTurn && !requested) return null;
@@ -786,7 +818,7 @@ const OUTSIDE: { value: OutsideRolls; label: MessageKey }[] = [
  * Mestre, fora de combate (E26): só avisa quando as rolagens dos jogadores estão limitadas. Mudar a regra é em
  * Configurações → Mesa (B-32: a regra não ocupa o painel de dados o tempo todo).
  */
-function OutsideControl({ mode }: { mode: OutsideRolls }) {
+export function OutsideControl({ mode }: { mode: OutsideRolls }) {
   const t = useT();
   if (mode === "free") return null;
   const label = OUTSIDE.find((o) => o.value === mode)?.label ?? "dice.outsideFree";
@@ -800,7 +832,7 @@ function OutsideControl({ mode }: { mode: OutsideRolls }) {
 }
 
 /** Jogador fora de combate com as rolagens limitadas pelo mestre (E26). */
-function OutsideLock({ state, requested }: { state: ClientState; requested: boolean }) {
+export function OutsideLock({ state, requested }: { state: ClientState; requested: boolean }) {
   const t = useT();
   if (requested)
     return (
@@ -816,7 +848,7 @@ function OutsideLock({ state, requested }: { state: ClientState; requested: bool
 }
 
 /** Mestre: pedir uma rolagem fora da vez (ex.: "Resistência DES") a todos ou a alguns jogadores. */
-function RequestControl({ state, open, onOpen }: { state: ClientState; open: boolean; onOpen: (open: boolean) => void }) {
+export function RequestControl({ state, open, onOpen }: { state: ClientState; open: boolean; onOpen: (open: boolean) => void }) {
   const t = useT();
   const [label, setLabel] = useState("");
   const [who, setWho] = useState<string[]>([]);

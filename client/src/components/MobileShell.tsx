@@ -16,7 +16,7 @@ import { SpellCatalogWindow } from "./SpellCatalogWindow";
 import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
-import { Memo } from "./Shell";
+import { Memo } from "./shellParts";
 import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";

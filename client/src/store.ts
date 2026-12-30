@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { useMemo } from "react";
 import type { DrawMode, FogShape, WallMode } from "./optionLabels";
 import { DEFAULT_THEME, parseTheme, type ThemeId } from "./themes/themes";
+import { DEFAULT_SCREEN_LAYOUT, parseScreenLayout, type ScreenLayout } from "./screenLayout";
 import type { ScatterSet } from "./map/scatter";
 import {
   WALL_THICKNESS,
@@ -87,6 +88,8 @@ type DicePrefs = {
   mapQuality: MapQuality;
   /** Tema da interface (B-104). */
   theme: ThemeId;
+  /** Colunas dos lados, ou o mapa na tela toda (ADR-32). */
+  screenLayout: ScreenLayout;
   /** Seletor de andares recolhido, e o contorno do andar de baixo (B-88, mestre). */
   storeysFolded: boolean;
   storeyGuide: boolean;
@@ -110,6 +113,7 @@ function readSavedPrefs(): DicePrefs {
       showFps: p.showFps === true,
       mapQuality: parseMapQuality(p.mapQuality),
       theme: parseTheme(p.theme),
+      screenLayout: parseScreenLayout(p.screenLayout),
       storeysFolded: p.storeysFolded === true,
       storeyGuide: p.storeyGuide !== false,
     };
@@ -123,6 +127,7 @@ function readSavedPrefs(): DicePrefs {
       showFps: false,
       mapQuality: "auto",
       theme: DEFAULT_THEME,
+      screenLayout: DEFAULT_SCREEN_LAYOUT,
       storeysFolded: false,
       storeyGuide: true,
     };
@@ -451,9 +456,10 @@ export function setVolume(patch: Partial<{ volume: number; muted: boolean }>) {
 
 export function setDicePrefs(patch: Partial<DicePrefs>) {
   useApp.setState(patch);
-  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme } = useApp.getState();
+  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme, screenLayout, storeysFolded, storeyGuide } = useApp.getState();
+  const prefs: DicePrefs = { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme, screenLayout, storeysFolded, storeyGuide };
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
     // sem armazenamento (aba anônima…): vale só nesta aba
   }

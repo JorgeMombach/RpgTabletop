@@ -168,7 +168,7 @@ function TrackBlock({
 }
 
 /** O token do mapa (moldura e retrato do kit visual) num canvas pequeno. */
-function TokenCanvas({ c, size, down, back = false }: { c: CombatantView; size: number; down: boolean; back?: boolean }) {
+export function TokenCanvas({ c, size, down, back = false }: { c: CombatantView; size: number; down: boolean; back?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const avatar = useImage(c.avatar);
   const kind: FrameKind = c.type === "npc" ? "npc" : c.type === "mob" ? "mob" : "ally";

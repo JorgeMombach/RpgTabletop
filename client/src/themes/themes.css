@@ -58,6 +58,9 @@
   --title-case: uppercase;
   --title-spacing: 0.1em;
   --caps-size: 12px;
+  /* aba escolhida das colunas: a luz que sobe da linha e a marca no meio */
+  --tab-glow: rgb(216 180 122 / 0.22);
+  --tab-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M11 1L21 11 11 21 1 11Z' fill='%23d8b47a' stroke='%236e5331' stroke-width='2'/%3E%3C/svg%3E");
   --caps-spacing: 0.08em;
   /* botão principal, e o que está ligado (ferramenta ativa, modo, aba) */
   --primary-bg: linear-gradient(#bd9860, #9c7843);
@@ -79,6 +82,8 @@
 /* ---------- Forja (padrão): ferro escuro, bronze gravado e brasa ---------- */
 :root[data-theme="forja"][data-theme] {
   --heading-font: "Grenze Gotisch", "Alegreya Sans", serif;
+  --tab-glow: rgb(226 104 44 / 0.42);
+  --tab-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M11 1L21 11 11 21 1 11Z' fill='%23e2682c' stroke='%23f3cf8f' stroke-width='2'/%3E%3C/svg%3E");
   --die: #8a4a1d;
   --die-edge: #f3cf8f;
   --mantine-color-body: #0c0a09;
@@ -156,6 +161,8 @@
 /* ---------- Astrolábio: noite azul, latão polido e carta celeste ---------- */
 :root[data-theme="astrolabio"][data-theme] {
   --heading-font: "Marcellus SC", "Alegreya Sans", serif;
+  --tab-glow: rgb(120 175 235 / 0.3);
+  --tab-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0C10.8 6.5 13.5 9.2 20 10 13.5 10.8 10.8 13.5 10 20 9.2 13.5 6.5 10.8 0 10 6.5 9.2 9.2 6.5 10 0Z' fill='%23f7e6c2'/%3E%3C/svg%3E");
   --die: #245084;
   --die-edge: #f0d9a8;
   --mantine-color-body: #071120;
@@ -353,6 +360,10 @@
     .storeys,
     .col-resizer,
     .init-track,
+    .map-rail,
+    .pennant-round,
+    .pennant-more,
+    .open-drawer-head,
     .pause-banner,
     .gm-tabs-list,
     .big-screen-storey,
@@ -414,6 +425,10 @@
     .storeys,
     .col-resizer,
     .init-track,
+    .map-rail,
+    .pennant-round,
+    .pennant-more,
+    .open-drawer-head,
     .pause-banner,
     .gm-tabs-list,
     .big-screen-storey,
@@ -518,12 +533,6 @@
 
 .mantine-SegmentedControl-root {
   background: var(--mantine-color-dark-7);
-}
-
-.mantine-Tabs-tab[data-active] {
-  border-color: var(--mantine-color-bronze-4);
-  color: var(--mantine-color-bronze-4);
-  background: color-mix(in srgb, var(--mantine-color-bronze-4) 10%, transparent);
 }
 
 /* Foco do teclado sempre à vista, na cor de destaque. */
@@ -657,7 +666,6 @@
 }
 
 :root[data-theme="forja"][data-theme] .gm-tabs-list {
-  background: #15100d;
   margin: 0 -4px;
   padding: 0 4px;
 }
@@ -744,7 +752,7 @@
   box-shadow: inset 0 0 0 1px #4a392a;
 }
 
-:root[data-theme="forja"][data-theme] :is(.map-toolbar, .map-zoom, .init-track, .storeys, .build-rail) {
+:root[data-theme="forja"][data-theme] :is(.map-toolbar, .map-zoom, .map-rail, .action-bar, .pennant-round, .pennant-more, .init-track, .storeys, .build-rail) {
   border-color: #6d4f2e !important;
   box-shadow:
     inset 0 0 0 2px #0d0a08,
@@ -802,7 +810,14 @@
   background: #0c1c33;
 }
 
-:root[data-theme="astrolabio"][data-theme] :is(.map-toolbar, .map-zoom, .init-track, .storeys, .build-rail) {
+:root[data-theme="astrolabio"][data-theme] .gm-tabs-list .mantine-Tabs-tab[data-active]::after {
+  bottom: -8px;
+  width: 17px;
+  height: 17px;
+}
+
+:root[data-theme="astrolabio"][data-theme]
+  :is(.map-toolbar, .map-zoom, .map-rail, .action-bar, .pennant-round, .pennant-more, .init-track, .storeys, .build-rail) {
   --paper-radius: 14px;
   border-radius: 14px;
   border-color: #8d7a57 !important;
@@ -849,7 +864,30 @@
   background: var(--float-bg);
 }
 
-:root[data-theme="biombo"][data-theme] :is(.map-toolbar, .map-zoom, .init-track, .storeys, .build-rail, .map-options, .map-hint) {
+/* A aba escolhida é a orelha de uma folha: o mesmo papel dos painéis, saindo da linha para cima. */
+:root[data-theme="biombo"][data-theme] .gm-tabs-list {
+  padding-top: 6px;
+}
+
+:root[data-theme="biombo"][data-theme] .gm-tabs-list::before {
+  height: 4px;
+  inset-inline: 0;
+  background: #dcc89c;
+}
+
+:root[data-theme="biombo"][data-theme] .gm-tabs-list .mantine-Tabs-tab[data-active] {
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(#efe1bd, #dcc89c);
+  box-shadow: inset 0 1px 0 #fbf2da;
+  color: #7a1716;
+}
+
+:root[data-theme="biombo"][data-theme] .gm-tabs-list .mantine-Tabs-tab[data-active]::after {
+  display: none;
+}
+
+:root[data-theme="biombo"][data-theme]
+  :is(.map-toolbar, .map-zoom, .map-rail, .pennant-round, .pennant-more, .init-track, .storeys, .build-rail, .map-options, .map-hint) {
   outline: 1px dashed #a3683d;
   outline-offset: -5px;
   border-color: #1d0c08 !important;
@@ -919,4 +957,64 @@
 /* ---------- Celular: os mesmos painéis, sem moldura de coluna ---------- */
 .mobile-shell {
   background: var(--mantine-color-body);
+}
+
+/* ---------- Mapa aberto (ADR-32): estandartes e placas em cada tema ---------- */
+
+/* Forja: ferro batido nas placas; brasa no pano da vez. */
+:root[data-theme="forja"][data-theme] .shell.open {
+  --cloth-edge: #a87a3f;
+  --cloth-now: linear-gradient(#f3cf8f, #e2682c);
+  --cloth-base: #120b07;
+  --cloth-glow: rgb(255 122 40 / 0.75);
+}
+
+:root[data-theme="forja"][data-theme] :is(.map-rail, .action-bar) {
+  background: var(--column-bg) !important;
+}
+
+/* Astrolábio: bandeira de ponta redonda, como o fundo de um instrumento; luz de estrela na vez. */
+:root[data-theme="astrolabio"][data-theme] .shell.open {
+  --cloth-cut: inset(0 round 0 0 50% 50% / 0 0 26px 26px);
+  --cloth-edge: #8d7a57;
+  --cloth-now: linear-gradient(#f7e6c2, #b9945a);
+  --cloth-base: #06101f;
+  --cloth-glow: rgb(150 200 255 / 0.6);
+}
+
+:root[data-theme="astrolabio"][data-theme] :is(.pennant-round, .pennant-more) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Biombo: fitas de marcar página, cortadas em rabo de andorinha. */
+:root[data-theme="biombo"][data-theme] .shell.open {
+  --bar-trim: 4px;
+  --cloth-cut: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 15px), 0 100%);
+  --cloth-edge: #dcc89c;
+  --cloth-now: linear-gradient(#fbf2da, #d9b25e);
+  --cloth-base: #21100b;
+  --cloth-glow: rgb(255 226 160 / 0.4);
+}
+
+/* A barra de quem age é uma tira de papel presa no couro. */
+:root[data-theme="biombo"][data-theme] .action-bar {
+  border: 0 !important;
+  background: var(--panel-texture), var(--mantine-color-dark-6) !important;
+  background-size: var(--panel-texture-size) !important;
+  box-shadow:
+    0 0 0 4px #3a1d16,
+    0 0 0 5px #a3683d,
+    0 8px 20px rgb(0 0 0 / 0.55);
+}
+
+:root[data-theme="biombo"][data-theme] .action-attack {
+  background: rgb(255 248 226 / 0.45);
+}
+
+/* Grimório: losango comprido, com o roxo por baixo. */
+:root[data-theme="grimorio"][data-theme] .shell.open {
+  --cloth-cut: polygon(0 0, 100% 0, 100% calc(100% - 24px), 50% 100%, 0 calc(100% - 24px));
+  --cloth-base: #17121d;
+  --cloth-glow: rgb(178 130 230 / 0.5);
 }

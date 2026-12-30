@@ -116,6 +116,19 @@ Recusados pelo dono em 2026-12-29: a primeira proposta (genérica, só limpava o
 
 **Disposição é outra escolha:** *Com colunas* (como hoje) ou *Mapa aberto* (iniciativa em cartões no topo, ferramentas na lateral). Funciona em qualquer tema, mas é mais uma tela para manter e testar. Recomendação: lançar com colunas e tratar o mapa aberto como item separado.
 
+### Mapa aberto (2026-12-30, no app como opção)
+
+O dono achou os temas prontos ainda parecidos com a versão anterior: o esqueleto da tela não mudou. O protótipo [mapa-aberto-teste.html](mapa-aberto-teste.html) (um arquivo só, abre com dois cliques) mostra a outra disposição na Forja, com a lista única:
+
+- **Em cima, a ordem:** estandartes na cor do token, com vida e condições; quem está na vez tem o maior.
+- **Embaixo, quem age:** ataques, dados, o que já gastou e *Próximo turno*. Selecionar um alvo não troca quem rola.
+- **À direita, quem sofre a ação:** a ficha só abre com alguém selecionado.
+- **À esquerda:** ferramentas, zoom e andares numa régua só. As abas do topo abrem uma gaveta; *Combate* é a lista única, com quem está fora da luta no fim.
+
+Mapa livre no protótipo, medido por amostra de pontos: 71% da área do app sem ficha e 60% com ela em 1440 × 900; 58% e 39% em 1024 × 640. O botão *Onde foi parar* tem a tabela das funções.
+
+**No app (2026-12-30):** o dono escolheu a opção em *Configurações*, com as colunas como padrão ([ADR-32](../adr/ADR-32-disposicao-da-tela.md)). O que mudou em relação ao protótipo: os andares ficaram no botão do canto; *Combate* do mestre tem *Luta* e *Elenco*; as três últimas linhas do log aparecem em cima da barra; cada tema corta o estandarte de um jeito (ponta na Forja, redondo no Astrolábio, rabo de andorinha no Biombo, losango no Grimório). O celular continua com a tela dele. Fotos: [antes e depois](previas/lapidacao/mapa-aberto-antes-depois.png) e [os quatro temas, a gaveta, o Preparar e o jogador](previas/lapidacao/mapa-aberto-app.png).
+
 ### Como os vários temas funcionariam
 
 - **Preferência de cada aparelho**, em *Configurações*, ao lado das outras de `DicePrefs`. Não passa pelo servidor.

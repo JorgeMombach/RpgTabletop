@@ -400,16 +400,62 @@ body {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--mantine-color-body);
+  background: var(--column-bg);
   margin: 0 -8px;
   padding: 0 8px;
+}
+
+/*
+ * Abas das colunas: sem bloco nem caixa. Uma linha só embaixo de todas; a escolhida acende, com a luz subindo da linha e a
+ * marca do tema no meio (losango; estrela no Astrolábio; no Biombo, ela é uma orelha de papel).
+ */
+.gm-tabs-list::before {
+  height: 1px;
+  border: 0;
+  inset-inline: 8px;
+  background: linear-gradient(90deg, transparent, var(--mantine-color-bronze-6) 12%, var(--mantine-color-bronze-6) 88%, transparent);
+}
+
+.gm-tabs-list .mantine-Tabs-tab {
+  position: relative;
+  min-height: 52px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--mantine-color-dimmed);
+  transition: color 120ms;
+}
+
+.gm-tabs-list .mantine-Tabs-tab:hover {
+  color: var(--mantine-color-text);
+}
+
+.gm-tabs-list .mantine-Tabs-tab[data-active] {
+  background: radial-gradient(ellipse 50% 90% at 50% 100%, var(--tab-glow), transparent);
+  color: var(--mantine-color-bronze-3);
+}
+
+.gm-tabs-list .mantine-Tabs-tab[data-active] .mantine-Text-root {
+  font-weight: 700;
+}
+
+.gm-tabs-list .mantine-Tabs-tab[data-active]::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  z-index: 1;
+  width: 11px;
+  height: 11px;
+  translate: -50% 0;
+  background: var(--tab-mark) center / contain no-repeat;
 }
 
 .gm-tabs-panel {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 8px;
+  padding-top: 10px;
 }
 
 .col.right {

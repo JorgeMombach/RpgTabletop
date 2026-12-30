@@ -21,6 +21,7 @@ import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { DieIcon } from "./DieIcon";
+import { HpBar } from "./HpBar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
 import { StoreyTag } from "./StoreyTag";
@@ -28,7 +29,8 @@ import { TurnClock } from "./TurnClock";
 import { TurnControls, delayTargets } from "./TurnControls";
 import { HazardWarnings } from "./HazardWarnings";
 
-export function InitiativePanel({ state }: { state: ClientState }) {
+/** `inDrawer` = gaveta do mapa aberto: cada linha mostra a vida, e a vez (passar, ações gastas) fica na barra de baixo. */
+export function InitiativePanel({ state, inDrawer = false }: { state: ClientState; inDrawer?: boolean }) {
   const t = useT();
   const selectedId = useApp((s) => s.selectedId);
   const [grouped, setGrouped] = useState(false);
@@ -50,8 +52,6 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const rollAll = async () => {
     for (const c of pending) await act("init:roll", { id: c.id });
   };
-  const rerollAll = () => void confirmRerollAll(grouped);
-  const endCombat = () => void confirmEndCombat();
 
   return (
     <Panel
@@ -76,7 +76,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
         </Text>
       )}
 
-      {gm && (
+      {gm && !(inDrawer && combat.active) && (
         <Group gap="xs" wrap="wrap">
           {combat.active ? (
             <>
@@ -89,7 +89,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
               >
                 {t("init.next")}
               </Button>
-              <CombatMenu state={state} onReroll={rerollAll} onEnd={endCombat} />
+              <CombatMenu state={state} grouped={grouped} />
             </>
           ) : (
             <>
@@ -110,7 +110,9 @@ export function InitiativePanel({ state }: { state: ClientState }) {
           )}
         </Group>
       )}
-      {combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && <TurnControls state={state} current={byId.get(currentId)!} />}
+      {!inDrawer && combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && (
+        <TurnControls state={state} current={byId.get(currentId)!} />
+      )}
       {combat.active && <HazardWarnings state={state} />}
       {gm && fallen > 0 && (
         <Button variant="default" leftSection={<IconTrash size={14} />} onClick={() => void removeFallen()}>
@@ -136,6 +138,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                 // Na ordem, todo mundo já tem valor: mudar ou rolar de novo é com o mestre (iniciativa se rola uma vez).
                 editable={gm}
                 gm={gm}
+                vitals={inDrawer}
               />
             );
             if (members.length === 1) return row(members[0], start, members[0].id === currentId);
@@ -174,7 +177,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
 }
 
 /** O que se usa de vez em quando no combate, ao lado do *Próximo turno*: um botão só, em vez de quatro iguais. */
-function CombatMenu({ state, onReroll, onEnd }: { state: ClientState; onReroll: () => void; onEnd: () => void }) {
+export function CombatMenu({ state, grouped = false }: { state: ClientState; grouped?: boolean }) {
   const t = useT();
   const later = delayTargets(state);
   return (
@@ -205,11 +208,11 @@ function CombatMenu({ state, onReroll, onEnd }: { state: ClientState; onReroll: 
             </Menu.Sub.Dropdown>
           </Menu.Sub>
         )}
-        <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rerollTip")} onClick={onReroll}>
+        <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rerollTip")} onClick={() => void confirmRerollAll(grouped)}>
           {t("init.reroll")}
         </Menu.Item>
         <Menu.Divider />
-        <Menu.Item color="red" leftSection={<IconFlagOff size={14} />} onClick={onEnd}>
+        <Menu.Item color="red" leftSection={<IconFlagOff size={14} />} onClick={() => void confirmEndCombat()}>
           {t("init.endFull")}
         </Menu.Item>
       </Menu.Dropdown>
@@ -303,8 +306,9 @@ function InitRow(props: {
   mine: boolean;
   editable: boolean;
   gm: boolean;
+  vitals: boolean;
 }) {
-  const { c, index, last, current, selected, mine, editable, gm } = props;
+  const { c, index, last, current, selected, mine, editable, gm, vitals } = props;
   const t = useT();
   const [editing, setEditing] = useState<string | number | null>(null);
   const down = isDown(c);
@@ -398,6 +402,16 @@ function InitRow(props: {
         )}
       </Group>
       <StoreyTag c={c} indent={34} />
+      {vitals && c.hp !== undefined && c.hpMax !== undefined && (
+        <Group gap={8} wrap="nowrap" pl={34} mt={2}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} boss={c.boss} />
+          </div>
+          <Text size="xs" c={down ? "red.4" : "dimmed"} ta="right" miw={42} style={{ flex: "none" }}>
+            {c.hp}/{c.hpMax}
+          </Text>
+        </Group>
+      )}
       {c.conditions.length > 0 && (
         <Text size="xs" c="bronze.4" truncate pl={34} title={c.conditions.map(fmtCondition).join(", ")}>
           {c.conditions.map(fmtCondition).join(" · ")}

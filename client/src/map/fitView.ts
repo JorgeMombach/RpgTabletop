@@ -21,6 +21,22 @@ export function fitView(content: ContentBox, viewport: { width: number; height: 
   };
 }
 
+/** O que as placas da tela aberta cobrem de cada lado do mapa, em pixels (ADR-32). */
+export interface Insets {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+export const NO_INSETS: Insets = { left: 0, right: 0, top: 0, bottom: 0 };
+/** O livre nunca some: com as placas todas abertas numa janela pequena, enquadrar ainda mostra o mapa. */
+const FREE_MIN = 160;
+
+/** O pedaço da tela que sobra entre as placas. */
+export function freeArea(viewport: { width: number; height: number }, { left, right, top, bottom }: Insets): ContentBox {
+  return { x: left, y: top, width: Math.max(FREE_MIN, viewport.width - left - right), height: Math.max(FREE_MIN, viewport.height - top - bottom) };
+}
+
 /** A moldura da cena em pixels do mundo, com uma casa em volta para a madeira dela aparecer (grid quadrado). */
 export function frameContent(frame: { cols: number; rows: number }, grid: { offsetX: number; offsetY: number; cellPx: number }): ContentBox {
   return {

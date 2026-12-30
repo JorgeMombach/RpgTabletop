@@ -31,59 +31,76 @@ export function TurnControls({ state, current }: { state: ClientState; current: 
   const t = useT();
   const gm = state.self.role === "gm";
   const { combat } = state.battle;
-  const used = new Set(current.turnUsed ?? []);
   const byId = combatantsById(state);
   const [start, end] = groupRange(combat.order, combat.turnIndex, (id) => byId.get(id));
   const name = groupName(combat.order.slice(start, end).map((id) => byId.get(id)?.name ?? ""));
-  const later = delayTargets(state);
 
   return (
     <Stack gap={6} className="turn-controls">
       <Text size="xs" c="dimmed">
         {t("turn.of", { name })}
       </Text>
-      <Group gap={4} data-tour="turn-actions">
-        {TURN_ACTIONS.map((a) => (
-          <Chip
-            key={a}
-            size="xs"
-            variant="outline"
-            checked={used.has(a)}
-            // Grupo de mobs iguais: marca para todos.
-            onChange={(checked) => {
-              for (const id of combat.order.slice(start, end)) void act("turn:use", { id, what: a, used: checked });
-            }}
-          >
-            {t(ACTION_LABEL[a])}
-          </Chip>
-        ))}
-      </Group>
-      {!gm && (
-        <Group gap="xs" wrap="wrap">
-          <Tooltip label={t("turn.passTip")}>
-            <Button data-tour="turn-pass" style={{ flex: "1 1 auto" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:pass", {})}>
-              {t("turn.pass")}
+      <TurnChips state={state} current={current} />
+      {!gm && <PassTurn state={state} />}
+    </Stack>
+  );
+}
+
+/** Ações gastas de quem está na vez. */
+export function TurnChips({ state, current }: { state: ClientState; current: CombatantView }) {
+  const t = useT();
+  const { combat } = state.battle;
+  const used = new Set(current.turnUsed ?? []);
+  const byId = combatantsById(state);
+  const [start, end] = groupRange(combat.order, combat.turnIndex, (id) => byId.get(id));
+  return (
+    <Group gap={4} data-tour="turn-actions">
+      {TURN_ACTIONS.map((a) => (
+        <Chip
+          key={a}
+          size="xs"
+          variant="outline"
+          checked={used.has(a)}
+          // Grupo de mobs iguais: marca para todos.
+          onChange={(checked) => {
+            for (const id of combat.order.slice(start, end)) void act("turn:use", { id, what: a, used: checked });
+          }}
+        >
+          {t(ACTION_LABEL[a])}
+        </Chip>
+      ))}
+    </Group>
+  );
+}
+
+/** Jogador na vez: passar, ou agir depois de alguém. */
+export function PassTurn({ state }: { state: ClientState }) {
+  const t = useT();
+  const later = delayTargets(state);
+  return (
+    <Group gap="xs" wrap="wrap">
+      <Tooltip label={t("turn.passTip")}>
+        <Button data-tour="turn-pass" style={{ flex: "1 1 auto" }} rightSection={<IconPlayerTrackNext size={14} />} onClick={() => act("combat:pass", {})}>
+          {t("turn.pass")}
+        </Button>
+      </Tooltip>
+      <Menu position="bottom-end" withinPortal disabled={later.length === 0}>
+        <Menu.Target>
+          <Tooltip label={later.length === 0 ? t("turn.delayNone") : t("turn.delayTip")}>
+            <Button variant="default" style={{ flex: "1 1 auto" }} leftSection={<IconClockPause size={14} />} disabled={later.length === 0}>
+              {t("turn.delay")}
             </Button>
           </Tooltip>
-          <Menu position="bottom-end" withinPortal disabled={later.length === 0}>
-            <Menu.Target>
-              <Tooltip label={later.length === 0 ? t("turn.delayNone") : t("turn.delayTip")}>
-                <Button variant="default" style={{ flex: "1 1 auto" }} leftSection={<IconClockPause size={14} />} disabled={later.length === 0}>
-                  {t("turn.delay")}
-                </Button>
-              </Tooltip>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Label>{t("turn.delayLabel")}</Menu.Label>
-              {later.map((c) => (
-                <Menu.Item key={c.id} onClick={() => act("combat:delay", { afterId: c.id })}>
-                  {c.name}
-                </Menu.Item>
-              ))}
-            </Menu.Dropdown>
-          </Menu>
-        </Group>
-      )}
-    </Stack>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>{t("turn.delayLabel")}</Menu.Label>
+          {later.map((c) => (
+            <Menu.Item key={c.id} onClick={() => act("combat:delay", { afterId: c.id })}>
+              {c.name}
+            </Menu.Item>
+          ))}
+        </Menu.Dropdown>
+      </Menu>
+    </Group>
   );
 }
