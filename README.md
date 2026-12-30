@@ -203,6 +203,7 @@ npm install
 | `npm start` | Roda `node dist/server.cjs` (precisa do `build` antes). A pasta `dist/` roda em qualquer máquina com Node, sem `npm install` |
 | `npm run app` | Compila e abre o app do mestre (Electron) sem empacotar — para testar a janela, o aviso ao fechar etc. |
 | `npm run package` | Gera o app do **sistema atual** em `release/` (electron-builder, ADR-18): `.exe` portátil, `.dmg` ou `.AppImage` |
+| `npm run versao` | Sobe a versão da branch: `package.json`, `package-lock.json` e `CHANGELOG.md` ([docs/git-flow.md](docs/git-flow.md)) |
 | `npm run logo` | Regera o logo a partir das letras da MedievalSharp: `client/src/components/logoPaths.ts`, o favicon no `client/index.html` e `assets/logo*.svg` |
 | `npm run icon` | Regera `assets/icon.ico`, `assets/icon.png` e `assets/splash.bmp` a partir de `assets/logo.svg` (rodar depois do `npm run logo` se o logo mudou) |
 | `npm run paginas` | Serve as páginas de teste visual de `docs/design/` (com as texturas do chão) em `http://127.0.0.1:5197/` |
@@ -215,30 +216,27 @@ Regras do projeto (fluxo, testes, changelog e definição de pronto) estão no [
 
 ### Fluxo de trabalho e CI
 
-- A `master` é protegida: toda mudança vai numa branch (`feat/…`, `fix/…`, `docs/…`) e entra por Pull Request com os checks verdes.
+O passo a passo, com os comandos, está em [docs/git-flow.md](docs/git-flow.md). Em resumo:
+
+- O trabalho vai numa branch (`feat/…`, `fix/…`, `docs/…`) que sai da `develop` e volta para ela.
+- A `master` é protegida e só recebe, por Pull Request aprovado, `develop`, `release/X.Y.Z` ou `hotfix/…`.
 - Checks de todo PR (aba **Checks**):
   - **Testes** no Linux e no Windows: typecheck, testes e build.
-  - **Executáveis**: o app do mestre (Electron) de Windows, Linux e macOS, com teste de fumaça. Ficam 7 dias em **Artifacts** na página da execução — bom para testar antes do merge.
+  - **Executáveis**: o app do mestre (Electron) de Windows, Linux e macOS, com teste de fumaça. Ficam 7 dias em **Artifacts** na página da execução.
   - **Build e teste de fumaça** da imagem Docker.
+  - **Origem e versão do PR** (só para a `master`): a branch é uma das três, e quem mexeu no app subiu a versão.
+- **App de teste:** *Actions → CD dev → Run workflow*, a partir de qualquer branch. Sai um *Jamal's Tabletop DEV*, com faixa e dados próprios, que pode ficar aberto junto com o normal.
 
 ### Publicar uma versão
 
-O `CHANGELOG.md` e a versão **não são atualizados sozinhos**: a CI só confere.
-
-1. Numa branch: atualize `version` no `package.json` (SemVer: correção → `1.1.1`, novidade → `1.2.0`), rode `npm install --package-lock-only` e mova as notas de *Não lançado* para `## [X.Y.Z] - AAAA-MM-DD` no [CHANGELOG.md](CHANGELOG.md) (e os links do rodapé). PR e merge.
-2. Na `master` atualizada, crie e envie a tag:
+1. Na branch que vai para a `master`, com as mudanças escritas em *Não lançado* no [CHANGELOG.md](CHANGELOG.md), suba a versão e faça o commit:
 
    ```bash
-   git tag v1.2.0
+   npm run versao
    ```
 
-   ```bash
-   git push origin v1.2.0
-   ```
-
-3. O workflow **Release** confere se a tag bate com o `package.json` e se o CHANGELOG tem a seção, gera o app dos 3 sistemas, publica a imagem no GHCR e cria a GitHub Release com as notas, os pacotes (`.exe`, `.dmg`, `.AppImage`) e o `SHA256SUMS.txt`.
-
-Se a tag não bater com a versão, a release falha antes de publicar qualquer coisa: apague a tag (`git push --delete origin vX.Y.Z` e `git tag -d vX.Y.Z`), corrija e crie de novo.
+2. Abra o PR para a `master` e faça o merge.
+3. O workflow **CD prod** vê a versão nova, testa tudo, gera o app dos 3 sistemas e a imagem Docker e só então publica a GitHub Release (com `.exe`, `.dmg`, `.AppImage` e `SHA256SUMS.txt`), a imagem no GHCR e a tag. Merge sem versão nova não publica nada.
 
 ### Estrutura
 
@@ -247,7 +245,7 @@ shared/   tipos do estado, contrato dos eventos Socket.IO, limites, regra de dis
 server/   Express + Socket.IO; estado em memória, ações (src/actions), permissões e filtro por papel
 client/   Vite + React + Zustand; mapa com react-konva (src/map)
 desktop/  app do mestre (Electron): janela, tela de abertura e aviso ao fechar; usa o startServer do server
-scripts/  build (dist/), pacote do app (release/), ícone e notas de release
+scripts/  build (dist/), pacote do app (release/), versão, ícone e notas de release
 assets/   ícones do app
 docs/     guia visual (identidade, paleta, componentes)
 .github/  CI (testes, app dos 3 sistemas, Docker) e release

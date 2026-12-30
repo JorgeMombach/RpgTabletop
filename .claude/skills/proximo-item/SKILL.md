@@ -9,7 +9,7 @@ description: Começar, continuar ou encerrar o trabalho num item do backlog do J
 
 1. **Achar o item:** em `docs/backlog.md`, o pedido (`B-NN`) ou o primeiro com status `pronto para fazer`, de cima para baixo. Ler **só o item** (busca pelo `### B-NN` e leitura do trecho), não o arquivo inteiro.
 2. **Contexto mínimo:** os documentos e ADRs que o item cita, as *Notas* (se está continuando) e as skills do assunto (tabela no `CLAUDE.md`). Para achar código, `docs/arquitetura.md` e busca por nome; varredura grande, subagente de busca.
-3. **Branch:** se ainda não há, a partir da `master` atualizada: `feat/…`, `fix/…`, `chore/…` ou `docs/…` (nunca commitar na `master`).
+3. **Branch:** se ainda não há, a partir da `develop` atualizada: `feat/…`, `fix/…`, `chore/…` ou `docs/…`. Defeito urgente no que está publicado: `hotfix/…`, a partir da `master`. Nunca commitar direto na `master` nem na `develop` (`docs/git-flow.md`).
 4. **Status:** `em andamento (branch)` no item.
 5. **Plano:** item G ou com escolha do dono, propor em fases e esperar o "segue". Visual novo: página de teste antes (ADR-22). Item P/M com caminho claro: fazer direto.
 

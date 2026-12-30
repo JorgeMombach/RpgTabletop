@@ -3,7 +3,7 @@
 //     hotfix/*       correção (2.27.0 → 2.27.1)
 //     release/X.Y.Z  o número do nome da branch
 //     outras         novidade se o CHANGELOG tem Adicionado, Alterado ou Removido; senão, correção
-//     Para escolher à mão: npm run versao -- correcao | novidade | quebra | X.Y.Z
+//     Para escolher à mão: npm run versao correcao | novidade | quebra | X.Y.Z
 //   node scripts/versao.ts dev <branch> <execução> <commit>
 //                                   → só no CD de dev: grava a versão de teste (2.28.0-dev.57.g1a2b3c4), sem mexer no CHANGELOG
 //   node scripts/versao.ts pr <branch> <fork: true|false>
