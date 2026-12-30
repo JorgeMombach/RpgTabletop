@@ -6,6 +6,10 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+### Alterado
+
+- A primeira abertura da mesa ficou mais rápida para os jogadores, principalmente no celular: a página chega comprimida, com cerca de um terço do tamanho.
+
 ## [2.26.0] - 2026-12-29
 
 ### Adicionado
