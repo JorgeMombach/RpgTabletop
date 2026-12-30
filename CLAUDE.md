@@ -15,6 +15,7 @@ npm run typecheck    # tsc em shared, server, client e desktop
 npm test             # testes do servidor (node:test + socket.io-client); um arquivo: npx tsx --test server/test/<x>.test.ts
 npm run build        # dist/server.cjs (esbuild) + dist/public (client)
 npm run format       # Prettier (ts, tsx, js, mjs, cjs, json, css); format:check só confere (roda no CI)
+npm run versao       # sobe a versão da branch (package.json, lock e CHANGELOG); só na branch que vai para a master
 npm run paginas      # páginas de teste visual de docs/design em http://127.0.0.1:5197/
 npm run app          # compila e abre o app do mestre (Electron) sem empacotar
 npm run package      # app do SO atual em release/ (electron-builder)
@@ -47,7 +48,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 | `teste-visual` | Conferir na tela, cenas prontas (`rpgDev`), foto de antes/depois, páginas de teste. |
 | `objeto-novo` | Desenhar, refazer ou polir objeto do mapa: régua com os objetos do app e checklist antes de mostrar ao dono. |
 | `desempenho` | Medir fps, zoom, memória ou engasgo; antes e depois de mudança de desempenho. |
-| `publicar-versao` | Subir versão, tag, CHANGELOG da versão e armadilhas de empacotamento. |
+| `publicar-versao` | Subir versão, CHANGELOG da versão, CD de prod e de dev e armadilhas de empacotamento. |
 | `proximo-item` | Começar, continuar ou encerrar um item do backlog (e registrar as *Notas* ao parar). |
 
 ## Código, em uma linha cada
@@ -61,8 +62,11 @@ npm run package      # app do SO atual em release/ (electron-builder)
 
 ## Git
 
-- `master` é **protegida**: só entra por PR com os checks verdes (`Testes (ubuntu-latest)`, `Testes (windows-latest)`, `Executáveis / win-x64`, `linux-x64`, `macos-arm64`, `Build e teste de fumaça`).
-- Branches: `feat/…`, `fix/…`, `docs/…`, `chore/…`. Commits curtos, em português.
+- **Git Flow (ADR-31, [docs/git-flow.md](docs/git-flow.md)):** `feat/…`, `fix/…`, `docs/…` e `chore/…` saem da `develop` e entram na `develop` (sem aprovação). Na `master` só entram, por PR, `develop`, `release/X.Y.Z` (opcional) e `hotfix/…` (sai da `master`; defeito urgente no que está publicado).
+- `master` é **protegida**: aprovação e checks verdes (`Testes (ubuntu-latest)`, `Testes (windows-latest)`, `Executáveis / win-x64`, `linux-x64`, `macos-arm64`, `Build e teste de fumaça`, `Origem e versão do PR`). Não renomear esses jobs.
+- **Merge na `master` com versão nova publica em produção** (`prod.yml`), sem pausa. Nunca criar tag à mão: ela é criada pela publicação.
+- PR para a `master` que mexe no app sem subir a versão é recusado. A versão sobe só na branch que vai para a `master`, nunca na `feat/…`.
+- Depois de publicar, a `master` volta para a `develop` por merge, sem squash. Commits curtos, em português.
 - Não commitar `dist/`, `release/`, `node_modules/` nem `.dev/`.
 
 ## Trabalhar barato e sem se perder

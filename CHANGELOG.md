@@ -2,7 +2,7 @@
 
 Mudanças de cada versão do Jamal's Tabletop (antes chamado Simulador de Encontros). Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
-A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.Z`, mova o que estiver em *Não lançado* para `## [X.Y.Z] - AAAA-MM-DD` e atualize `version` no `package.json`.
+A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *Não lançado*; quem as move para a versão nova é o comando `npm run versao` ([docs/git-flow.md](docs/git-flow.md)).
 
 ## [Não lançado]
 

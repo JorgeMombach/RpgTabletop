@@ -1,0 +1,24 @@
+# Typecheck, testes e build. Usada pela CI e pelo CD de prod; quem chama faz o checkout antes.
+name: Verificar
+description: Instala as dependências e roda typecheck, testes e build
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+
+    - run: npm ci --no-audit --no-fund
+      shell: bash
+    # Formatação (Prettier, B-51): basta conferir num sistema.
+    - if: runner.os == 'Linux'
+      run: npm run format:check
+      shell: bash
+    - run: npm run typecheck
+      shell: bash
+    - run: npm test
+      shell: bash
+    - run: npm run build
+      shell: bash

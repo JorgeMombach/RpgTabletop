@@ -4081,3 +4081,25 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
 .stair-has-back svg {
   vertical-align: -2px;
 }
+
+/* Marca do app do CD de dev (DevRibbon): acima até dos diálogos, sem receber clique. */
+.dev-ribbon {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  border-top: 2px solid var(--mantine-color-red-6);
+  pointer-events: none;
+}
+
+.dev-ribbon span {
+  padding: 0 10px;
+  background: var(--mantine-color-red-6);
+  border-radius: 0 0 var(--mantine-radius-sm) var(--mantine-radius-sm);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 12px;
+  white-space: nowrap;
+}

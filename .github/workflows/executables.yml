@@ -1,5 +1,5 @@
 # Gera e testa o app do mestre de cada sistema (Electron, ADR-18).
-# Reaproveitado pela CI (PRs) e pela release (tags). Cada sistema gera o próprio pacote:
+# Reaproveitado pela CI (PRs) e pelos CDs de prod e de dev. Cada sistema gera o próprio pacote:
 # Windows .exe portátil, macOS .dmg (arm64), Linux .AppImage.
 # Os nomes dos jobs ("Executáveis / win-x64"…) são checks obrigatórios da master: não renomear.
 name: Executáveis
@@ -11,6 +11,14 @@ on:
         description: Dias que os pacotes ficam disponíveis como artefato
         type: number
         default: 7
+      targets:
+        description: Sistemas a gerar (lista em JSON)
+        type: string
+        default: '["win-x64","linux-x64","macos-arm64"]'
+      dev:
+        description: App marcado como DEV, com versão de teste (CD de dev)
+        type: boolean
+        default: false
 
 jobs:
   build:
@@ -18,20 +26,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-latest
-            target: win-x64
-            # O teste de fumaça roda a versão descompactada (o .exe portátil extrai antes de abrir).
-            bin: release/win-unpacked/jamals-tabletop.exe
-          - os: ubuntu-latest
-            target: linux-x64
-            # Na CI o sandbox do Chromium exige root no chrome-sandbox; para o teste basta desligar.
-            bin: xvfb-run -a release/linux-unpacked/jamals-tabletop --no-sandbox
-          - os: macos-latest
-            target: macos-arm64
-            # O nome tem apóstrofo ("Jamal's"): localiza o binário em vez de escrever o caminho.
-            bin: "\"$(ls -d release/mac-arm64/*.app/Contents/MacOS/* | head -1)\""
-    runs-on: ${{ matrix.os }}
+        target: ${{ fromJSON(inputs.targets) }}
+    runs-on: ${{ fromJSON('{"win-x64":"windows-latest","linux-x64":"ubuntu-latest","macos-arm64":"macos-latest"}')[matrix.target] }}
     timeout-minutes: 25
     defaults:
       run:
@@ -45,6 +41,10 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
+
+      - name: Versão de teste
+        if: inputs.dev
+        run: node scripts/versao.ts dev "$GITHUB_REF_NAME" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
 
       - name: Gera o pacote
         run: npm run package
@@ -63,7 +63,15 @@ jobs:
 
       - name: Teste de fumaça (--server-only, sem node_modules)
         run: |
-          ${{ matrix.bin }} --server-only --port 3999 > app.log 2>&1 &
+          case "${{ matrix.target }}" in
+            # A versão descompactada: o .exe portátil extrai antes de abrir.
+            win-x64) app=(release/win-unpacked/jamals-tabletop.exe) ;;
+            # Na CI o sandbox do Chromium exige root no chrome-sandbox; para o teste basta desligar.
+            linux-x64) app=(xvfb-run -a release/linux-unpacked/jamals-tabletop --no-sandbox) ;;
+            # O nome tem apóstrofo ("Jamal's"): localiza o binário em vez de escrever o caminho.
+            macos-arm64) app=("$(ls -d release/mac-arm64/*.app/Contents/MacOS/* | head -1)") ;;
+          esac
+          "${app[@]}" --server-only --port 3999 > app.log 2>&1 &
           pid=$!
           ok=0
           for i in $(seq 1 60); do
