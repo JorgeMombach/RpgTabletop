@@ -6,6 +6,8 @@
 //     Para escolher à mão: npm run versao -- correcao | novidade | quebra | X.Y.Z
 //   node scripts/versao.ts dev <branch> <execução> <commit>
 //                                   → só no CD de dev: grava a versão de teste (2.28.0-dev.57.g1a2b3c4), sem mexer no CHANGELOG
+//   node scripts/versao.ts pr <branch> <fork: true|false>
+//                                   → só no check do PR para a master: confere a origem e a versão (no commit de merge do PR)
 //   node scripts/versao.ts plano    → só no CD de prod: lê as tags já publicadas (uma por linha) e diz o que publicar
 // O CD roda este arquivo direto no Node, sem `npm ci`: só módulos do próprio Node e tipos que dá para apagar.
 import { execFileSync } from "node:child_process";
@@ -61,6 +63,40 @@ export function resolveNextVersion(input: { currentVersion: string; branch: stri
   if (!chosen) throw new Error(`Não entendi "${request}". Use correcao, novidade, quebra ou X.Y.Z.`);
   if (compareVersions(chosen, current) <= 0) throw new Error(`A versão ${request} precisa ser maior que a atual (${input.currentVersion}).`);
   return request;
+}
+
+/** Caminhos que entram no app ou na imagem Docker: mudou um deles, a master precisa de versão nova. */
+const APP_PATHS = [/^(client|shared|desktop|assets)\//, /^server\/(?!test\/)/, /^(Dockerfile|package-lock\.json|scripts\/(build|package)\.mjs)$/];
+
+/** O que impede um PR de entrar na master; lista vazia = pode. */
+export function pullRequestProblems(input: {
+  branch: string;
+  fromFork: boolean;
+  changedFiles: string[];
+  baseVersion: string;
+  version: string;
+  changelog: string;
+}): string[] {
+  const { branch, fromFork, changedFiles, baseVersion, version, changelog } = input;
+  const problems: string[] = [];
+  const releaseName = branch.startsWith("release/") ? branch.slice("release/".length) : "";
+  if (fromFork) problems.push("PR de um fork não entra na master: abra para a develop.");
+  else if (branch !== "develop" && !parseVersion(releaseName) && !/^hotfix\/./.test(branch)) {
+    problems.push(`A branch "${branch}" não entra na master: só develop, release/X.Y.Z e hotfix/*. Abra o PR para a develop.`);
+  }
+
+  const parts = parseVersion(version);
+  if (!parts) return [...problems, `Versão inválida no package.json: "${version}" (use X.Y.Z).`];
+  const difference = compareVersions(parts, requireVersion(baseVersion));
+  if (difference < 0) problems.push(`A versão ${version} é menor que a da master (${baseVersion}).`);
+  if (difference === 0 && changedFiles.some((file) => APP_PATHS.some((appPath) => appPath.test(file)))) {
+    problems.push(`O PR muda o app, mas a versão continua ${version}. Na branch, rode: npm run versao`);
+  }
+  if (difference > 0) {
+    if (!changelog.includes(`\n## [${version}]`)) problems.push(`O CHANGELOG.md não tem a seção da versão ${version}.`);
+    if (parseVersion(releaseName) && releaseName !== version) problems.push(`A branch é release/${releaseName}, mas a versão é ${version}.`);
+  }
+  return problems;
 }
 
 /** Versão de teste: o número que a branch teria ao ser lançada, com a execução do CD e o commit. */
@@ -151,7 +187,27 @@ function main([argument, ...details]: string[]): void {
     return;
   }
 
-  const branch = execFileSync("git", ["branch", "--show-current"], { cwd: root, encoding: "utf8" }).trim();
+  const git = (...gitArguments: string[]) => execFileSync("git", gitArguments, { cwd: root, encoding: "utf8" }).trim();
+
+  if (argument === "pr") {
+    const [sourceBranch = "", fromFork = ""] = details;
+    // O checkout do PR é o merge dele com a master: o primeiro pai é a master.
+    const problems = pullRequestProblems({
+      branch: sourceBranch,
+      fromFork: fromFork === "true",
+      // Sem renomeações: arquivo que saiu do app para outra pasta conta como mudança no app.
+      changedFiles: git("diff", "--name-only", "--no-renames", "HEAD^1", "HEAD").split("\n"),
+      baseVersion: (JSON.parse(git("show", "HEAD^1:package.json")) as { version: string }).version,
+      version: currentVersion,
+      changelog,
+    });
+    for (const problem of problems) console.log(`::error::${problem}`);
+    if (problems.length > 0) process.exit(1);
+    console.log(`PR de ${sourceBranch} ok (versão ${currentVersion}).`);
+    return;
+  }
+
+  const branch = git("branch", "--show-current");
   const nextVersion = resolveNextVersion({ currentVersion, branch, changelog, requested: argument });
   // sv-SE escreve a data como AAAA-MM-DD, no fuso da máquina.
   const date = new Date().toLocaleDateString("sv-SE");

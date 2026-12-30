@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { identityOf } from "@rpg/shared";
-import { closeChangelog, devVersion, productionPlan, resolveNextVersion, setLockVersion, setPackageVersion } from "../../scripts/versao";
+import { closeChangelog, devVersion, productionPlan, pullRequestProblems, resolveNextVersion, setLockVersion, setPackageVersion } from "../../scripts/versao";
 
 const REPOSITORY = "https://github.com/JorgeMombach/RpgTabletop";
 
@@ -83,6 +83,59 @@ describe("arquivos do npm", () => {
     const lockText = `${JSON.stringify({ version: "2.27.0", packages: { "": { version: "2.27.0" }, "node_modules/x": { version: "2.27.0" } } }, null, 2)}\n`;
     const lock = JSON.parse(setLockVersion(lockText, "2.27.1")) as { version: string; packages: Record<string, { version: string }> };
     assert.deepEqual([lock.version, lock.packages[""]?.version, lock.packages["node_modules/x"]?.version], ["2.27.1", "2.27.1", "2.27.0"]);
+  });
+});
+
+describe("PR para a master", () => {
+  const problems = (change: Partial<Parameters<typeof pullRequestProblems>[0]>) =>
+    pullRequestProblems({
+      branch: "develop",
+      fromFork: false,
+      changedFiles: ["client/src/App.tsx", "package.json", "CHANGELOG.md"],
+      baseVersion: "2.27.0",
+      version: "2.28.0",
+      changelog: "## [Não lançado]\n\n## [2.28.0] - 2026-12-30\n",
+      ...change,
+    });
+  const docsOnly = { changedFiles: ["README.md", ".github/workflows/ci.yml", "server/test/dice.test.ts"], version: "2.27.0" };
+
+  it("aceita develop, release/X.Y.Z e hotfix/*, com a versão nova", () => {
+    for (const branch of ["develop", "release/2.28.0", "hotfix/nevoa"]) assert.deepEqual(problems({ branch }), []);
+  });
+
+  it("recusa as outras branches e a de um fork, mesmo com nome certo", () => {
+    for (const branch of ["feat/barcos", "fix/nevoa", "release/proxima", "hotfix/", "develop-2"])
+      assert.match(problems({ branch }).join(), /não entra na master/);
+    assert.match(problems({ fromFork: true }).join(), /fork/);
+  });
+
+  it("mexeu no app sem subir a versão: recusa", () => {
+    assert.match(problems({ version: "2.27.0" }).join(), /npm run versao/);
+    for (const file of [
+      "server/src/app.ts",
+      "shared/src/fog.ts",
+      "desktop/src/main.ts",
+      "assets/icon.png",
+      "Dockerfile",
+      "package-lock.json",
+      "scripts/package.mjs",
+    ]) {
+      assert.equal(problems({ changedFiles: [file], version: "2.27.0" }).length, 1, file);
+    }
+  });
+
+  it("documentação, CI e testes entram sem versão nova", () => {
+    assert.deepEqual(problems(docsOnly), []);
+  });
+
+  it("a versão não volta, não é de teste e tem seção no CHANGELOG", () => {
+    assert.match(problems({ ...docsOnly, version: "2.26.0" }).join(), /menor que a da master/);
+    assert.match(problems({ version: "2.28.0-dev.57.g0123456" }).join(), /inválida/);
+    assert.match(problems({ version: "2.29.0" }).join(), /CHANGELOG/);
+  });
+
+  it("branch de release leva a versão do nome", () => {
+    assert.match(problems({ branch: "release/2.30.0" }).join(), /release\/2\.30\.0/);
   });
 });
 
