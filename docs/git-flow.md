@@ -56,6 +56,17 @@ git push
 
 Os testes rodam na `develop` depois do push. Eles avisam, mas não impedem o merge: se ficarem vermelhos, conserte antes de seguir.
 
+## O que roda em cada momento
+
+| Momento | Testes no Linux | Testes no Windows | Apps dos 3 sistemas | Docker |
+|---|---|---|---|---|
+| PR para a `develop` | sim | sim | | |
+| Push ou merge na `develop` | sim | | | |
+| PR para a `master` | sim | sim | sim | sim |
+| Merge na `master` com versão nova (CD prod) | sim | sim | sim | sim |
+
+Os apps e o Docker ficam para o fim porque demoram, principalmente o do Mac, que espera máquina livre no GitHub. Mexeu em empacotamento? Gere o app pelo **CD dev** antes de abrir o PR para a `master`.
+
 ## Testar num app de verdade (dev)
 
 No GitHub, em **Actions → CD dev → Run workflow**, escolha a branch e o sistema. Quando terminar, o app fica no fim da página da execução, em **Artifacts**, por 14 dias (é preciso estar logado no GitHub).

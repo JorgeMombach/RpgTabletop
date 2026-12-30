@@ -1,11 +1,11 @@
 # Constrói a imagem Docker e valida a definição de pronto do E9 (SPEC §13).
 # O build da imagem já roda typecheck e testes (ver Dockerfile).
+# Só no PR para a master. O filtro fica aqui no gatilho, e não num `if` do job: job pulado conta como aprovado no check obrigatório.
 name: Docker
 
 on:
   pull_request:
-  push:
-    branches: [master, develop, "release/**", "hotfix/**"]
+    branches: [master]
   workflow_dispatch:
 
 jobs:
@@ -16,12 +16,12 @@ jobs:
     env:
       IMAGE: jamals-tabletop:ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       - name: Build da imagem (typecheck + testes + build)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           load: true

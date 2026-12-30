@@ -39,6 +39,12 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
 - A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
 
+## [2.27.1] - 2026-12-30
+
+### Alterado
+
+- Versão de manutenção: muda só a forma como o app é gerado e publicado. Nada muda no jogo, e as sessões salvas abrem como antes.
+
 ## [2.27.0] - 2026-12-29
 
 ### Adicionado
@@ -1004,7 +1010,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.1...HEAD
+[2.27.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...v2.27.0
 [2.26.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...v2.25.0

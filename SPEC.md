@@ -848,6 +848,12 @@ Itens no histórico em [docs/historico/backlog-2.27.md](docs/historico/backlog-2
 - **Aura com dano:** quando o dono anda, quem ela alcança recebe o aviso, uma vez por turno, como ao arrastar o efeito.
 - **Arquivos:** o formato de sessão e de cena não mudou.
 
+### 2.27.1 — Publicação por ambiente (branch `release/2.27.1`)
+Primeira versão publicada pelo CD de prod; roteiro em [docs/testes/2.27.1.md](docs/testes/2.27.1.md).
+- **Git Flow e CD de prod e de dev ([ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)):** versão nova na `master` publica sozinha; o app de teste sai pelo botão, com identidade DEV.
+- **No app de produção:** nada muda. A identidade DEV só aparece no que o CD de dev gera.
+- **Arquivos:** o formato de sessão e de cena não mudou.
+
 ### Próxima versão — Menus mais claros e temas (branch `feat/temas-e-menus`)
 - **Temas (B-106;** [docs/design/lapidacao.md](docs/design/lapidacao.md), [ADR-33](docs/adr/ADR-33-temas-por-variaveis-de-css.md)**):** Forja (padrão), Astrolábio, Biombo do mestre e Grimório, o visual do E20. A escolha é de cada aparelho; o mapa e os tokens não mudam.
 - **Disposição da tela (B-106;** [ADR-32](docs/adr/ADR-32-disposicao-da-tela.md)**):** no computador, *Colunas* (padrão) ou *Mapa aberto*, com o mapa na tela toda e os painéis por cima. Também é escolha de cada aparelho; nenhuma função existe só em uma das duas.
