@@ -1,6 +1,6 @@
 import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title } from "@mantine/core";
 import { memo } from "react";
-import { APP_VERSION } from "@rpg/shared";
+import { APP_IDENTITY } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { Logo } from "./Logo";
 
@@ -53,7 +53,7 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
               Jamal's Tabletop
             </Title>
             <Text size="sm" c="dimmed">
-              {t("about.version", { version: APP_VERSION })} · {t("about.author", { name: "Jorge Mombach" })}
+              {t("about.version", { version: APP_IDENTITY.versionLabel })} · {t("about.author", { name: "Jorge Mombach" })}
             </Text>
           </div>
         </Group>

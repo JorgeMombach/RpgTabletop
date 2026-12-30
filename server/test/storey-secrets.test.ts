@@ -181,7 +181,7 @@ describe("segredo do outro andar", () => {
     assert.deepEqual([heard.gm.all("ping").length, heard.bia.all("ping").length], [2, 2]);
     // o Olhem aqui diz ao mestre, e só a ele, quantos jogadores não viram (o telão não conta)
     const awayOf = (who: "gm" | "bia") => heard[who].all<PingBroadcast>("ping").flatMap(({ look, away }) => (look ? [away] : []));
-    assert.deepEqual([awayOf("gm"), awayOf("bia")], [[1], [undefined]]);
+    assert.deepEqual([awayOf("gm"), awayOf("bia")], [[["Thorin (Ana)"]], [undefined]]);
   });
 
   it("quem muda de andar deixa a régua para trás, dos dois lados", async () => {

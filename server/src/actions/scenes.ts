@@ -94,6 +94,7 @@ export const sceneHandlers: HandlerMap = {
     if (typeof options === "string") fail(options);
     const name = sceneName(payload?.name);
     if (payload.fog !== undefined && typeof payload.fog !== "boolean") fail("Valor inválido.");
+    if (payload.vision !== undefined && typeof payload.vision !== "boolean") fail("Valor inválido.");
     const generated = generateScene(options);
     const stored = emptyScene(store);
     const storey = entryStorey(stored);
@@ -109,7 +110,7 @@ export const sceneHandlers: HandlerMap = {
     storey.bridges = generated.bridges.map((bridge): Bridge => ({ ...bridge, id: randomUUID() }));
     storey.houses = (generated.houses ?? []).map((house): House => ({ ...house, id: randomUUID() }));
     storey.currents = generated.currents.map((current): WaterCurrent => ({ ...current, id: randomUUID() }));
-    if (payload.fog) storey.fog = { ...storey.fog, enabled: true };
+    if (payload.fog) storey.fog = { ...storey.fog, enabled: true, vision: payload.vision === true };
     setIndoor(storey, generated.indoor);
     return [addScene(store, name, stored)];
   },

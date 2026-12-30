@@ -1,6 +1,6 @@
 # Guia visual — Grimório sombrio (E20)
 
-> Desde o B-106 o app tem quatro temas ([ADR-31](../adr/ADR-31-temas-por-variaveis-de-css.md)). As cores deste guia são as do tema *Grimório*; as dos outros estão em `client/src/themes/themes.css`. As regras de componentes, fontes e espaço valem para todos.
+> Desde o B-106 o app tem quatro temas ([ADR-33](../adr/ADR-33-temas-por-variaveis-de-css.md)). As cores deste guia são as do tema *Grimório*; as dos outros estão em `client/src/themes/themes.css`. As regras de componentes, fontes e espaço valem para todos.
 
 Identidade visual do Jamal's Tabletop, aprovada no E20. Referência viva (pranchas de fundamentos, componentes e tela do mestre): [Guia visual E20](https://claude.ai/artifact/3TGZPQiqzPR3wXAnUEBFzM) — privado; compartilhe pelo menu *Share* da página para outras pessoas abrirem.
 

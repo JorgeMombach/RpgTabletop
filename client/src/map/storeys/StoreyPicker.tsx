@@ -18,8 +18,9 @@ import {
   IconTrash,
 } from "@tabler/icons-react";
 import { LIMITS, type ClientState } from "@rpg/shared";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { act } from "../../actions";
+import { toast } from "../../notify";
 import { confirmAction } from "../../confirm";
 import { useT } from "../../i18n";
 import { setDicePrefs, useApp } from "../../store";
@@ -33,6 +34,8 @@ import { useStoreyKeys } from "./useStoreyKeys";
 const FACES = 3;
 /** Dos três pontos até o outro lado da lista: o menu abre ao lado dela, sem cobrir os nomes. */
 const MENU_OFFSET = 198;
+/** O aviso rápido do rodapé (400, do Mantine) cobria o fim do menu (B-104). */
+const MENU_ABOVE_TOASTS = 450;
 
 /**
  * Seletor de andares do mestre (B-88, docs/design/andares.md): a lista no canto do mapa, do mais alto ao mais baixo, com
@@ -155,7 +158,12 @@ function Row({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   const t = useT();
   return (
     <div className="storey-row" data-seen={row.seen || undefined}>
-      <UnstyledButton className="storey-go" aria-current={row.seen} onClick={() => void viewStorey(row.id)}>
+      <UnstyledButton
+        className="storey-go"
+        aria-current={row.seen}
+        onClick={() => void viewStorey(row.id)}
+        onDoubleClick={() => useStoreyPicker.setState({ renaming: row.id })}
+      >
         <Text span size="sm" fw={row.seen ? 700 : 500} truncate title={row.name}>
           {row.name}
         </Text>
@@ -201,7 +209,7 @@ export function Faces({ row: { characters } }: { row: StoreyRow }) {
 
 function RowMenu({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   const t = useT();
-  const { id, name } = row;
+  const { id, name, stairs } = row;
   // Na tela, do mais alto ao mais baixo; no servidor, o contrário.
   const place = rows.length - 1 - rows.indexOf(row);
   const full = rows.length >= LIMITS.storeys;
@@ -209,7 +217,9 @@ function RowMenu({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   const remove = async () => {
     const ok = await confirmAction({
       title: t("storeys.removeTitle", { storey: name }),
-      message: t("storeys.removeText"),
+      message: [t("storeys.removeText"), stairs > 0 && t(stairs === 1 ? "storeys.removeStair" : "storeys.removeStairs", { n: stairs })]
+        .filter(Boolean)
+        .join(" "),
       confirmLabel: t("storeys.remove"),
       danger: true,
     });
@@ -217,7 +227,7 @@ function RowMenu({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   };
   const check = (on: boolean) => on && <IconCheck size={14} />;
   return (
-    <Menu position="left-end" offset={MENU_OFFSET} withinPortal width={220}>
+    <Menu position="left-end" offset={MENU_OFFSET} withinPortal width={220} zIndex={MENU_ABOVE_TOASTS}>
       <Menu.Target>
         <Tooltip label={t("storeys.options")}>
           <ActionIcon variant="subtle" color="gray" size={28} aria-label={t("storeys.optionsOf", { storey: name })}>
@@ -266,10 +276,14 @@ const Reason = ({ children }: { children: ReactNode }) => (
 function NameField({ row }: { row: StoreyRow }) {
   const t = useT();
   const canceled = useRef(false);
+  const [full, setFull] = useState(false);
   const finish = (typed: string) => {
     useStoreyPicker.setState({ renaming: null });
     const name = typed.trim();
-    if (!canceled.current && name && name !== row.name) void act("storey:rename", { id: row.id, name });
+    if (canceled.current || name === row.name) return;
+    if (name) void act("storey:rename", { id: row.id, name });
+    // Apagou o nome: o de antes voltava sem dizer nada (B-105).
+    else toast({ kind: "info", text: t("storeys.nameEmpty", { name: row.name }) });
   };
   return (
     <TextInput
@@ -279,6 +293,10 @@ function NameField({ row }: { row: StoreyRow }) {
       defaultValue={row.name}
       maxLength={LIMITS.storeyName}
       aria-label={t("storeys.name")}
+      // O campo para de aceitar letras sem dizer nada, e um nome colado chegava cortado (B-104).
+      description={full ? t("storeys.nameFull", { n: LIMITS.storeyName }) : undefined}
+      inputWrapperOrder={["input", "description"]}
+      onChange={(event) => setFull(event.currentTarget.value.length >= LIMITS.storeyName)}
       onFocus={(event) => event.currentTarget.select()}
       onBlur={(event) => finish(event.currentTarget.value)}
       onKeyDown={(event) => {

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   geometryOf,
   isOnStair,
+  stairEndCell,
   LIMITS,
   STAIR_EXITS,
   STAIR_MATERIALS,
@@ -109,7 +110,7 @@ function wayBack(stair: Stair, link: StairLink, storey: Storey): Omit<Stair, "id
     id: "",
     points: stair.shape === "spiral" ? stair.points : [...stair.points].reverse(),
     exit: stair.exit === "down" ? "up" : "down",
-    link: { storeyId: storey.id, pos: geometry.cellAt(stair.points[0]), ...(link.open && { open: true as const }) },
+    link: { storeyId: storey.id, pos: stairEndCell(stair, "foot", storey.map.grid), ...(link.open && { open: true as const }) },
   };
   if (isOnStair(back, link.pos, undefined, storey.map.grid)) return back;
   const [foot] = back.points;
@@ -214,7 +215,7 @@ export const stairHandlers: HandlerMap = {
     // O mob oculto não empurra quem chega: a casa desviada contaria que há alguém ali.
     const others = onStorey(target, allCombatants(store)).filter((other) => player.role === "gm" || !other.hidden);
     const spots = settleSpots(target, others, [{ member: combatant, pos: link.pos, placed: true }]);
-    changeStorey(store, target, spots);
+    changeStorey(store, player, target, spots);
     // Chegar pela escada é entrar: vale o aviso do efeito com dano e a zona com gatilho.
     warnOnArrival(store, combatant);
     noteZoneEntries(store, [{ combatant, path: [...spots.values()], arrived: true }]);

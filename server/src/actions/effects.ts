@@ -8,6 +8,7 @@ import {
   LIMITS,
   isColor,
   isConcentration,
+  type Area,
   type Combatant,
   type EffectDamage,
   type EffectPreset,
@@ -158,6 +159,11 @@ export function moveFollowers(store: Store, c: Combatant, from: GridPos | null, 
     const offsetY = hundredth(e.area.origin.row - before.y);
     e.area = { ...e.area, origin: { col: place(after.x + offsetX), row: place(after.y + offsetY) } };
   }
+}
+
+/** Onde estão, antes de andar, as áreas presas a estes combatentes. */
+export function areasCarriedBy({ effects }: Storey, walkers: ReadonlySet<string>): Map<string, Area> {
+  return new Map(effects.flatMap(({ id, followId, area }) => (followId && walkers.has(followId) ? [[id, area] as const] : [])));
 }
 
 /**

@@ -10,6 +10,7 @@ import "@fontsource/marcellus-sc/400.css";
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import { MantineProvider, mergeThemeOverrides } from "@mantine/core";
+import { APP_IDENTITY } from "@rpg/shared";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
 import { StrictMode, useMemo, type ReactNode } from "react";
@@ -67,6 +68,9 @@ if (import.meta.env.DEV) {
     window.rpgDev = dev.devTools;
   });
 }
+
+// Título da janela e da aba; o log e o telão põem o deles.
+document.title = APP_IDENTITY.name;
 
 installIntegerFields();
 installClickGuard();

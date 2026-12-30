@@ -30,6 +30,7 @@ import { allCombatants, currentGroup, fmtMod, turnLocked } from "../format";
 import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
 import { cellAt, placeFor } from "../map/geometry";
+import { IS_MAC } from "../map/lasso";
 import { useMobileLayout } from "../layout";
 import { canOpenSheet, openSheet, select, setPlacing, unselect, useApp } from "../store";
 import { Abbr } from "./Abbr";
@@ -44,7 +45,7 @@ import { DescriptionSection } from "./DescriptionSection";
 import { ConditionsSection } from "./ConditionsSection";
 import { HpBar } from "./HpBar";
 import { HpControl } from "./HpControl";
-import { takeToStorey } from "../map/storeys/storeyActions";
+import { takeToStorey } from "../map/storeys/storeyTaking";
 import { storeyAway, storeysToGo } from "../map/storeys/storeyList";
 import { GroupActions } from "./GroupActions";
 import { ResourceCounters, SheetTabs } from "./SheetTabs";
@@ -64,7 +65,7 @@ export function placeOnMap(state: ClientState, id: string) {
   if (!c) return;
   const party = state.allies.filter((ally) => ally.id !== id && ally.pos);
   const near = state.self.role === "gm" ? undefined : (party.find((ally) => ally.ownerId === state.self.id) ?? party[0]);
-  void act("token:move", { id, pos: placeFor(c, near?.pos ?? cellAt(viewCenter, state.battle.map), all, state.battle.map.grid) });
+  void act("token:move", { id, pos: placeFor(c, near?.pos ?? cellAt(viewCenter, state.battle.map), all, state.battle) });
 }
 
 const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };
@@ -358,7 +359,11 @@ export function SelectedPanel({ state }: { state: ClientState }) {
   if (!c) {
     return (
       <Panel title={t("selected.title")} anchor="selected">
-        <EmptyState icon={IconPointer} title={t("empty.selected")} text={t(gm ? "selected.emptyGm" : "selected.empty")} />
+        <EmptyState
+          icon={IconPointer}
+          title={t("empty.selected")}
+          text={gm ? `${t("selected.emptyGm")} ${t("selected.many", { key: IS_MAC ? "Cmd" : "Ctrl" })}` : t("selected.empty")}
+        />
       </Panel>
     );
   }

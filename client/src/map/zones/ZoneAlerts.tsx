@@ -21,7 +21,7 @@ import { useKitTool } from "../kits/kitTool";
 import { useMarkers } from "../SceneMarkers";
 import type { MapView } from "../viewTracker";
 import { boxOfZone } from "./cardSide";
-import { viewStorey } from "../viewStorey";
+import { slideMapTo, viewStorey } from "../viewStorey";
 import { useCardSide } from "./useCardSide";
 import { middleOf } from "./zoneCells";
 import { useZoneTool } from "./zoneTool";
@@ -89,7 +89,7 @@ function AlertCard({ state, zone, alert }: { state: ClientState; zone: TriggerZo
   const find = async () => {
     if (elsewhere && !(await viewStorey(elsewhere.storeyId))) return;
     const { grid } = useApp.getState().state?.battle.map ?? battle.map;
-    useApp.setState((before) => ({ lookAt: { at: middleOf(zone.cells, grid), seq: Math.min(before.lookAt?.seq ?? 0, 0) - 1 } }));
+    slideMapTo(middleOf(zone.cells, grid));
   };
 
   const point = (hoverId: string | null) => useZoneTool.setState({ hoverId });

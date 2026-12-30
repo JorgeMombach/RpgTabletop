@@ -5,14 +5,16 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { allCombatants, conditionLabel, fmtCondition, hpColor, isDown } from "../../format";
 import { useT } from "../../i18n";
 import { CONDITION_ICONS, CONDITION_OTHER } from "../../map/gameIcons";
-import { TokenCanvas } from "../../map/InitiativeTrack";
+import { TokenCanvas, useFocus } from "../../map/InitiativeTrack";
 import { storeyAway } from "../../map/storeys/storeyList";
 import { useMapBridge } from "../../palette/mapBridge";
-import { select, useApp, useInitHeld } from "../../store";
+import { useApp, useInitHeld } from "../../store";
 import { DieIcon } from "../DieIcon";
 import { groupsOf } from "../InitiativePanel";
 import { TurnClock } from "../TurnClock";
 import { setDrawer } from "./openView";
+
+const glideTo = ({ id }: CombatantView) => useMapBridge.getState().bridge?.glideTo(id);
 
 /** Tamanho do token no pano (px): a vez e os outros. */
 const FACE = { current: 60, other: 42 };
@@ -107,6 +109,7 @@ function Pennant({ members, current, delayed }: { members: CombatantView[]; curr
   ]
     .filter(Boolean)
     .join(" · ");
+  const focus = useFocus(target, glideTo);
   const size = current ? FACE.current : FACE.other;
 
   return (
@@ -116,10 +119,7 @@ function Pennant({ members, current, delayed }: { members: CombatantView[]; curr
         style={{ "--cloth": head.color } as CSSProperties}
         aria-label={tip}
         aria-current={current ? "step" : undefined}
-        onClick={() => {
-          select(target.id);
-          if (target.pos) useMapBridge.getState().bridge?.glideTo(target.id);
-        }}
+        onClick={focus}
       >
         <span className="pennant-cloth" aria-hidden />
         <span className="pennant-body">

@@ -30,7 +30,8 @@ import {
 } from "./lightShader";
 import type { AreaLight } from "../effects/effectPass";
 import type { HeightMap } from "./heightPass";
-import { type MinimumLight, blendSceneLight, INDOOR_SUN, SCENE_BLEND_SECONDS, SCENE_LIGHT, sceneLightAt, type SceneLight } from "./sceneLight";
+import { SceneFade } from "./sceneFade";
+import { type MinimumLight, INDOOR_SUN, sceneLightAt, type SceneLight } from "./sceneLight";
 import { FULLSCREEN_VERTEX } from "./terrainShader";
 
 /**
@@ -201,12 +202,7 @@ export class LightPass {
   /** Sombras do sol: um buffer com as 5 versões (cada uma, um bloco de triângulos). */
   private shadows: { buffer: WebGLBuffer; count: number } | null = null;
   private shadowsFor = "";
-  private current: SceneLight = SCENE_LIGHT.day;
-  /** Troca da luz da cena: de onde partiu e quando (ms); termina meio segundo depois. */
-  private fadeFrom: SceneLight = SCENE_LIGHT.day;
-  /** Luz da hora pedida (para onde a troca suave vai). */
-  private goal: SceneLight = SCENE_LIGHT.day;
-  private fadeStart = -Infinity;
+  private readonly fade = new SceneFade();
   /**
    * Teste de desempenho (B-08): marca o começo de cada parte do mapa de luz (o `GroundRenderer` liga no passo medido
    * dele; fora do teste não faz nada).
@@ -248,15 +244,12 @@ export class LightPass {
     if (previous?.blockers !== input.blockers || previous?.volumes !== input.volumes) this.releaseAreaFans();
     const sceneChanged = previous === null || previous.minutes !== input.minutes || previous.moon !== input.moon;
     let changed = sceneChanged || previous?.floor !== input.floor;
-    if (sceneChanged) this.goal = sceneLightAt(input.minutes, input.moon);
-    if (previous === null) {
-      this.current = this.goal;
-      this.fadeStart = -Infinity;
-    } else if (sceneChanged) {
-      // Parte de onde a luz está agora (mesmo no meio de outra troca). Passo pequeno do relógio troca na hora (B-38).
+    const goal = sceneLightAt(input.minutes, input.moon);
+    if (previous === null) this.fade.jump(goal);
+    else if (sceneChanged) {
+      // Passo pequeno do relógio troca na hora (B-38).
       const small = previous.moon === input.moon && smallClockStep(previous.minutes, input.minutes);
-      this.fadeFrom = this.current;
-      this.fadeStart = animate && !small ? performance.now() : -Infinity;
+      this.fade.turn(goal, animate && !small);
     }
     if (input.blockers !== previous?.blockers || input.volumes !== previous?.volumes) {
       const blockersJson = JSON.stringify([input.blockers, input.volumes]);
@@ -600,10 +593,7 @@ export class LightPass {
     const { gl } = this;
     const input = this.input;
     if (!input) return null;
-    // Troca suave da luz da cena, contada desde a mudança (pelo relógio real).
-    const k = Math.min(1, (performance.now() - this.fadeStart) / 1000 / SCENE_BLEND_SECONDS);
-    this.current = blendSceneLight(this.fadeFrom, this.goal, k);
-    const scene = this.current;
+    const scene = this.fade.step();
     // A luz é suave: calculada em meia resolução e esticada com filtro na saída.
     const lightWidth = Math.max(1, Math.ceil(width / 2));
     const lightHeight = Math.max(1, Math.ceil(height / 2));
@@ -749,7 +739,7 @@ export class LightPass {
     this.setView(this.lightOut, view);
     const frame = input.frame;
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFrame"), frame?.cols ?? 0, frame?.rows ?? 0, frame ? 1 : 0);
-    const open = this.current;
+    const open = this.fade.current;
     gl.uniform3f(uniformOf(gl, this.lightOut, "uOpen"), open.ambient[0] + open.sun[0], open.ambient[1] + open.sun[1], open.ambient[2] + open.sun[2]);
     const [red, green, blue] = input.floor?.color ?? [0, 0, 0];
     gl.uniform3f(uniformOf(gl, this.lightOut, "uFloor"), red, green, blue);
@@ -768,7 +758,7 @@ export class LightPass {
     gl.useProgram(this.flame.program);
     this.setView(this.flame, view);
     gl.uniform1f(uniformOf(gl, this.flame, "uTime"), time);
-    gl.uniform1f(uniformOf(gl, this.flame, "uTorch"), this.current.torch);
+    gl.uniform1f(uniformOf(gl, this.flame, "uTorch"), this.fade.current.torch);
     for (const mesh of this.torches) {
       // a fonte fixa com desenho tem chama e brilho próprios (passo das fontes de luz)
       if (mesh.source.model) continue;
@@ -794,7 +784,7 @@ export class LightPass {
 
   /** Luz da cena agora (no meio de uma troca, a misturada). */
   get scene(): SceneLight {
-    return this.current;
+    return this.fade.current;
   }
 
   get active(): boolean {
@@ -817,7 +807,7 @@ export class LightPass {
 
   /** A troca de luz da cena ainda está no meio (precisa de mais quadros para chegar). */
   get settling(): boolean {
-    return this.input !== null && performance.now() - this.fadeStart < SCENE_BLEND_SECONDS * 1000 + 100;
+    return this.fade.settling;
   }
 
   dispose() {

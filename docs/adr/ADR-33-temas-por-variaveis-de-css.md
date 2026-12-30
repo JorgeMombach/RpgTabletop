@@ -1,4 +1,4 @@
-# ADR-31 — Temas da interface por variáveis de CSS
+# ADR-33 — Temas da interface por variáveis de CSS
 
 - **Status:** proposto em 2026-12-29 (B-106) por jpprestes1, que escolheu os temas a partir do [protótipo](../design/lapidacao-teste.html). Falta o aceite do dono, também para a Forja como tema padrão.
 - **Contexto:** o app tinha um visual só, o *Grimório sombrio* (E20). O pedido foi por temas mais marcados, com o de hoje mantido como opção. Um deles, o *Biombo do mestre*, é claro e tem partes escuras na mesma tela.

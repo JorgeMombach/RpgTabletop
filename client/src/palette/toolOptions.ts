@@ -660,6 +660,7 @@ export const OPTIONS_NOT_IN_PALETTE: Record<string, string> = {
   "components/open/ActionBar.tsx:dice.mode": "Normal, vantagem ou desvantagem: a mesma escolha do painel Dados, sempre à vista na barra do mapa aberto.",
   "components/open/OpenDrawer.tsx:open.show": "Luta ou elenco, na gaveta Combate: a busca abre a parte certa pelo nome do painel.",
   "components/DicePanel.tsx:{label ?? placeholder}": "Atributo ou perícia da rolagem que a pessoa está montando.",
+  "components/DicePanel.tsx:dice.damageOrHeal": "O que o campo ao lado rola; sozinho, não faz nada.",
   "components/FixEffectModal.tsx:effects.caster": PEOPLE,
   "components/CombatantForm.tsx:form.size": FIELD,
   "components/ElementSelect.tsx:element.field": FIELD,

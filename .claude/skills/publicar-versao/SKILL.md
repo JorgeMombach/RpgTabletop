@@ -1,29 +1,43 @@
 ---
 name: publicar-versao
-description: Preparar e publicar uma versão do Jamal's Tabletop (versão no package.json, CHANGELOG, README, SPEC, tag e workflow Release) e as armadilhas de empacotamento (Electron, .exe portátil, Mac, npm 11). Use quando pedirem para subir/fechar/preparar versão, criar tag ou mexer em scripts/package.mjs, desktop/ ou server/src/start.ts.
+description: Preparar e publicar uma versão do Jamal's Tabletop (npm run versao, CHANGELOG, README, SPEC, PR para a master, CD prod e CD dev) e as armadilhas de empacotamento (Electron, .exe portátil, Mac, npm 11). Use quando pedirem para subir/fechar/preparar versão, fazer hotfix, gerar app de teste (dev), mexer nos workflows de .github/ ou em scripts/versao.ts, scripts/package.mjs, desktop/ ou server/src/start.ts.
 ---
 
 # Publicar uma versão
 
-A versão e o CHANGELOG **não sobem sozinhos**; o workflow de release só confere e publica. Quem commita, faz push e cria a tag é o dono do projeto: entregar os comandos prontos.
+Versão nova na `master` publica sozinha (ADR-31). Passo a passo para pessoas, com os comandos: `docs/git-flow.md`. Push, PR e merge são do dono: entregar os comandos prontos. **Nunca criar tag**: quem cria é o CD de prod, no fim.
 
-## Preparar (na branch da versão, antes do PR)
+## Preparar (na branch que vai para a `master`: `develop`, `release/X.Y.Z` ou `hotfix/…`)
 
-1. `version` no `package.json` raiz (SemVer: correção → PATCH, novidade compatível → MINOR, quebra → MAJOR).
-2. `npm install --package-lock-only` (sincroniza o lock).
-3. CHANGELOG: mover o conteúdo de `[Não lançado]` para `## [X.Y.Z] - AAAA-MM-DD`, deixar `[Não lançado]` vazio e atualizar os links de comparação no rodapé (`[Não lançado]` a partir de `vX.Y.Z` e o link novo `[X.Y.Z]`).
-4. README: linha nova na tabela *Status* (`✅ vX.Y.Z`). SPEC: seção `### X.Y.Z — …` com o que a versão decidiu (como as anteriores).
-5. Backlog: itens `feito (vX.Y.Z)` saem de `docs/backlog.md` para `docs/historico/` (um arquivo por versão ou acrescentados ao último). O roteiro `docs/testes/X.Y.Z.md` fica; a próxima versão começa o seu.
-6. Conferir: `npm run typecheck`, `npm test`, `npm run build` (e `npm run package` se tocou empacotamento).
+1. Conferir que o `[Não lançado]` do CHANGELOG diz tudo que o usuário percebe (o comando recusa se estiver vazio).
+2. `npm run versao`: escolhe o número (`hotfix/*` → PATCH; `release/X.Y.Z` → o do nome; outras → MINOR se há *Adicionado*, *Alterado* ou *Removido*, senão PATCH) e atualiza `package.json`, lock e CHANGELOG (seção, data e links). À mão: `npm run versao correcao | novidade | quebra | X.Y.Z`.
+3. README: linha nova na tabela *Status* (`✅ vX.Y.Z`). SPEC: seção `### X.Y.Z — …` com o que a versão decidiu (como as anteriores).
+4. Backlog: itens `feito (vX.Y.Z)` saem de `docs/backlog.md` para `docs/historico/` (um arquivo por versão ou acrescentados ao último). O roteiro `docs/testes/X.Y.md` fica; a próxima versão começa o seu.
+5. Conferir: `npm run typecheck`, `npm test`, `npm run build` (e `npm run package` se tocou empacotamento).
 
 ## Publicar (comandos para o dono)
 
-1. Push da branch, PR para a `master`, checks verdes, merge.
-2. **Antes da tag:** `git checkout master`, `git pull` e conferir que `git log --oneline -1` mostra o merge da versão. (Já aconteceu de criar a tag sem o pull: ela foi para o commit da versão anterior.)
-3. `git tag vX.Y.Z` e `git push origin vX.Y.Z`.
-4. O workflow **Release** falha antes de publicar se a tag ≠ `package.json` ou se o CHANGELOG não tiver a seção. Conferir no fim: Release com 3 executáveis + `SHA256SUMS.txt`, imagem em `ghcr.io/jorgemombach/rpgtabletop`.
+1. Push, PR para a `master`, checks verdes, merge com *merge commit* (squash faz a volta para a `develop` dar conflito).
+2. **CD prod** roda sozinho. Conferir no fim: Release com 3 executáveis + `SHA256SUMS.txt`, tag `vX.Y.Z`, imagem em `ghcr.io/jorgemombach/rpgtabletop`.
+3. Trazer a `master` para a `develop` (`git merge origin/master` na `develop`).
 
-Tag no commit errado: `git tag -d vX.Y.Z`, `git push origin --delete vX.Y.Z`, apagar a Release se saiu alguma, e criar de novo no commit certo.
+Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *Re-run failed jobs* (o rascunho da release é refeito). Tag já existe em outro commit → apagar a tag e rodar o **CD prod** pelo botão, na `master`.
+
+## Workflows (`.github/`)
+
+| Arquivo | Papel |
+|---|---|
+| `workflows/prod.yml` | Push na `master` ou botão. `plan` compara o `package.json` com as releases publicadas; só com versão nova rodam `test`, `executables`, `docker` e, depois de todos, `publish` (rascunho → imagem `X.Y.Z` → release no ar → `X.Y` e `latest`, que não voltam para trás). A imagem publicada é a mesma que foi testada |
+| `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (14 dias) e, se pedido, imagem `:dev` |
+| `workflows/pr-master.yml` | Check *Origem e versão do PR* |
+| `workflows/executables.yml` | Reusado por CI, prod e dev (`targets`, `dev`) |
+| `workflows/ci.yml`, `docker.yml` | PRs e push em `master`, `develop`, `release/**`, `hotfix/**` |
+| `actions/verificar`, `actions/fumaca-docker` | Passos comuns (testes; fumaça da imagem) |
+
+- As regras (número, plano de prod, versão de dev, check do PR) ficam em `scripts/versao.ts`, com testes em `server/test/versao.test.ts`. O CD roda esse arquivo direto no Node 24, sem `npm ci`: só módulos do Node e tipos que dá para apagar (sem `enum`, sem importar outro `.ts`).
+- **Nomes de job que são checks obrigatórios:** não renomear (lista no `CLAUDE.md`).
+- Caminho novo que entra no app: acrescentar em `APP_PATHS`, senão o check deixa passar sem versão nova.
+- **App DEV:** a versão `X.Y.Z-dev.N.g<commit>` é a única marca. Dela saem nome, pasta de dados, faixa (`DevRibbon`) e extensão do Claude Desktop, por `APP_IDENTITY` (`shared/src/version.ts`); `scripts/package.mjs` repete o nome. Nunca commitar essa versão. Nome do app em código novo: usar `APP_IDENTITY.name` quando decidir pasta ou identidade.
 
 ## Armadilhas de empacotamento
 

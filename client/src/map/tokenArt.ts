@@ -113,8 +113,7 @@ function metalRing(ctx: CanvasRenderingContext2D, kind: FrameKind, rOut: number,
   ctx.save();
   // Sombra no chão (com a sombra pela luz da cena, o mapa de alturas faz a de verdade).
   ctx.save();
-  if (!groundShadow) ctx.shadowColor = "transparent";
-  ctx.shadowColor = "rgba(0,0,0,.65)";
+  ctx.shadowColor = groundShadow ? "rgba(0,0,0,.65)" : "transparent";
   ctx.shadowBlur = rOut * 0.35;
   ctx.shadowOffsetY = rOut * 0.1;
   ctx.fillStyle = "#000";

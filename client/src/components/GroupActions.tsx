@@ -15,7 +15,7 @@ import {
 import { allCombatants, turnLocked } from "../format";
 import { useT } from "../i18n";
 import { gmActionBlock, groupConditionState, groupMembers, otherConditions, shouldHideGroup } from "../map/groupActions";
-import { takeToStorey } from "../map/storeys/storeyActions";
+import { takeToStorey } from "../map/storeys/storeyTaking";
 import { storeysToGo } from "../map/storeys/storeyList";
 import { ConditionMedals } from "./ConditionMedals";
 import { HpAmountRow } from "./HpControl";

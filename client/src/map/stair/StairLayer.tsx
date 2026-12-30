@@ -117,23 +117,41 @@ function flatLines(stair: StairShapeData, grid: Grid): number[][] {
 
 /** As escadas chapadas num canvas, para o contorno do andar de baixo (B-88). `pixel`: um pixel da tela, em unidades do mapa. */
 export function drawFlatStairs(ctx: CanvasRenderingContext2D, stairs: Stair[], grid: Grid, pixel: number) {
-  const trace = (points: number[]) => {
-    ctx.beginPath();
-    for (let index = 0; index < points.length; index += 2) ctx.lineTo(points[index], points[index + 1]);
-  };
-  for (const stair of drawOrder(stairs)) {
-    ctx.fillStyle = STAIR_FLAT_COLOR[stair.material];
-    ctx.strokeStyle = STAIR_LINE_COLOR[stair.material];
-    ctx.lineWidth = 1.5 * pixel;
-    trace(outline(stair, grid));
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.lineWidth = pixel;
-    for (const line of flatLines(stair, grid)) {
-      trace(line);
-      ctx.stroke();
+  paintFlatStairs(ctx, flatStairPaths(stairs, grid), pixel);
+}
+
+/** O traçado pronto de uma escada chapada: achar o contorno e os degraus custa mais que pintar. */
+export interface FlatStairPath {
+  material: Stair["material"];
+  body: Path2D;
+  steps: Path2D;
+}
+
+export function flatStairPaths(stairs: Stair[], grid: Grid): FlatStairPath[] {
+  const trace = (path: Path2D, points: number[]) => {
+    for (let index = 0; index < points.length; index += 2) {
+      if (index === 0) path.moveTo(points[index], points[index + 1]);
+      else path.lineTo(points[index], points[index + 1]);
     }
+  };
+  return drawOrder(stairs).map((stair) => {
+    const [body, steps] = [new Path2D(), new Path2D()];
+    trace(body, outline(stair, grid));
+    body.closePath();
+    for (const line of flatLines(stair, grid)) trace(steps, line);
+    return { material: stair.material, body, steps };
+  });
+}
+
+export function paintFlatStairs(ctx: CanvasRenderingContext2D, paths: FlatStairPath[], pixel: number) {
+  for (const { material, body, steps } of paths) {
+    ctx.fillStyle = STAIR_FLAT_COLOR[material];
+    ctx.strokeStyle = STAIR_LINE_COLOR[material];
+    ctx.lineWidth = 1.5 * pixel;
+    ctx.fill(body);
+    ctx.stroke(body);
+    ctx.lineWidth = pixel;
+    ctx.stroke(steps);
   }
 }
 

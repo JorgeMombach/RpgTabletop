@@ -1,0 +1,37 @@
+# Check de todo PR para a master (Git Flow): só entra develop, release/X.Y.Z ou hotfix/*, e quem mexe no app sobe a versão.
+# As regras estão em scripts/versao.ts. O nome do job é check obrigatório da master: não renomear.
+name: PR para a master
+
+on:
+  pull_request:
+    branches: [master]
+    # edited: o PR aberto para outra branch e trocado depois para a master também passa por aqui.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-master-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Origem e versão do PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # O merge do PR com a master e os dois pais dele.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Confere
+        env:
+          BRANCH: ${{ github.head_ref }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: node scripts/versao.ts pr "$BRANCH" "$FROM_FORK"

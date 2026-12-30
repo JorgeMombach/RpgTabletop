@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { APP_VERSION } from "@rpg/shared";
+import { APP_IDENTITY, APP_VERSION } from "@rpg/shared";
 import { startMcp } from "../mcp/listener";
 import { Store } from "../store";
 import { zip } from "./zip";
@@ -57,8 +57,9 @@ const bridge = await build({
 
 const manifest = {
   manifest_version: "0.3",
-  name: "jamals-tabletop",
-  display_name: "Jamal's Tabletop",
+  // Nome próprio no DEV: com o mesmo, instalar a extensão dele trocaria a de produção.
+  name: APP_IDENTITY.isDev ? "jamals-tabletop-dev" : "jamals-tabletop",
+  display_name: APP_IDENTITY.name,
   version: APP_VERSION,
   description: "Monte cenas de RPG de mesa conversando: o Claude desenha o mapa no Jamal's Tabletop aberto neste computador.",
   author: { name: "Jorge Mombach" },

@@ -1,7 +1,7 @@
 import type { MessageKey } from "../i18n/pt-BR";
 
 /**
- * Temas da interface (B-106, ADR-31): só dado, sem React nem DOM. Os valores de cada um ficam em `themes.css`, no
+ * Temas da interface (B-106, ADR-33): só dado, sem React nem DOM. Os valores de cada um ficam em `themes.css`, no
  * `data-theme` do <html>. Tema novo: um nome aqui, os textos, um bloco no CSS e, se quiser, um medalhão em `medals.tsx`.
  */
 export const THEME_IDS = ["forja", "astrolabio", "biombo", "grimorio"] as const;

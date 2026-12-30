@@ -630,10 +630,10 @@ function TokenView({
     node.position(at);
     if (!reduceFx) slide(from, at);
   }, [posKey]);
-  // Pausa ou vez que passa com o grupo na mão: o Konva larga sem avisar (o react-konva está trocando o `onDragEnd` nesta
+  // Pausa ou vez que passa com o token (ou o grupo) na mão: o Konva larga sem avisar (o react-konva está trocando o `onDragEnd` nesta
   // hora). Ninguém anda, e todos voltam para onde o estado diz.
   useLayoutEffect(() => {
-    if (draggable || !followers.current.length) return;
+    if (draggable || !dragStart.current) return;
     const companions = followers.current;
     followers.current = NO_FOLLOWERS;
     dragStart.current = null;
@@ -829,14 +829,19 @@ function TokenView({
     const direct = ctrl || walked.length > LIMITS.movePath;
     const snapped = centerOf(to);
     node.position(snapped);
-    if (sameCell(from, to)) return endTokenDrag(c.id);
+    /** De volta para onde o estado diz: outra pessoa pode tê-lo movido durante o arraste. */
+    const goBack = () => node.position(statePoint() ?? snapped);
+    if (sameCell(from, to)) {
+      goBack();
+      return endTokenDrag(c.id);
+    }
     // Quem segue fica na casa nova (encaixada) até o estado chegar com ele no lugar.
     if (from) {
       const o = centerOf(from);
       useTokenDrag.setState({ id: c.id, dx: snapped.x - o.x, dy: snapped.y - o.y, followers: NO_FOLLOWERS });
     }
     void onMove(to, direct ? undefined : walked).then((ok) => {
-      if (!ok && from) node.position(centerOf(from));
+      if (!ok) goBack();
       endTokenDrag(c.id);
     });
   }

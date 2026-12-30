@@ -1,7 +1,7 @@
 import {
   cellsAlong,
   cellsInsideFrame,
-  freeSpotNear,
+  freeSpotThisSide,
   geometryOf,
   LIMITS,
   occupiedCells,
@@ -16,11 +16,11 @@ import type { ServerPlayer, Store } from "../store";
 import { fail } from "../validate";
 import { changeHpTogether, editable, hpDeltaOf, removeManyForUndo, requireGm, restoreManyRemoved, turnHolderLast, undoHpTogether } from "./combatants";
 import { conditionNameOf, conditionRoundsOf, putCondition, removeConditions, requireConditionRoom, sameConditionName } from "./conditions";
-import { moveFollowers } from "./effects";
+import { areasCarriedBy, moveFollowers } from "./effects";
 import { changeStorey } from "./storeyMoves";
 import { findStorey } from "./storeys";
 import { noteZoneEntries, type ZoneWalk } from "../zones";
-import { warnOnEnter } from "./hazards";
+import { warnOnCarried, warnOnEnter } from "./hazards";
 import { hiddenOf, requireHideable, setHidden } from "./initiative";
 import { addWalked, gridPosOf, occupantsSeenBy, requireNotPaused } from "./map";
 import { requireTurnFor } from "./rules";
@@ -55,9 +55,9 @@ interface SpotSeeker {
 
 /**
  * Um lugar para cada um, na ordem da lista: primeiro quem cabe no próprio; depois o resto (ocupado, fora da moldura ou
- * fora do mapa) na casa livre mais perto dele. `others` são os que ocupam casa no andar.
+ * fora do mapa) na casa livre mais perto dele, do mesmo lado das paredes. `others` são os que ocupam casa no andar.
  */
-export function settleSpots({ map }: Storey, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
+export function settleSpots({ map, walls }: Storey, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
   const geometry = geometryOf(map.grid);
   const limit = LIMITS.gridCoord;
   const bounds = map.frame
@@ -96,7 +96,7 @@ export function settleSpots({ map }: Storey, others: Combatant[], seekers: SpotS
   for (const { member, pos } of displaced) {
     // A busca é em anéis e tem raio: um destino longe da moldura começa na borda dela.
     const start = { col: clamp(pos.col, bounds.minCol, bounds.maxCol), row: clamp(pos.row, bounds.minRow, bounds.maxRow) };
-    const spot = freeSpotNear(start, occupied, member.size, map.grid, undefined, (candidate) => inside(member, candidate));
+    const spot = freeSpotThisSide(start, occupied, member.size, map.grid, walls, (candidate) => inside(member, candidate));
     if (!fits(member, spot)) fail("Não há lugar livre para o grupo.");
     settle(member, spot);
   }
@@ -145,9 +145,9 @@ export function walkGroup(
   spots: Map<Combatant, GridPos>,
   { direct, carried: carriedByGm = false }: { direct: boolean; carried?: boolean },
 ) {
-  const { map, effects } = storey;
+  const { map } = storey;
   const movingIds = new Set([...spots.keys()].map((member) => member.id));
-  const carried = new Map(effects.flatMap((effect) => (effect.followId && movingIds.has(effect.followId) ? [[effect.id, effect.area] as const] : [])));
+  const carried = areasCarriedBy(storey, movingIds);
   const walks = [...spots].map(([member, to]) => ({ member, from: member.pos, to }));
   // Todos andam antes dos avisos: a área que vai junto de um tem que estar no lugar novo para os outros.
   for (const { member, from, to } of walks) {
@@ -163,6 +163,7 @@ export function walkGroup(
     addWalked(store, member, direct ? 0 : path.length - 1);
     zoneWalks.push({ combatant: member, path });
   }
+  warnOnCarried(store, storey, carried, movingIds);
   if (!carriedByGm) noteZoneEntries(store, zoneWalks);
 }
 
@@ -189,8 +190,16 @@ export const groupHandlers: HandlerMap = {
     const storey = findStorey(store, payload.storeyId);
     const leaving = members.filter((member) => member.storeyId !== storey.id);
     if (leaving.length === 0) fail("O grupo já está nesse andar.");
-    const seekers = leaving.map((member) => ({ member, pos: member.pos ?? fail("{name} está fora do mapa.", { name: member.name }), placed: true }));
-    changeStorey(store, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
+    const at = payload.at === undefined ? null : gridPosOf(payload.at);
+    const [leader] = leaving;
+    const seekers = leaving.map((member): SpotSeeker => {
+      const pos = member.pos ?? fail("{name} está fora do mapa.", { name: member.name });
+      if (!at) return { member, pos, placed: true };
+      // De outro andar que não o do primeiro, não há formação a manter: a casa livre mais perto.
+      if (!leader.pos || member.storeyId !== leader.storeyId) return { member, pos: at, placed: false };
+      return { member, pos: translatedCell(pos, leader.pos, at, storey.map.grid), placed: true };
+    });
+    changeStorey(store, player, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
   },
 
   "group:hp": (store, player, payload) => {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DAY_MINUTES, LIGHT_PRESETS, type LightId } from "@rpg/shared";
-import { BUILD_FLOOR, GM_FLOOR, SCENE_LIGHT, gmFloor, litClock, sceneLightAt } from "../../client/src/map/ground/sceneLight";
+import { BUILD_FLOOR, CLOSED_FLOOR, GM_FLOOR, SCENE_LIGHT, gmFloor, litClock, sceneLightAt } from "../../client/src/map/ground/sceneLight";
 
 // B-31: a luz do mapa é contínua pela hora do dia; nas horas das luzes de antes ela é exatamente a luz de antes.
 describe("luz da cena pela hora do dia", () => {
@@ -53,6 +53,13 @@ describe("brilho mínimo do mestre", () => {
 
   it("sem ferramenta na mão, é o de sempre", () => {
     for (const light of Object.keys(LIGHT_PRESETS) as LightId[]) assert.deepEqual(floorAt(light, false), GM_FLOOR);
+  });
+
+  it("lugar fechado sem ferramenta: um pouco mais claro que o de sempre, e menos que construindo (B-104)", () => {
+    const cellar = litClock({ minutes: 12 * 60, moon: false, indoor: true });
+    assert.deepEqual(gmFloor(cellar.minutes, cellar.moon, false, true), CLOSED_FLOOR);
+    assert.deepEqual(gmFloor(cellar.minutes, cellar.moon, true, true), BUILD_FLOOR);
+    CLOSED_FLOOR.color.forEach((value, index) => assert.ok(value > GM_FLOOR.color[index] && value < BUILD_FLOOR.color[index]));
   });
 
   it("é mais claro que o de sempre, e a tocha ainda aparece por cima", () => {

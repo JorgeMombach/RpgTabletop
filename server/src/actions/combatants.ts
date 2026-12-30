@@ -10,7 +10,7 @@ import {
   NPC_COLORS,
   isColor,
   SIZES,
-  freeSpotNear,
+  freeSpotThisSide,
   geometryOf,
   occupiedCells,
   sharesCell,
@@ -93,7 +93,8 @@ export function moveOutIfGrown(store: Store, target: Combatant, oldSize: Size | 
   );
   const taken = new Set(others.map((p) => `${p.col},${p.row}`));
   const covered = geometryOf(grid).footprint(target.pos, target.size);
-  if (covered.some((cell) => taken.has(`${cell.col},${cell.row}`))) putAt(storey, target, freeSpotNear(target.pos, others, target.size, grid));
+  if (covered.some((cell) => taken.has(`${cell.col},${cell.row}`)))
+    putAt(storey, target, freeSpotThisSide(target.pos, others, target.size, grid, storey.walls));
 }
 
 function applySize(target: { size?: Size }, size: Size | undefined) {
@@ -683,7 +684,7 @@ export const combatantHandlers: HandlerMap = {
       if (payload.concentration === true) s.summonConcentration = true;
       if (rounds !== null) s.summonRounds = rounds;
       // Aparece do lado de quem conjurou (ou fora do mapa, para escolher onde).
-      if (storey && summoner.pos && payload.near !== false) putAt(storey, s, freeSpotNear(summoner.pos, occupied(), s.size, storey.map.grid));
+      if (storey && summoner.pos && payload.near !== false) putAt(storey, s, freeSpotThisSide(summoner.pos, occupied(), s.size, storey.map.grid, storey.walls));
       list.push(s);
       summons.push(s);
     }

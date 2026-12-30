@@ -218,7 +218,7 @@ export function placeNewAt(ids: string[], cell: GridPos) {
     for (const id of ids) {
       const combatant = all.find((c) => c.id === id);
       if (!combatant) continue;
-      const pos = placeFor(combatant, cell, all, state.battle.map.grid);
+      const pos = placeFor(combatant, cell, all, state.battle);
       all = all.map((c) => (c.id === id ? { ...c, pos } : c));
       void act("token:move", { id, pos });
     }

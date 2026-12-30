@@ -51,7 +51,7 @@ import {
 } from "../editMerge";
 import { useLang, useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
-import { attacksOf, itemWithQty } from "../weapons";
+import { attacksOf, itemWithQty, stowedWeapons } from "../weapons";
 import { mainDie } from "../dieShapes";
 import { doubleDice } from "./DicePanel";
 import { askAttackConflicts, askItemConflicts, askResourceConflicts, askRollConflicts, combatantNow } from "./EditConflict";
@@ -411,6 +411,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
   // Ataque em edição (B-42): o formulário aparece no lugar da linha dele.
   const [editing, setEditing] = useState<string | null>(null);
   const attacks = attacksOf(c);
+  const stowed = editable ? stowedWeapons(c) : [];
   // Mestre rola por mob/NPC: assina com ele e oculta (como no painel Dados).
   const as = gm ? { asId: c.id, hidden: c.type !== "ally" } : {};
   // Mesma trava do painel Dados: fora da vez ou com o mestre travando, o botão fica apagado e a dica diz o porquê.
@@ -427,7 +428,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
   return (
     <Stack gap="xs">
       {editable && attacks.length > 0 && <AimButton />}
-      {attacks.length === 0 && !adding && <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />}
+      {attacks.length === 0 && stowed.length === 0 && !adding && <EmptyState icon={IconSword} text={t("sheet.attacks.empty")} compact />}
       {attacks.map((a) =>
         editing === a.id && !a.fromItem ? (
           <AttackForm key={a.id} c={c} attack={a} onDone={() => setEditing(null)} />
@@ -503,6 +504,28 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
           </Stack>
         ),
       )}
+      {/* Arma na bolsa (B-102): a do baú sumia daqui sem dizer que falta empunhar. */}
+      {stowed.map((item) => (
+        <Group key={item.id} gap={6} wrap="nowrap">
+          <Text size="sm" c="dimmed" truncate title={item.name} style={{ flex: 1, minWidth: 0 }}>
+            {item.name}
+          </Text>
+          <Badge variant="outline" color="gray" size="xs" style={{ flex: "none" }}>
+            {t("sheet.items.stowedTag")}
+          </Badge>
+          <Tooltip label={t("sheet.items.wieldTip")}>
+            <Button
+              size="compact-xs"
+              variant="default"
+              leftSection={<IconSword size={12} />}
+              onClick={() => void act("item:wield", { id: c.id, itemId: item.id, wielded: true })}
+              style={{ flex: "none" }}
+            >
+              {t("sheet.items.wield")}
+            </Button>
+          </Tooltip>
+        </Group>
+      ))}
       {adding && <AttackForm c={c} onDone={() => setAdding(false)} />}
       {editable && !adding && (
         <Button variant="default" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(true)}>

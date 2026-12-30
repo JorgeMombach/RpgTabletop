@@ -1,5 +1,5 @@
 import { Alert, Badge, Button, Center, Loader, Paper, Stack, Text, TextInput, Title } from "@mantine/core";
-import { APP_VERSION, NAME_MAX_LENGTH, type JoinError } from "@rpg/shared";
+import { APP_IDENTITY, NAME_MAX_LENGTH, type JoinError } from "@rpg/shared";
 import { useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { tableTile } from "../map/tableArt";
 import { useT, type MessageKey } from "../i18n";
@@ -139,7 +139,7 @@ export function JoinScreen() {
             {t("join.submit")}
           </Button>
           <Text size="xs" c="dimmed" ta="center">
-            v{APP_VERSION}
+            v{APP_IDENTITY.versionLabel}
           </Text>
         </Stack>
       </Paper>

@@ -14,7 +14,7 @@ A qualidade não muda: todo trabalho continua passando por typecheck e testes, c
 - **Para começar**, basta escrever: *"Pegue o próximo item do backlog"* (ou *"Pegue o B-07"*). O agente usa a skill `proximo-item`: lê só o item, os documentos que ele cita e as skills do assunto, e propõe o plano.
 - **Para continuar** um item que ficou pela metade: *"Continue o B-07"*. As *Notas* do item dizem o que foi feito e o que falta.
 - **Pedido novo**: diga o que quer; o agente cria o item no backlog (com por quê, pronto quando e testes) antes de fazer, ou faz direto se for pequeno.
-- **No fim de cada etapa**, o agente entrega os comandos de commit prontos e espera o seu "segue". Commit, push, PR e tag continuam sendo seus.
+- **No fim de cada etapa**, o agente entrega os comandos de commit prontos e espera o seu "segue". Commit, push, PR e merge continuam sendo seus; a tag quem cria é o GitHub, ao publicar.
 
 ## Qual modelo usar
 
@@ -35,6 +35,7 @@ Itens que não mexem nos mesmos arquivos podem andar em paralelo, cada um na sua
 | Documento | Para quê |
 |---|---|
 | [backlog.md](backlog.md) | A fila: o que fazer, por quê, quando está pronto e como testar |
+| [git-flow.md](git-flow.md) | As branches, o app de teste e como uma versão é publicada |
 | [arquitetura.md](arquitetura.md) | Onde fica cada coisa no código |
 | [adr/](adr/README.md) | As decisões e o porquê de cada uma |
 | `design/<assunto>.md` | O desenho de cada assunto, com as páginas de teste aprovadas |

@@ -1,7 +1,7 @@
 import { Group, Popover, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconCaretRightFilled, IconHourglass, IconStairs } from "@tabler/icons-react";
 import { groupName, type ClientState, type CombatantView } from "@rpg/shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CombatantAvatar } from "../components/CombatantAvatar";
 import { groupsOf } from "../components/InitiativePanel";
 import { TurnClock } from "../components/TurnClock";
@@ -9,6 +9,7 @@ import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
 import { allCombatants, hpColor, isDown } from "../format";
 import { useT } from "../i18n";
 import { StoreyTag } from "../components/StoreyTag";
+import { aimFromList, useStoreyToVisit, visitCombatant } from "./storeys/storeyActions";
 import { storeyAway } from "./storeys/storeyList";
 import { select, useApp, useInitHeld } from "../store";
 import { initials } from "./geometry";
@@ -39,7 +40,7 @@ interface Block {
 /**
  * Trilha de iniciativa no topo do mapa (L7), só durante o combate: a vez primeiro (maior, com halo e o nome),
  * depois quem vem; um marcador separa quem já agiu e só volta no round seguinte. Os tokens são os mesmos do
- * mapa (kit visual). Clicar seleciona e leva a câmera até o token. Não cabe tudo: "+N" no fim.
+ * mapa (kit visual). Clicar seleciona e leva a câmera até o token, também em outro andar (B-103). Não cabe tudo: "+N" no fim.
  */
 export function InitiativeTrack({ state, width, onFocus }: { state: ClientState; width: number; onFocus: (c: CombatantView) => void }) {
   const t = useT();
@@ -120,6 +121,7 @@ function TrackBlock({
   const target = members.find((c) => c.pos) ?? head;
   // Em outro andar (B-88): a dica diz qual, e a peça ganha uma marca.
   const storey = useApp(({ state }) => (state ? storeyAway(state, target) : undefined));
+  const focus = useFocus(target, onFocus);
   const label = head.initHidden ? name : t("track.tip", { name, init });
 
   return (
@@ -135,10 +137,7 @@ function TrackBlock({
           className={`init-chip${current ? " current" : ""}${done ? " done" : ""}${group ? " group" : ""}`}
           aria-label={name}
           aria-current={current ? "step" : undefined}
-          onClick={() => {
-            select(target.id);
-            if (target.pos) onFocus(target);
-          }}
+          onClick={focus}
         >
           <span className="init-chip-face">
             {group && <TokenCanvas c={members[1]} size={size * 0.86} down={down} back />}
@@ -165,6 +164,17 @@ function TrackBlock({
       </Tooltip>
     </>
   );
+}
+
+/** O clique na trilha e nos estandartes do mapa aberto: mira, com a mira ligada; senão escolhe e leva a câmera até a pessoa, indo antes ao andar dela, se for outro. */
+export function useFocus(target: CombatantView, onFocus: (c: CombatantView) => void): () => void {
+  const away = useStoreyToVisit(target);
+  return () => {
+    if (aimFromList([target])) return;
+    if (away) return void visitCombatant(target.id, away.id);
+    select(target.id);
+    if (target.pos) onFocus(target);
+  };
 }
 
 /** O token do mapa (moldura e retrato do kit visual) num canvas pequeno. */
@@ -254,13 +264,11 @@ function OrderList({
               return (
                 <li key={head.id}>
                   {k > 0 && b.done && !ring[k - 1].done && <div className="init-order-next">{t("track.nextRound", { round: round + 1 })}</div>}
-                  <UnstyledButton
+                  <OrderRow
                     className={`init-order-row${k === 0 ? " current" : ""}${b.done ? " done" : ""}`}
-                    onClick={() => {
-                      select(target.id);
-                      if (target.pos) onFocus(target);
-                      setOpened(false);
-                    }}
+                    target={target}
+                    onFocus={onFocus}
+                    onDone={() => setOpened(false)}
                   >
                     <Text
                       component="span"
@@ -290,12 +298,12 @@ function OrderList({
                           </Text>
                         )}
                       </Text>
-                      <StoreyTag c={target} />
+                      <StoreyTag c={target} plain />
                     </div>
                     <Text size="xs" c="dimmed" style={{ flex: "none" }}>
                       {b.members.some((c) => held.has(c.id)) ? "…" : (head.initiative ?? "—")}
                     </Text>
-                  </UnstyledButton>
+                  </OrderRow>
                 </li>
               );
             })}
@@ -303,5 +311,32 @@ function OrderList({
         </Stack>
       </Popover.Dropdown>
     </Popover>
+  );
+}
+
+function OrderRow({
+  className,
+  target,
+  onFocus,
+  onDone,
+  children,
+}: {
+  className: string;
+  target: CombatantView;
+  onFocus: (c: CombatantView) => void;
+  onDone: () => void;
+  children: ReactNode;
+}) {
+  const focus = useFocus(target, onFocus);
+  return (
+    <UnstyledButton
+      className={className}
+      onClick={() => {
+        focus();
+        onDone();
+      }}
+    >
+      {children}
+    </UnstyledButton>
   );
 }

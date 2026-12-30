@@ -1,0 +1,77 @@
+# Teste de fumaça da imagem Docker (definição de pronto do E9, SPEC §13). Usada pelo workflow Docker e pelo CD de prod.
+name: Fumaça da imagem Docker
+description: Confere tamanho, usuário, saúde, respostas e encerramento de uma imagem já carregada
+
+inputs:
+  image:
+    description: Imagem local a testar
+    required: true
+
+runs:
+  using: composite
+  # `bash -e` como nos workflows: com `shell: bash` entraria o pipefail, que derruba `… | grep -q` ao acaso.
+  steps:
+    - name: Tamanho < 200 MB
+      shell: bash -e {0}
+      env:
+        IMAGE: ${{ inputs.image }}
+        GM_KEY: chave-de-ci-1234
+      run: |
+        size=$(docker image inspect "$IMAGE" --format '{{.Size}}')
+        mb=$((size / 1024 / 1024))
+        echo "Tamanho da imagem: ${mb} MB" | tee -a "$GITHUB_STEP_SUMMARY"
+        test "$mb" -lt 200
+
+    - name: Roda como usuário sem privilégios
+      shell: bash -e {0}
+      env:
+        IMAGE: ${{ inputs.image }}
+        GM_KEY: chave-de-ci-1234
+      run: |
+        uid=$(docker run --rm --entrypoint id "$IMAGE" -u)
+        echo "uid: $uid"
+        test "$uid" != "0"
+
+    - name: Sobe o container e espera ficar healthy
+      shell: bash -e {0}
+      env:
+        IMAGE: ${{ inputs.image }}
+        GM_KEY: chave-de-ci-1234
+      run: |
+        docker run -d --name sim -p 3000:3000 \
+          -e GM_KEY="$GM_KEY" -e PUBLIC_URLS=http://localhost:3000 "$IMAGE"
+        for i in $(seq 1 30); do
+          status=$(docker inspect -f '{{.State.Health.Status}}' sim)
+          echo "health: $status"
+          [ "$status" = healthy ] && break
+          sleep 2
+        done
+        docker logs sim
+        test "$(docker inspect -f '{{.State.Health.Status}}' sim)" = healthy
+
+    - name: Responde HTTP, Socket.IO e mostra o link do mestre
+      shell: bash -e {0}
+      env:
+        IMAGE: ${{ inputs.image }}
+        GM_KEY: chave-de-ci-1234
+      run: |
+        curl -fsS http://localhost:3000/healthz
+        echo
+        curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+        curl -fsS "http://localhost:3000/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'
+        docker logs sim | grep -q "gm=$GM_KEY"
+
+    - name: Encerra limpo com docker stop em < 5 s
+      shell: bash -e {0}
+      env:
+        IMAGE: ${{ inputs.image }}
+        GM_KEY: chave-de-ci-1234
+      run: |
+        start=$(date +%s)
+        docker stop sim
+        elapsed=$(( $(date +%s) - start ))
+        code=$(docker inspect -f '{{.State.ExitCode}}' sim)
+        echo "docker stop: ${elapsed}s, exit code: ${code}" | tee -a "$GITHUB_STEP_SUMMARY"
+        docker logs sim | tail -2
+        test "$elapsed" -lt 5
+        test "$code" = 0

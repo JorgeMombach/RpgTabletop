@@ -1,4 +1,5 @@
 import { combatantInEffect, elementFor, type ActionPayloads, type AimSource, type Area, type ClientState, type CombatantView } from "@rpg/shared";
+import { aimKeptFor, type AimPurpose } from "./aimUse";
 import { allCombatants } from "./format";
 import { autoForm } from "./map/attackFx";
 import { adjacent, tokenBody } from "./map/fxBody";
@@ -14,8 +15,20 @@ export function toggleAiming() {
   useApp.setState((s) => ({ aiming: !s.aiming }));
 }
 
+/** Em que cada alvo da mira já foi usado (B-105). Marcar de novo esquece: é de propósito. */
+const usedFor = new Map<string, AimPurpose>();
+
+/** Tira da mira quem só estava nela para o contrário do que se vai rolar: o inimigo atacado não é curado (B-105). */
+export function keepAimFor(purpose: AimPurpose, state: ClientState, roller: CombatantView | undefined) {
+  const { aimIds } = useApp.getState();
+  const targets = allCombatants(state).filter(({ id }) => aimIds.includes(id));
+  const kept = new Set(aimKeptFor(purpose, targets, usedFor, roller));
+  if (targets.some(({ id }) => !kept.has(id))) useApp.setState({ aimIds: aimIds.filter((id) => kept.has(id)) });
+}
+
 /** Clique num token com a mira ligada: entra ou sai da lista de alvos (até `limit`). */
 export function toggleAimTarget(id: string, limit: number) {
+  usedFor.delete(id);
   useApp.setState((s) => {
     if (s.aimIds.includes(id)) return { aimIds: s.aimIds.filter((target) => target !== id) };
     return s.aimIds.length >= limit ? {} : { aimIds: [...s.aimIds, id] };
@@ -47,6 +60,8 @@ export function aimFields(
   attacker: CombatantView | undefined,
   source: AimSource,
 ): Pick<ActionPayloads["dice:roll"], "targetIds" | "targetEffectId" | "targetArea" | "fx"> {
+  const purpose: AimPurpose = source.element === "cura" ? "heal" : "harm";
+  keepAimFor(purpose, state, attacker);
   const { aimIds, aimEffectId, markedArea } = useApp.getState();
   if (aimIds.length === 0 && !aimEffectId && !markedArea) return {};
   const present = allCombatants(state);
@@ -59,6 +74,7 @@ export function aimFields(
   const to = targets.length > 0 ? tokenBody(targets[0], grid) : null;
   const close = from !== null && to !== null && adjacent(from, to, grid);
   useApp.setState({ aiming: false });
+  for (const { id } of targets) usedFor.set(id, purpose);
   return {
     ...(targets.length > 0 && { targetIds: targets.map((c) => c.id) }),
     ...(area && { targetEffectId: area.id }),
