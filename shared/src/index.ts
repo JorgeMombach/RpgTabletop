@@ -7,6 +7,7 @@ export * from "./gridGeometry";
 export * from "./moveTrail";
 export * from "./terrain";
 export * from "./fog";
+export * from "./reachableSpot";
 export * from "./initiative";
 export * from "./version";
 export * from "./shareState";

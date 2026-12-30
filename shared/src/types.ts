@@ -1121,6 +1121,8 @@ export interface StoreyInfo {
   entry?: true;
   /** Lugar fechado; só para o mestre. */
   indoor?: true;
+  /** Quantas escadas de outros andares levam a ele: apagar o andar as deixa só no desenho. Só para o mestre. */
+  stairs?: number;
 }
 
 /** Nome do andar com que toda cena começa. */

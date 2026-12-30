@@ -111,6 +111,18 @@ describe("montar os andares", () => {
     await refused(gm, "storey:move", { id: "nada", to: 0 }, NOT_FOUND);
   });
 
+  it("renomear não repete o nome de outro andar, nem mudando as maiúsculas", async () => {
+    const { gm, hall } = await tavern();
+    const [attic] = await done(gm, "storey:add", { name: "Sótão" });
+    const error = "Já existe um andar com esse nome.";
+    for (const name of ["Sótão", "  sÓTÃO "]) await refused(gm, "storey:rename", { id: hall, name }, error);
+    // o próprio nome, escrito de outro jeito, vale
+    await done(gm, "storey:rename", { id: attic, name: "SÓTÃO" });
+    // sessão antiga com dois iguais: dá para separar um do outro
+    for (const storey of battle().storeys) storey.name = "Porão";
+    await done(gm, "storey:rename", { id: attic, name: "Adega" });
+  });
+
   it("só o mestre monta: o jogador é recusado em todas", async () => {
     const { ana, hall } = await tavern();
     const error = "Sem permissão para essa ação.";

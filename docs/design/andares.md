@@ -269,6 +269,42 @@ Medição completa, QA com o grupo dividido, três idiomas, tutorial, README e r
 
 **Risco:** baixo na tarefa 1 (o arquivo de sessão não muda). Na 2, a claridade mexe na luz do mapa: se pesar ou não agradar, sai sozinha, sem afetar a 1.
 
+### Sobras do QA (B-103)
+
+Aprovado pelo dono em 2026-12-29, para a 2.27, em três fases. O arquivo de sessão não muda.
+
+**Escolhas do dono:**
+
+1. Nas listas, só o nome do andar leva até lá; a linha continua só escolhendo, para mexer na vida de alguém sem sair do andar.
+2. O aviso de que o mestre levou alguém a outro andar vai só para o dono do personagem.
+3. Apagar um andar com escadas ligadas avisa e deixa apagar.
+4. Nome repetido é recusado ao renomear. Sessão antiga com nomes iguais continua abrindo.
+
+**Fases:**
+
+1. **Seguir a vez entre andares. Feita (2026-12-29).** `storeyToVisit` (`storeyList.ts`) diz aonde a pessoa pode ir, com teste contra a recusa do servidor; `visitCombatant` (`storeyActions.ts`) escolhe, troca de andar e desliza a câmera.
+   - Vale na trilha, na lista "+N" dela e na etiqueta (`StoreyTag.tsx`). O jogador só vai aonde tem aliado dele; nos outros, a etiqueta é só texto.
+   - No celular, tocar na etiqueta abre a aba *Mapa* *(minha)*. No *Ver como jogador*, não há botão: o andar trocado seria o do mestre *(minha)*.
+   - O grupo de mobs fechado em *Iniciativa* ganhou a etiqueta *(minha)*: antes só aparecia ao abrir.
+2. **Avisos. Feita (2026-12-29).** O jogador lê que o mestre o levou a outro andar (não ao usar a escada, trocar de cena nem reconectar); o *Olhem aqui* diz os nomes de quem não viu; apagar um andar diz quantas escadas levam a ele (contagem só para o mestre).
+   - Quem levou é marcado no servidor (`store.taken`, em `changeStorey`) e sai uma vez, no envio seguinte, pelo evento `storey:taken`. Por não depender de comparar estados na tela, trocar de cena e reconectar não disparam nada. Quem estava fora da mesa não recebe o aviso ao voltar.
+   - Vale também para o invocado e para quando o mestre usa a escada pelo jogador *(minha)*. Vários da mesma pessoa saem num aviso só.
+   - O *Olhem aqui* diz o personagem e a pessoa: *Mia (Ana)*.
+3. **Escada, nomes e fechamento. Feita (2026-12-29).** Clicar de longe numa escada liberada diz que é preciso pisar (na não liberada, nada, para não entregar que ela leva a algum lugar); recusa do nome repetido; três idiomas, roteiro e o circuito `andares` do QA de novo.
+   - `farStairAt` (`storeyList.ts`) decide se há o que dizer. Cala também a escada embaixo da névoa, a que já dá o botão e quem não tem personagem no andar *(minha)*. O mestre não recebe o aviso.
+   - Nome igual conta sem diferenciar maiúsculas *(minha)*. Só o renomear recusa: criar e duplicar já escolhem um nome livre.
+
+### Sobras do segundo QA (B-104)
+
+Aprovado pelo dono e feito em 2026-12-29, para a 2.27.
+
+- **Levar com clique:** *Levar ao andar…* vai ao andar e espera a casa de chegada (`storeyTaking.ts`, no molde da chegada da escada). Muda o que a fase de *Levar* dizia: a tela do mestre agora vai junto, e o aviso oferece voltar. *Na mesma casa* guarda o jeito antigo *(minha)*.
+  - No servidor, `group:storey` ganhou `at` (opcional): o primeiro da lista fica nela; quem saiu do mesmo andar mantém a formação, e quem veio de outro fica na livre mais perto. Sem `at`, tudo como antes (o *Trazer* do *Levar o grupo para cá* usa assim).
+- **Escada:** `storeyToSuggest` dá o andar vizinho pelo sentido da escada. É um botão, e não ligação automática *(minha)*: há escada só de enfeite.
+- **Painel da escada:** `useCardSide`, o mesmo das zonas, escolhe o lado ao selecionar a escada. A conta passou a comparar **quanto** se tapa, e não só se tapa.
+- **Lugar fechado:** `CLOSED_FLOOR` (`sceneLight.ts`), entre o mínimo de sempre e o de construir; não vale no telão, na imagem exportada nem no *Ver como jogador*.
+- **Mira:** `aimFromList` (`storeyActions.ts`) mira pelo clique na trilha e nas listas (B-105); em quem está em outro andar, só avisa.
+
 ### Versão
 
 **Decidido pelo dono (2026-12-29):** a 2.25 sai primeiro, sem os andares, porque a mudança é arriscada. Os andares são da 2.26, junto com o que a mesa vê (B-98, fase 4) e as correções do teste da 2.25.

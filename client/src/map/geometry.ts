@@ -1,15 +1,21 @@
 import type { GridPos, MapConfig } from "@rpg/shared";
 
 // Lugar livre e geometria das grades: as contas ficam no shared (o servidor confere a mesma coisa).
-import { freeSpotNear, geometryOf, occupiedCells, type CombatantView, type GridKind, type Size } from "@rpg/shared";
+import { freeSpotThisSide, geometryOf, occupiedCells, type ClientState, type CombatantView, type Size } from "@rpg/shared";
 
 /**
  * Onde `c` entra quando a pessoa aponta a casa `cell` (clique, soltar da lista, centro da visão):
- * a forma dele sobre ali, ou o lugar livre mais perto em que caiba inteiro.
+ * a forma dele sobre ali, ou o lugar livre mais perto em que caiba inteiro, do mesmo lado das paredes (B-105).
  */
-export function placeFor(c: Pick<CombatantView, "id" | "size">, cell: GridPos, all: CombatantView[], kind: GridKind | undefined): GridPos {
+export function placeFor(
+  c: Pick<CombatantView, "id" | "size">,
+  cell: GridPos,
+  all: CombatantView[],
+  { map, walls }: Pick<ClientState["battle"], "map" | "walls">,
+): GridPos {
+  const kind = map.grid;
   const start = geometryOf(kind).centeredOn(cell, c.size);
-  return freeSpotNear(
+  return freeSpotThisSide(
     start,
     occupiedCells(
       all.filter((o) => o.id !== c.id),
@@ -17,6 +23,7 @@ export function placeFor(c: Pick<CombatantView, "id" | "size">, cell: GridPos, a
     ),
     c.size,
     kind,
+    walls,
   );
 }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { boxOfZone, sideOfCard, type ScreenBox } from "../../client/src/map/zones/cardSide";
+import { boxOfStair, boxOfZone, sideOfCard, type ScreenBox } from "../../client/src/map/zones/cardSide";
 import { revealWith } from "../../client/src/map/zones/zoneCells";
 
 // B-98, fase 2: o cartão que abria em cima da própria zona.
@@ -28,6 +28,11 @@ describe("de que lado abre o cartão da zona", () => {
     assert.equal(sideOfCard("left", { width: 480 }, CARD, [at(190)], []), "left");
   });
 
+  it("tapando um pouco dos dois lados, vai para o que tapa menos (B-104)", () => {
+    const stairs = { left: 144, top: 100, right: 345, bottom: 200 };
+    assert.equal(sideOfCard("left", { width: 689 }, { top: 60, width: 320, height: 370, leftGap: 62, rightGap: 12 }, [stairs], []), "right");
+  });
+
   it("nunca abre em cima do outro cartão para livrar a zona", () => {
     assert.equal(sideOfCard("right", MAP, CARD, [at(700)], [at(12, 64, 300)]), "right");
     assert.equal(sideOfCard("right", MAP, CARD, [at(50)], [at(588, 64, 300)]), "left");
@@ -36,6 +41,15 @@ describe("de que lado abre o cartão da zona", () => {
   it("mapa estreito, em que os dois cartões não cabem lado a lado: o lado em que se cobrem menos", () => {
     assert.equal(sideOfCard("right", { width: 480 }, CARD, [at(12)], [at(168, 64, 300)]), "left");
     assert.equal(sideOfCard("left", { width: 480 }, CARD, [at(12)], [at(168, 64, 300)]), "left");
+  });
+
+  it("a caixa da escada tem a largura dela para os dois lados (B-104)", () => {
+    const grid = { cellPx: 50, offsetX: 0, offsetY: 0 };
+    const points = [
+      { x: 2, y: 4 },
+      { x: 5, y: 4 },
+    ];
+    assert.deepEqual(boxOfStair({ points, width: 2 }, grid, { x: 10, y: 0, scale: 1 }), { left: 60, top: 150, right: 310, bottom: 250 });
   });
 
   it("a caixa da zona na tela segue o grid, a posição e o zoom do mapa", () => {

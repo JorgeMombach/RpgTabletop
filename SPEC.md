@@ -831,3 +831,13 @@ Itens no histórico em [docs/historico/backlog-2.26.md](docs/historico/backlog-2
 - **Arquivos:** sessão e cena salvas na 2.26 não abrem nas versões anteriores; as antigas abrem aqui.
 - **O que a mesa vê (B-98, fase 4;** [docs/design/sobras-qa-2-24.md](docs/design/sobras-qa-2-24.md)**):** a iniciativa de mobs e NPCs pode ser escondida por regra da mesa (`hideFoeInitiative`, começa desligada); o número não sai do servidor. O nome da magia vai com a área do jogador; o da magia do mestre o servidor corta. O telão abre o quadro para os adversários a até 12 casas e a área marcada, sem passar de 24 casas de altura.
 - **Adiado:** as outras sobras do QA dos andares (B-103), como seguir a vez entre andares, e as do QA da sessão inteira (B-102).
+
+### 2.27.0 — Sobras dos andares e da sessão inteira (branch `feat/ajustes-2.27`)
+Itens no histórico em [docs/historico/backlog-2.27.md](docs/historico/backlog-2.27.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.27.md](docs/testes/2.27.md).
+- **Entre andares (B-103 e B-104;** [docs/design/andares.md](docs/design/andares.md)**):** clicar em quem está em outro andar leva até lá; *Levar ao andar…* pede o clique da chegada; a escada sugere o andar vizinho, mas só liga com um clique, porque há escada só de enfeite. A mira continua valendo só no andar à vista.
+- **Lugar fechado:** um pouco mais claro só na tela do mestre; jogadores, telão e *Ver como jogador* seguem no escuro.
+- **Nomes de andar:** não se repetem na mesma cena; sessões antigas com repetidos abrem como antes.
+- **Dados e personagem caído (B-102):** *Dano* ou *Cura* é uma escolha à vista. O jogador é avisado quando o personagem cai; o app não rola nem decide nada por ele (ADR-06).
+- **Sobras do QA (B-105):** a mira vale também pelas listas e não leva o alvo do ataque para a cura; o dano por aplicar avisa como a cura; quem procura casa livre não atravessa parede. Os avisos sugerem, a pessoa decide (ADR-06).
+- **Aura com dano:** quando o dono anda, quem ela alcança recebe o aviso, uma vez por turno, como ao arrastar o efeito.
+- **Arquivos:** o formato de sessão e de cena não mudou.

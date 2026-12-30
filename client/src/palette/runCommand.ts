@@ -23,7 +23,8 @@ import {
   toggleGroupHidden,
 } from "../commands";
 import { flashPanel } from "../components/Panel";
-import { addStorey, stepStorey, takeToStorey, climbStair } from "../map/storeys/storeyActions";
+import { addStorey, stepStorey, climbStair } from "../map/storeys/storeyActions";
+import { takeToStorey } from "../map/storeys/storeyTaking";
 import { storeyBeside, storeysToGo, waysFrom } from "../map/storeys/storeyList";
 import { viewStorey } from "../map/viewStorey";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
@@ -45,6 +46,7 @@ import { t, useLang, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
 import { fireSfx } from "../components/SoundPanel";
 import { AREA_DEFAULT_FEET, canOpenSheet, openSheet, select, setDicePrefs, setTool, setVolume, useApp, useVolume, type SheetTab } from "../store";
+import { viewAs } from "../viewAs";
 import { goToLog } from "../logSight";
 import { sheetForms } from "../unsavedForms";
 import { leaveForms } from "../useUnsaved";
@@ -90,6 +92,9 @@ const editsSelected = ({ gm, selected, state }: CommandContext) => !!selected &&
 
 const map = () => useMapBridge.getState().bridge;
 const inCombat = ({ state }: CommandContext) => state.battle.combat.active;
+/** Os jogadores da mesa, os conectados primeiro. */
+const seatsOf = ({ players }: ClientState) =>
+  players.filter(({ role }) => role === "player").sort((one, other) => Number(other.connected) - Number(one.connected));
 const roomForStorey = ({ state }: CommandContext) => (state.storeys?.list.length ?? 1) < LIMITS.storeys;
 
 function toggleDevicePref(pref: "diceAnim" | "reduceFx" | "followTurn" | "showFps"): Runner {
@@ -217,6 +222,8 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "view.pan": null,
   "view.fit": { run: () => map()?.fit() },
 
+  // Com mais de um jogador, começa pelo primeiro: a faixa de cima troca de jogador.
+  "view.asPlayer": { when: ({ state }) => seatsOf(state).length > 0, run: ({ state }) => viewAs(seatsOf(state)[0].id) },
   "view.storeyUp": { when: ({ state }) => !!storeyBeside(state, 1), run: () => stepStorey(1) },
   "view.storeyDown": { when: ({ state }) => !!storeyBeside(state, -1), run: () => stepStorey(-1) },
   "view.storeyAddAbove": { when: roomForStorey, run: () => void addStorey(false) },
@@ -466,7 +473,17 @@ export function gameItems(ctx: CommandContext): PaletteItem[] {
     }
   }
   for (const { id, name } of state.storeys?.list ?? []) {
-    if (id !== state.storeys?.seen) items.push({ key: `storey:${id}`, label: name, group: "palette.groupStoreys", run: () => void viewStorey(id) });
+    const here = id === state.storeys?.seen;
+    items.push({
+      key: `storey:${id}`,
+      label: name,
+      group: "palette.groupStoreys",
+      ...(here && { detail: t("storeys.here") }),
+      run: () => (here ? setDicePrefs({ storeysFolded: false }) : void viewStorey(id)),
+    });
+  }
+  for (const { id, name } of seatsOf(state)) {
+    items.push({ key: `viewAs:${id}`, label: name, group: "viewAs.pick", run: () => viewAs(id) });
   }
   const chosen = chosenIds(ctx.selected, ctx.group);
   for (const { id, name } of storeysToGo(state, chosen)) {

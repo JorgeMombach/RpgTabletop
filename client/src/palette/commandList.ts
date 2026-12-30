@@ -181,6 +181,7 @@ export const COMMANDS = [
   { id: "view.pan", label: "keys.pan", group: "view", keys: k("W", "A", "S", "D"), hintOnly: true },
   { id: "view.fit", label: "keys.fit", group: "view", keys: k("0") },
 
+  { id: "view.asPlayer", label: "viewAs.pick", group: "view", gm: true },
   { id: "view.storeyUp", label: "keys.storeyUp", group: "view", keys: k("Shift", "&", "PgUp"), covers: ["storey:view"] },
   { id: "view.storeyDown", label: "keys.storeyDown", group: "view", keys: k("Shift", "&", "PgDn"), covers: ["storey:view"] },
   { id: "view.storeyAddAbove", label: "storeys.addAboveCommand", words: "storeys.words", group: "view", gm: true, covers: ["storey:add"] },

@@ -90,15 +90,18 @@ export const GM_FLOOR: MinimumLight = { color: SCENE_LIGHT.moon.ambient, lifts: 
 
 /** Brilho mínimo do mestre com uma ferramenta do *Construir* na mão, no escuro (docs/design/andares.md, fase 6). */
 export const BUILD_FLOOR: MinimumLight = { color: [0.6, 0.6, 0.63], lifts: true };
+/** Brilho mínimo do mestre num andar fechado, sem ferramenta na mão (B-104): dá para ler o porão, e a tocha ainda manda. */
+export const CLOSED_FLOOR: MinimumLight = { color: [0.34, 0.36, 0.44], lifts: true };
+
 /** Média da luz da cena (ambiente + sol) até a qual ela é escura: noite, luar e lugar fechado; o entardecer não. */
 const DARK_SCENE = 0.5;
 
 /**
  * O brilho mínimo na tela do mestre. Construindo (`building`) no escuro, clareia para dar para ver paredes e contorno; numa
- * cena clara não muda nada: apagaria as sombras do entardecer.
+ * cena clara não muda nada: apagaria as sombras do entardecer. Num lugar fechado (`closed`), clareia um pouco sempre.
  */
-export function gmFloor(minutes: number, moon: boolean, building: boolean): MinimumLight {
-  if (!building) return GM_FLOOR;
+export function gmFloor(minutes: number, moon: boolean, building: boolean, closed = false): MinimumLight {
+  if (!building) return closed ? CLOSED_FLOOR : GM_FLOOR;
   const { ambient, sun } = sceneLightAt(minutes, moon);
   const mean = [...ambient, ...sun].reduce((sum, value) => sum + value, 0) / 3;
   return mean < DARK_SCENE ? BUILD_FLOOR : GM_FLOOR;

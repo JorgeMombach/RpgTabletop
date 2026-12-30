@@ -144,10 +144,16 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
-  /** Só para o mestre que chamou: quantos jogadores estão em outro andar e não viram (B-88). */
-  away?: number;
+  /** Só para o mestre que chamou: os jogadores que estão em outro andar e não viram (B-88). */
+  away?: string[];
   /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
   color?: string;
+}
+
+/** O mestre levou alguém a outro andar (B-103): só para o dono. */
+export interface StoreyTaken {
+  names: string[];
+  storey: string;
 }
 
 export interface RulerBroadcast {
@@ -369,7 +375,12 @@ export interface ActionPayloads {
    * Mestre: leva o grupo a outro andar (B-88), cada um na mesma casa ou na livre mais perto: vai inteiro ou não vai. Quem já
    * está lá fica onde está. Não conta como entrar em zona nem em efeito.
    */
-  "group:storey": { ids: string[]; storeyId: string };
+  "group:storey": {
+    ids: string[];
+    storeyId: string;
+    /** O primeiro da lista vai para esta casa, e quem saiu do mesmo andar mantém a formação em volta dele (B-104). */
+    at?: GridPos;
+  };
   /** Soma o mesmo valor à vida de todos (negativo = dano), como `hp:change`. */
   "group:hp": { ids: string[]; delta: number };
   /** Desfaz de uma vez o último `group:hp` de todos; recusa inteiro se a vida de algum mudou depois. */
@@ -717,7 +728,13 @@ export interface ActionPayloads {
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. `frame`: `null` = sem moldura; ausente = a da atual. */
   "scene:add": { name: string; frame?: SceneFrame | null };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
-  "scene:generate": SceneGenOptions & { name: string; /** Nasce coberta pela névoa (os jogadores não veem a planta). */ fog?: boolean };
+  "scene:generate": SceneGenOptions & {
+    name: string;
+    /** Nasce coberta pela névoa (os jogadores não veem a planta). */
+    fog?: boolean;
+    /** Coberta, os personagens já revelam em volta deles (B-102); sem isto, os jogadores ficam no escuro até o mestre revelar. */
+    vision?: boolean;
+  };
   /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */
   "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
   /** Mestre: mapa do mundo novo, com o mapa do mestre no lugar da terra gerada. */
@@ -934,6 +951,7 @@ export interface ServerToClientEvents {
   /** Piso: como o relevo, por evento próprio. */
   floors: (payload: FloorBroadcast) => void;
   toast: (toast: Toast) => void;
+  "storey:taken": (taken: StoreyTaken) => void;
   /** Telão (B-94): outra janela entrou com o lugar desta, que para de receber a mesa. */
   "screen:moved": () => void;
   /** Efeito sonoro de uma vez, para todos (E25). */

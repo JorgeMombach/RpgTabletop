@@ -3,6 +3,7 @@ import { setDicePrefs, useApp } from "./store";
 import { t } from "./i18n";
 import { IS_PHOTO_WINDOW } from "./photo/photoMode";
 import { IS_BIG_SCREEN } from "./bigscreen/bigScreenMode";
+import { checkWatch, watchAnswered, watchFrom } from "./logWatch";
 
 /**
  * Log de rolagens fora da mesa (para arrastar a outro monitor): é o próprio app aberto com `?janela=log`.
@@ -23,8 +24,8 @@ let child: Window | null = null;
  * dentro da mesa.
  */
 export const CAN_POP_OUT = !(typeof matchMedia === "function" && matchMedia("(hover: none) and (pointer: coarse)").matches);
-/** A janela de fora respondeu desde a última conferência (a mesa confere a cada 3 s). */
-let answered = true;
+/** Como está a janela de fora (a mesa confere a cada 3 s). */
+let watch = watchAnswered();
 
 /**
  * Leva o log para uma janela própria (`at` = onde ela aparece, em pixels da tela, e o tamanho; sem `at`,
@@ -48,8 +49,8 @@ export function popOutLog(at?: { x: number; y: number; w: number; h: number }) {
     return;
   }
   child.focus();
-  // Dá tempo de a janela nova carregar antes da primeira conferência.
-  answered = true;
+  // Dá tempo de a janela nova carregar antes de desistir dela.
+  watch = watchFrom(Date.now());
   useApp.setState({ logOut: true });
 }
 
@@ -79,7 +80,7 @@ if (channel && IS_LOG_WINDOW) {
   // Mesa: se a janela de fora fechar (ou pedir para voltar), o log volta a aparecer aqui.
   channel.onmessage = (e: MessageEvent<Message>) => {
     if (e.data === "here") {
-      answered = true;
+      watch = watchAnswered();
       useApp.setState({ logOut: true });
     }
     if (e.data === "closed" || e.data === "return") back();
@@ -89,8 +90,14 @@ if (channel && IS_LOG_WINDOW) {
   // A janela de fora pode sumir sem avisar (fechada à força, travou): sem resposta, o log volta para a mesa.
   window.setInterval(() => {
     if (!useApp.getState().logOut) return;
-    if (!answered) return back();
-    answered = false;
+    const next = checkWatch(watch, Date.now());
+    // Desistiu dela, ou foi fechada antes de carregar: não pode sobrar uma janela com o log aberto nos dois lugares.
+    if (!next || child?.closed) {
+      post("return");
+      child?.close();
+      return back();
+    }
+    watch = next;
     post("ping");
   }, 3000);
 }

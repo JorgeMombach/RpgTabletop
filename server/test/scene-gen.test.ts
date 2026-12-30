@@ -59,6 +59,7 @@ import {
   terrainAt,
   type GeneratedScene,
   type Level,
+  type ActionResult,
   type SceneGenOptions,
   type SceneKind,
   type SceneSize,
@@ -2587,6 +2588,15 @@ describe("gerar cena (ação)", () => {
     const { battle } = await opened;
     assert.deepEqual([battle.fog.enabled, battle.walls, battle.props, battle.torches], [true, [], [], []]);
     assert.ok(game().battle.storeys[0].walls.length > 0);
+
+    // Só coberta, os personagens não revelam; com `vision`, sim (B-102). Sem névoa, a visão não liga nada.
+    const fogOf = (made: ActionResult) => game().scenes.find((item) => item.id === (made.ok && made.ids?.[0]))?.stored?.storeys[0].fog;
+    assert.ok(!game().battle.storeys[0].fog.vision);
+    const seeing = await act(gm, "scene:generate", { ...options, name: "Cripta à vista", fog: true, vision: true });
+    assert.deepEqual([fogOf(seeing)?.enabled, fogOf(seeing)?.vision], [true, true]);
+    const open = await act(gm, "scene:generate", { ...options, name: "Sem névoa", vision: true });
+    assert.deepEqual([fogOf(open)?.enabled, fogOf(open)?.vision], [false, false]);
+    assert.equal((await act(gm, "scene:generate", { ...options, name: "Y", fog: true, vision: "sim" } as never)).ok, false);
 
     // Sem o campo (a IA, versões anteriores), continua sem névoa; valor estranho é recusado.
     const plain = await act(gm, "scene:generate", { ...options, name: "Aberta" });
