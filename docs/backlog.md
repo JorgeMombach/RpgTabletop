@@ -56,14 +56,14 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-102 — Sobras do QA da sessão inteira (M) · entra na 2.27 (plano a aprovar)
+### B-102 — Sobras do QA da sessão inteira (M) · feito, na branch feat/ajustes-2.27
 - **Por quê:** o QA de fechamento da fase 1 dos andares achou um bug antigo e atritos de uso ([relatório](testes/qa/2026-12-29-sessao-inteira.md)). Nenhum vem dos andares.
 - **Bug:** *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, cria os mobs e não pede onde pôr. No painel *Bestiário* já funciona, desde a 2.22.
 - **Fluxos que mais atrapalharam:** no painel *Dados*, Enter rola a cura como dano; a masmorra coberta fica no breu até ligar *Visão dos personagens*; o jogador caído não é avisado do teste contra a morte; a arma do baú não aparece em *Ataques* sem *Empunhar*.
 - **Pronto quando:** os itens escolhidos resolvidos, com foto de antes e depois.
 - **Testes:** em tela, mestre e jogador; o bug, pelos dois caminhos do catálogo.
 - **Onde mexer:** `client/src/components/BestiaryPanel.tsx` (`BestiaryModal`) para o bug; os outros, conforme a escolha.
-- **Notas:** —
+- **Notas:** plano aprovado pelo dono em 2026-12-29. Feito: o bug (`enter`, em `BestiaryModal`); seletor *Dano* | *Cura* no painel *Dados*, que volta a *Dano* depois de rolar; `vision` em `scene:generate`, marcada na janela (a IA e quem não manda o campo ficam como antes); aviso do caído (`downedNews.ts`, testável, e `downedNotice.ts`); arma guardada em *Ataques* (`stowedWeapons`). O resultado do teste contra a morte continua marcado à mão (ADR-06).
 
 ### B-103 — Sobras do QA dos andares (M) · feito, na branch feat/ajustes-2.27
 - **Por quê:** o QA com o grupo dividido ([relatório](testes/qa/2026-12-29-andares.md)) fechou sem trava nem vazamento, e os 7 bugs já foram corrigidos. Sobraram caminhos longos ou pouco claros.

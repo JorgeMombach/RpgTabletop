@@ -723,7 +723,13 @@ export interface ActionPayloads {
   /** Mestre: cena nova, vazia (mesmo grid da atual); não troca para ela. `frame`: `null` = sem moldura; ausente = a da atual. */
   "scene:add": { name: string; frame?: SceneFrame | null };
   /** Mestre: cena nova gerada (docs/design/gerador.md), a mesma da prévia; não troca para ela. */
-  "scene:generate": SceneGenOptions & { name: string; /** Nasce coberta pela névoa (os jogadores não veem a planta). */ fog?: boolean };
+  "scene:generate": SceneGenOptions & {
+    name: string;
+    /** Nasce coberta pela névoa (os jogadores não veem a planta). */
+    fog?: boolean;
+    /** Coberta, os personagens já revelam em volta deles (B-102); sem isto, os jogadores ficam no escuro até o mestre revelar. */
+    vision?: boolean;
+  };
   /** Mestre: mapa do mundo novo, gerado (docs/design/mundo.md), o mesmo da prévia. */
   "world:generate": WorldGenOptions & { name: string; style: WorldStyle };
   /** Mestre: mapa do mundo novo, com o mapa do mestre no lugar da terra gerada. */

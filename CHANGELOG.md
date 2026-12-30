@@ -12,6 +12,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - O jogador lê um aviso quando o mestre leva o personagem dele, ou um invocado, a outro andar.
 - Apagar um andar diz quantas escadas levam a ele; elas ficam no mapa só como desenho.
 - O jogador que clica de longe numa escada liberada lê que precisa pôr o personagem nela para subir ou descer.
+- **Personagem caído:** o jogador é avisado quando o personagem dele cai e quando a vez dele chega, com um botão que leva ao teste contra a morte.
+- Na aba *Ataques*, a arma guardada na bolsa aparece com o botão *Empunhar*. A que vinha de um baú não aparecia ali, sem explicação.
+- *Gerar cena* tem *Visão dos personagens*, já marcada: numa masmorra coberta pela névoa, cada jogador vê em volta do personagem dele assim que entra no mapa.
 
 ### Alterado
 
@@ -19,12 +22,14 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Câmera segue a vez* explica ao mestre que a tela dele troca de andar junto.
 - Em *Iniciativa*, o grupo de mobs iguais fechado também mostra o andar.
 - Renomear um andar com o nome de outro é recusado: em *Levar ao andar…* e no Ctrl+K os dois ficavam iguais. Sessões antigas com nomes repetidos abrem como antes.
+- No painel *Dados*, um seletor *Dano* | *Cura* diz o que o campo rola, no botão e no Enter. Antes, o Enter sempre rolava dano, e a cura só saía pelo coração.
 
 ### Corrigido
 
 - Escada de mão com as pontas nas linhas do grid: *Criar a de volta* fazia uma cópia a cada clique, e a de volta do caracol nascia uma casa ao lado. Agora nasce uma só, no mesmo lugar da primeira.
 - O mapa podia ficar na luz antiga (escuro de dia, por exemplo) quando o andar, a cena ou a hora mudava com a aba do navegador escondida.
 - Em tela baixa, a lista de andares cobria o fim da ordem de iniciativa aberta no "+N".
+- *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, criava os mobs e não pedia onde pôr.
 
 ## [2.26.0] - 2026-12-29
 

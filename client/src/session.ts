@@ -5,6 +5,7 @@ import { rollerName } from "./format";
 import { listNames, logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
 import { noticeHeal } from "./healNotice";
+import { noticeDowned } from "./downedNotice";
 import { toast } from "./notify";
 import { goToDice, goToLog, logInSight } from "./logSight";
 import { keepSelection, restoreSelection } from "./keepSelection";
@@ -197,6 +198,7 @@ socket.on("state:full", (incoming) => {
       },
       20_000,
     );
+  noticeDowned(previous, state);
   const seen = new Set(previous.log.map((e) => e.id));
   const gm = state.self.role === "gm";
   for (const e of state.log) {

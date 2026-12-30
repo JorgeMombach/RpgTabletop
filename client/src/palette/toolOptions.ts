@@ -651,6 +651,7 @@ export const OPTIONS_NOT_IN_PALETTE: Record<string, string> = {
   "components/TransferAllyModal.tsx:transfer.to": PEOPLE,
   "components/DicePanel.tsx:dice.as": PEOPLE,
   "components/DicePanel.tsx:dice.askWho": PEOPLE,
+  "components/DicePanel.tsx:dice.damageOrHeal": "O que o campo ao lado rola; sozinho, não faz nada.",
   "components/DicePanel.tsx:{label}": "Atributo ou perícia da rolagem que a pessoa está montando.",
   "components/FixEffectModal.tsx:effects.caster": PEOPLE,
   "components/CombatantForm.tsx:form.size": FIELD,

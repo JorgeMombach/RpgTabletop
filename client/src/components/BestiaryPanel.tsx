@@ -128,8 +128,9 @@ export function BestiaryModal({
     setMode({ kind: "none" });
     onClose();
   };
-  const added = (ids: string[]) => {
-    if (dropAt && ids.length > 0) placeNewAt(ids, dropAt);
+  /** Quem entrou vai para a casa escolhida; sem ela, `later` diz o que acontece com os novos. */
+  const enter = (later: (ids: string[]) => void) => (ids: string[]) => {
+    if (ids.length > 0) (dropAt ? (arrived: string[]) => placeNewAt(arrived, dropAt) : later)(ids);
     close();
   };
   return (
@@ -142,9 +143,9 @@ export function BestiaryModal({
           </Group>
         )}
         {tab === "mine" ? (
-          <BestiaryBody templates={templates} mode={mode} setMode={setMode} onAdded={added} />
+          <BestiaryBody templates={templates} mode={mode} setMode={setMode} onAdded={enter(announceAdded)} />
         ) : (
-          <CatalogTab templates={templates} onAdded={added} />
+          <CatalogTab templates={templates} onAdded={enter((ids) => setPlacing({ ids }))} />
         )}
       </Stack>
     </Modal>

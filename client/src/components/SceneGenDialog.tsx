@@ -1,4 +1,4 @@
-import { Button, Checkbox, Group, Modal, SegmentedControl, Select, Stack, Text, TextInput } from "@mantine/core";
+import { Button, Checkbox, Group, Modal, SegmentedControl, Select, Stack, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconArrowsShuffle } from "@tabler/icons-react";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -158,6 +158,8 @@ export function SceneGenDialog() {
   const [name, setName] = useState<string | null>(null);
   // Coberta por padrão: aberta sem névoa, a planta inteira aparece para os jogadores (B-84).
   const [fog, setFog] = useState(true);
+  // Com a visão, os jogadores já veem em volta dos personagens: só com a névoa, a masmorra abria toda preta (B-102).
+  const [vision, setVision] = useState(true);
   const [busy, setBusy] = useState<"open" | "keep" | null>(null);
 
   // Cada vez que abre, o nome padrão de novo (a semente nova já chega com a abertura: `openSceneGen`).
@@ -166,6 +168,7 @@ export function SceneGenDialog() {
     if (!open) return;
     setName(null);
     setFog(true);
+    setVision(true);
     const kindAsked = from?.kind ?? wanted;
     if (kindAsked) chooseKind(kindAsked);
   }, [open, from, wanted]);
@@ -192,6 +195,7 @@ export function SceneGenDialog() {
       seed,
       name: finalName,
       fog,
+      vision: fog && vision,
     });
     setBusy(null);
     if (!result.ok) return;
@@ -283,7 +287,18 @@ export function SceneGenDialog() {
           {t("sceneGen.vary")}
         </Button>
         <Group gap="sm">
-          <Checkbox label={t("sceneGen.fog")} checked={fog} onChange={(event) => setFog(event.currentTarget.checked)} />
+          <Stack gap={4}>
+            <Checkbox label={t("sceneGen.fog")} checked={fog} onChange={(event) => setFog(event.currentTarget.checked)} />
+            <Tooltip label={t("sceneGen.visionTip")} multiline w={280}>
+              <Checkbox
+                label={t("fog.vision")}
+                checked={fog && vision}
+                disabled={!fog}
+                onChange={(event) => setVision(event.currentTarget.checked)}
+                w="fit-content"
+              />
+            </Tooltip>
+          </Stack>
           {/* Em combate a cena não abre: só o botão que diz o que acontece. */}
           <Button variant={fighting ? "filled" : "default"} loading={busy === "keep"} disabled={busy === "open"} onClick={() => void create("keep")}>
             {t("sceneGen.createOnly")}
