@@ -144,10 +144,16 @@ export interface PingBroadcast {
   at: MapPoint;
   /** "Olhem aqui" (Passo 7, só o mestre): o mapa de cada um desliza até o ping. */
   look?: boolean;
-  /** Só para o mestre que chamou: quantos jogadores estão em outro andar e não viram (B-88). */
-  away?: number;
+  /** Só para o mestre que chamou: os jogadores que estão em outro andar e não viram (B-88). */
+  away?: string[];
   /** Cor do token do personagem de quem pingou (B-61); ausente = mestre ou jogador sem personagem. */
   color?: string;
+}
+
+/** O mestre levou alguém a outro andar (B-103): só para o dono. */
+export interface StoreyTaken {
+  names: string[];
+  storey: string;
 }
 
 export interface RulerBroadcast {
@@ -934,6 +940,7 @@ export interface ServerToClientEvents {
   /** Piso: como o relevo, por evento próprio. */
   floors: (payload: FloorBroadcast) => void;
   toast: (toast: Toast) => void;
+  "storey:taken": (taken: StoreyTaken) => void;
   /** Telão (B-94): outra janela entrou com o lugar desta, que para de receber a mesa. */
   "screen:moved": () => void;
   /** Efeito sonoro de uma vez, para todos (E25). */

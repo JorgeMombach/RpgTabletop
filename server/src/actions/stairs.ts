@@ -214,7 +214,7 @@ export const stairHandlers: HandlerMap = {
     // O mob oculto não empurra quem chega: a casa desviada contaria que há alguém ali.
     const others = onStorey(target, allCombatants(store)).filter((other) => player.role === "gm" || !other.hidden);
     const spots = settleSpots(target, others, [{ member: combatant, pos: link.pos, placed: true }]);
-    changeStorey(store, target, spots);
+    changeStorey(store, player, target, spots);
     // Chegar pela escada é entrar: vale o aviso do efeito com dano e a zona com gatilho.
     warnOnArrival(store, combatant);
     noteZoneEntries(store, [{ combatant, path: [...spots.values()], arrived: true }]);

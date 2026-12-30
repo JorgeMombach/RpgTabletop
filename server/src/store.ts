@@ -106,6 +106,8 @@ export class Store {
   zoneAlerts: ZoneAlert[] = [];
   /** Zonas apagadas da cena aberta, para o *Desfazer* trazer de volta com a imagem. */
   removedZones = new Map<string, { zone: TriggerZone; storeyId: string }>();
+  /** Quem o mestre acabou de levar a outro andar, e a qual (B-103): o dono lê no próximo envio, e só nele. */
+  taken = new Map<string, string>();
   /** Turno devolvido por um "Desfazer": quem vinha depois (`id`) já teve o começo da vez rodado. */
   startedTurn: { turn: number; id: string } | null = null;
   /**

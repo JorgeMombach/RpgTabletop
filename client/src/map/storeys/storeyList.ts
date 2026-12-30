@@ -12,6 +12,8 @@ export interface StoreyRow {
   characters: CombatantView[];
   /** Todas as criaturas: com alguém dentro, o andar não se apaga. */
   inside: number;
+  /** Escadas dos outros andares que levam a ele. */
+  stairs: number;
   /** A vez é de alguém daqui. */
   acting: boolean;
 }
@@ -28,7 +30,7 @@ export function storeyRows(state: ClientState): StoreyRow[] {
   const everyone = allCombatants(state);
   const acting = state.battle.combat.active ? currentGroup(state) : [];
   return storeys.list
-    .map(({ id, name, entry, indoor }) => {
+    .map(({ id, name, entry, indoor, stairs = 0 }) => {
       const inside = everyone.filter((combatant) => isIn(combatant, id));
       return {
         id,
@@ -38,6 +40,7 @@ export function storeyRows(state: ClientState): StoreyRow[] {
         indoor: !!indoor,
         characters: inside.filter(({ type, summonerId }) => type === "ally" && !(summonerId && inside.some((other) => other.id === summonerId))),
         inside: inside.length,
+        stairs,
         acting: acting.some((combatant) => isIn(combatant, id)),
       };
     })

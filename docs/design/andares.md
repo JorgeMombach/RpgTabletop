@@ -286,7 +286,10 @@ Aprovado pelo dono em 2026-12-29, para a 2.27, em três fases. O arquivo de sess
    - Vale na trilha, na lista "+N" dela e na etiqueta (`StoreyTag.tsx`). O jogador só vai aonde tem aliado dele; nos outros, a etiqueta é só texto.
    - No celular, tocar na etiqueta abre a aba *Mapa* *(minha)*. No *Ver como jogador*, não há botão: o andar trocado seria o do mestre *(minha)*.
    - O grupo de mobs fechado em *Iniciativa* ganhou a etiqueta *(minha)*: antes só aparecia ao abrir.
-2. **Avisos.** O jogador lê que o mestre o levou a outro andar (não ao usar a escada, trocar de cena nem reconectar); o *Olhem aqui* diz os nomes de quem não viu; apagar um andar diz quantas escadas levam a ele (contagem só para o mestre).
+2. **Avisos. Feita (2026-12-29).** O jogador lê que o mestre o levou a outro andar (não ao usar a escada, trocar de cena nem reconectar); o *Olhem aqui* diz os nomes de quem não viu; apagar um andar diz quantas escadas levam a ele (contagem só para o mestre).
+   - Quem levou é marcado no servidor (`store.taken`, em `changeStorey`) e sai uma vez, no envio seguinte, pelo evento `storey:taken`. Por não depender de comparar estados na tela, trocar de cena e reconectar não disparam nada. Quem estava fora da mesa não recebe o aviso ao voltar.
+   - Vale também para o invocado e para quando o mestre usa a escada pelo jogador *(minha)*. Vários da mesma pessoa saem num aviso só.
+   - O *Olhem aqui* diz o personagem e a pessoa: *Mia (Ana)*.
 3. **Escada, nomes e fechamento.** Clicar de longe numa escada liberada diz que é preciso pisar (na não liberada, nada, para não entregar que ela leva a algum lugar); recusa do nome repetido; três idiomas, roteiro e o circuito `andares` do QA de novo.
 
 ### Versão

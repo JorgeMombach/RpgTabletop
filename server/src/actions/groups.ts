@@ -190,7 +190,7 @@ export const groupHandlers: HandlerMap = {
     const leaving = members.filter((member) => member.storeyId !== storey.id);
     if (leaving.length === 0) fail("O grupo já está nesse andar.");
     const seekers = leaving.map((member) => ({ member, pos: member.pos ?? fail("{name} está fora do mapa.", { name: member.name }), placed: true }));
-    changeStorey(store, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
+    changeStorey(store, player, storey, settleSpots(storey, onStorey(storey, allCombatants(store)), seekers));
   },
 
   "group:hp": (store, player, payload) => {

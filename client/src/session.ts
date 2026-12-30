@@ -2,7 +2,7 @@ import { shareEqual, type ClientState } from "@rpg/shared";
 import { socket } from "./socket";
 import { act } from "./actions";
 import { rollerName } from "./format";
-import { logText, t } from "./i18n";
+import { listNames, logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
 import { noticeHeal } from "./healNotice";
 import { toast } from "./notify";
@@ -228,6 +228,11 @@ if (!IS_LOG_WINDOW && !IS_BIG_SCREEN) keepSelection();
 
 socket.on("toast", (t) => toast(t));
 
+// O mestre levou alguém seu a outro andar (B-103): a tela já mudou, e isto diz por quê.
+socket.on("storey:taken", ({ names, storey }) =>
+  toast({ kind: "info", text: t("storeys.takenByGm", { names: listNames(names), storey }), mark: "storey-taken" }),
+);
+
 // Ver como jogador (Passo 11): o estado que ele recebe, mantendo os objetos que não mudaram (como o state:full).
 socket.on("view:preview", (incoming) => {
   // O jogador pode estar em outro andar (B-88): o chão dele chega logo antes e entra junto.
@@ -312,7 +317,7 @@ socket.on("ping", ({ playerId, name, at, look, away, color }) => {
   const id = ++pingSeq;
   // "Olhem aqui" do mestre: o mapa de cada um desliza até o ping (o do mestre já está lá).
   if (look && playerId !== useApp.getState().state?.self.id) useApp.setState({ lookAt: { at, seq: id } });
-  if (away) toast({ kind: "info", text: away === 1 ? t("lookHere.awayOne") : t("lookHere.away", { n: away }), mark: "look-away" });
+  if (away) toast({ kind: "info", text: t(away.length === 1 ? "lookHere.awayOne" : "lookHere.away", { names: listNames(away) }), mark: "look-away" });
   useApp.setState((s) => ({ pings: [...s.pings, { id, playerId, name, at, ...(color && { color }) }].slice(-12) }));
   setTimeout(() => useApp.setState((s) => ({ pings: s.pings.filter((p) => p.id !== id) })), PING_MS);
 });

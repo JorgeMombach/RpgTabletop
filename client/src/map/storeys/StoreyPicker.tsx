@@ -201,7 +201,7 @@ export function Faces({ row: { characters } }: { row: StoreyRow }) {
 
 function RowMenu({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   const t = useT();
-  const { id, name } = row;
+  const { id, name, stairs } = row;
   // Na tela, do mais alto ao mais baixo; no servidor, o contrário.
   const place = rows.length - 1 - rows.indexOf(row);
   const full = rows.length >= LIMITS.storeys;
@@ -209,7 +209,9 @@ function RowMenu({ row, rows }: { row: StoreyRow; rows: StoreyRow[] }) {
   const remove = async () => {
     const ok = await confirmAction({
       title: t("storeys.removeTitle", { storey: name }),
-      message: t("storeys.removeText"),
+      message: [t("storeys.removeText"), stairs > 0 && t(stairs === 1 ? "storeys.removeStair" : "storeys.removeStairs", { n: stairs })]
+        .filter(Boolean)
+        .join(" "),
       confirmLabel: t("storeys.remove"),
       danger: true,
     });

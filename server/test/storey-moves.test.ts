@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LIMITS, type ActionName, type ActionPayloads, type ActionResult, type Area, type ClientState, type Combatant, type Stair } from "@rpg/shared";
+import {
+  LIMITS,
+  type ActionName,
+  type ActionPayloads,
+  type ActionResult,
+  type Area,
+  type ClientState,
+  type Combatant,
+  type Stair,
+  type StoreyTaken,
+} from "@rpg/shared";
 import { exportSession, parseSession } from "../src/session-file";
 import type { ServerPlayer } from "../src/store";
 import { viewFor } from "../src/view";
@@ -133,6 +143,61 @@ describe("levar ao andar", () => {
   });
 });
 
+describe("o mestre levou você", () => {
+  /** O que cada um lê, na ordem em que chega. */
+  function listen(sockets: Record<string, Client>) {
+    const heard: [string, StoreyTaken][] = [];
+    for (const [who, socket] of Object.entries(sockets)) socket.on("storey:taken", (taken) => heard.push([who, taken]));
+    const sync = () => Promise.all(Object.values(sockets).map((socket) => socket.timeout(2000).emitWithAck("session:probe", {})));
+    return async () => {
+      await sync();
+      return heard.splice(0);
+    };
+  }
+
+  it("só o dono lê, com todos os dele num aviso só, também quando o mestre usa a escada por ele", async () => {
+    const { gm, ana, bia, hall, cellar, thorin, lia, stairs } = await openStairs();
+    const [wolf] = await done(ana, "summon:add", { summonerId: thorin, name: "Lobo", qty: 1, hpMax: 5, dexMod: 0 });
+    await done(gm, "token:move", { id: wolf, pos: { col: 3, row: 3 } });
+    const news = listen({ gm, ana, bia });
+    await done(gm, "group:storey", { ids: [thorin, wolf], storeyId: cellar });
+    assert.deepEqual(await news(), [["ana", { names: ["Thorin", "Lobo"], storey: "Porão" }]]);
+    await done(gm, "group:storey", { ids: [thorin, lia], storeyId: cellar });
+    assert.deepEqual(await news(), [["bia", { names: ["Lia"], storey: "Porão" }]], "quem já estava lá não foi levado");
+    await done(gm, "group:storey", { ids: [thorin], storeyId: hall });
+    await done(gm, "token:move", { id: thorin, pos: { col: 5, row: 5 } });
+    await news();
+    await done(gm, "stair:use", { id: stairs, combatantId: thorin });
+    assert.deepEqual(await news(), [["ana", { names: ["Thorin"], storey: "Porão" }]]);
+  });
+
+  it("não aparece na escada usada pelo jogador nem ao trocar de cena", async () => {
+    const { gm, ana, bia, thorin, stairs } = await openStairs();
+    const news = listen({ gm, ana, bia });
+    await done(ana, "stair:use", { id: stairs, combatantId: thorin });
+    assert.deepEqual(await news(), []);
+    const home = store().game.sceneId;
+    const [scene] = await done(gm, "scene:add", { name: "Outra" });
+    await done(gm, "scene:switch", { id: scene });
+    await done(gm, "scene:switch", { id: home });
+    assert.deepEqual(await news(), []);
+  });
+
+  it("levado com o dono fora da mesa: ao voltar, ele vê o andar, sem aviso antigo", async () => {
+    const { gm, bia, cellar, lia } = await tavern();
+    const again = await join(bia, "Bia");
+    const token = again.ok ? again.sessionToken : assert.fail();
+    bia.disconnect();
+    while (seat("Bia").sockets.size > 0) await new Promise((resolve) => setTimeout(resolve, 10));
+    await done(gm, "group:storey", { ids: [lia], storeyId: cellar });
+    const back = await client("10.88.3.2");
+    const news = listen({ gm, back });
+    await join(back, "Bia", token);
+    await done(gm, "combatant:update", { id: lia, name: "Lia" });
+    assert.deepEqual([await news(), piece(lia).ownerId, viewOf("Bia").storeys?.seen], [[], seat("Bia").id, cellar]);
+  });
+});
+
 describe("o que vai junto", () => {
   it("o efeito que anda com o token muda de andar com ele, na mesma distância; o fixo fica", async () => {
     const { gm, hall, cellar, thorin, stairs } = await openStairs();
@@ -170,6 +235,28 @@ describe("o que vai junto", () => {
     assert.equal(piece(bat).storeyId, cellar);
     assert.notEqual(piece(wolf).storeyId, cellar);
     assert.equal(viewOf("Ana").storeys?.seen, cellar, "a tela segue o personagem");
+  });
+});
+
+describe("apagar o andar de uma escada", () => {
+  it("o mestre sabe quantas escadas de outros andares levam a cada um; o jogador não", async () => {
+    const { gm, hall, cellar, thorin } = await openStairs();
+    const leading = (name: string) => viewOf(name).storeys?.list.map(({ id, stairs }) => [id, stairs]);
+    await done(gm, "stair:linkBack", { id: battle().storeys[1].stairs[0].id });
+    await done(gm, "stair:add", { ...STAIRS, points: STAIRS.points.map(({ x, y }) => ({ x, y: y + 6 })) });
+    const second = battle().storeys[1].stairs[1].id;
+    await done(gm, "stair:link", { id: second, to: { storeyId: cellar, pos: { col: 2, row: 2 } } });
+    assert.deepEqual(leading("Mestre"), [
+      [cellar, 2],
+      [hall, 1],
+    ]);
+    await done(gm, "group:storey", { ids: [thorin], storeyId: cellar });
+    assert.deepEqual(leading("Ana"), [
+      [cellar, undefined],
+      [hall, undefined],
+    ]);
+    await done(gm, "stair:link", { id: second, to: null });
+    assert.deepEqual(leading("Mestre")?.[0], [cellar, 1]);
   });
 });
 

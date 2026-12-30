@@ -76,7 +76,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** as três fases do [desenho](design/andares.md#sobras-do-qa-b-103) feitas, com foto de antes e depois.
 - **Testes:** os de cada fase; no fim, repetir o circuito `andares` do QA.
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
-- **Notas:** plano aprovado pelo dono em 2026-12-29, com as quatro recomendações. **Fase 1 feita** (seguir a vez). Faltam a 2 (avisos) e a 3 (escada de longe, nomes repetidos e fechamento). Fora do item: o QA também se perdeu para abrir o telão.
+- **Notas:** plano aprovado pelo dono em 2026-12-29, com as quatro recomendações. **Fases 1 e 2 feitas** (seguir a vez; avisos). Falta a 3 (escada de longe, nomes repetidos e fechamento). Fora do item: o QA também se perdeu para abrir o telão.
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

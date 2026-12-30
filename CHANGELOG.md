@@ -9,9 +9,12 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 ### Adicionado
 
 - **Ir até quem está em outro andar:** na faixa da iniciativa, no topo do mapa, clicar em alguém de outro andar leva a tela até lá. Em *Iniciativa*, *Mobs*, *NPCs* e *Aliados*, o nome do andar embaixo da pessoa faz o mesmo; o resto da linha só escolhe, como antes. O jogador só vai aos andares onde tem aliado dele.
+- O jogador lê um aviso quando o mestre leva o personagem dele, ou um invocado, a outro andar.
+- Apagar um andar diz quantas escadas levam a ele; elas ficam no mapa só como desenho.
 
 ### Alterado
 
+- *Levar a visão de todos*, no *Ping*: o aviso ao mestre diz o nome de quem está em outro andar e não viu, em vez de só quantos.
 - *Câmera segue a vez* explica ao mestre que a tela dele troca de andar junto.
 - Em *Iniciativa*, o grupo de mobs iguais fechado também mostra o andar.
 
