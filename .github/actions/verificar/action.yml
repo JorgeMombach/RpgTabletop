@@ -5,7 +5,7 @@ description: Instala as dependências e roda typecheck, testes e build
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 24
         cache: npm
