@@ -11,11 +11,17 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Temas:** *Configurações*, *Este dispositivo*, *Tema*. São quatro: **Forja** (ferro, bronze e brasa), **Astrolábio** (noite azul e latão), **Biombo do mestre** (papel e couro, claro) e **Grimório** (o visual de sempre). Cada um escolhe o seu, e o mapa e os tokens não mudam. O app abre na Forja.
 - Quem não tem retrato ganha um medalhão no estilo do tema, na cor e na forma do token.
 - Ataques da ficha com um botão cada no painel *Dados*: um clique rola.
+- **Cada dado com a sua forma** (d4, d6, d8, d10, d12, d20 e d100), na cor do tema: nos dados livres, nos botões de ataque e dano, na iniciativa e no log, onde o número que saiu aparece na face.
 
 ### Alterado
 
 - **Coluna da direita** em duas abas: *Selecionado e dados* e *Chat e log*. Um ponto avisa quando chega algo no log.
 - **Iniciativa:** *Próximo turno* é o botão principal. *Turno anterior*, *Atrasar*, *Iniciativa de novo* e *Encerrar o combate* foram para o menu de três pontos ao lado; o de cada linha guarda rolar de novo, subir e descer.
+- **Letra:** maior nos painéis e nas janelas, com os algarismos alinhados, e uma fonte de título para cada tema.
+- **Botões** desenhados no estilo do tema: ferro chanfrado e lingote na Forja, latão com estrelas no Astrolábio, papel e couro com filete a ouro no Biombo.
+- **Log:** o total de cada rolagem numa placa grande, na cor do que foi rolado (ataque, dano ou cura), e menos linhas por rolagem.
+- **Ficha:** vida em número grande com o coração, dano em vermelho e cura em verde, a CA num escudo, e cada ataque numa placa que diz o que é acerto e o que é dano. As condições têm ícone.
+- **Iniciativa:** cada linha mostra o retrato (ou o medalhão) e o valor dentro de um d20.
 - **Vida:** dano e cura ficam à mão; vida temporária, desfazer e vida cheia, no menu de três pontos.
 - **Dados:** quantidade, modificador e fórmula ficam em *Mais opções*. *Pedir rolagem* foi para o título do painel.
 - **Topo:** os botões mostram o nome quando há espaço. *Tutoriais*, *Atalhos de teclado* e *Sobre* foram para o menu do seu nome.

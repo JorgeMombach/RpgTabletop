@@ -2,6 +2,7 @@ import { ActionIcon, Badge, Box, Button, Code, Group, Loader, Paper, Stack, Text
 import { naturalD20, type AttackOutcome, type LogEntry, type RollShare, type RollTerm } from "@rpg/shared";
 import { allCombatants, rollerName } from "../format";
 import { logLabel, logText, t as tr, useLang, useT } from "../i18n";
+import { DieIcon } from "./DieIcon";
 import { EmptyState } from "./EmptyState";
 import { IconArrowBackUp, IconCheck, IconCrosshair, IconDice5, IconEyeOff, IconHeartPlus, IconLock, IconRefresh } from "@tabler/icons-react";
 import { act } from "../actions";
@@ -88,7 +89,8 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
   const blind = !!e.secret && !!e.roll && e.roll.terms.length === 0;
   return (
     <Paper
-      p="xs"
+      px="sm"
+      py={6}
       bg="dark.7"
       className={tone ? `roll-entry roll-${tone}${shine ? " shine" : ""}` : e.whisper ? "log-whisper" : undefined}
       style={{
@@ -122,7 +124,7 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
           </Badge>
         )}
         <Text size="xs" c="dimmed" ml="auto" style={{ flex: "none" }}>
-          {new Date(e.ts).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          {new Date(e.ts).toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}
         </Text>
       </Group>
       {rolling ? (
@@ -145,9 +147,7 @@ const Entry = memo(function Entry({ e, selfId, rolling }: { e: LogEntry; selfId:
               {tr("log.blindBefore")} <Code>{e.roll!.expr}</Code> {tr("log.blindAfter")}
             </Text>
           </Stack>
-          <Text fz={22} fw={700} c="dimmed">
-            ?
-          </Text>
+          <span className="roll-total-box">?</span>
         </Group>
       ) : e.roll ? (
         <>
@@ -441,80 +441,65 @@ export function natTone(nat: number | null): "crit" | "fumble" | null {
 function RollBody({ entry }: { entry: LogEntry }) {
   const r = entry.roll!;
   const nat = naturalD20(r.terms);
-  const critHit = entry.kind === "attack" && nat === 20;
-  const totalColor = nat === 20 ? GOLD : nat === 1 ? "red.4" : entry.crit ? "bronze.4" : undefined;
+  const tone = natTone(nat);
+  const note = nat === 20 ? tr(entry.kind === "attack" ? "log.crit" : "log.nat20") : nat === 1 ? tr("log.nat1") : null;
+  const mode = r.mode === "normal" ? null : tr(r.mode === "adv" ? "log.adv" : "log.dis");
+  const formula = [r.expr, mode].filter(Boolean).join(" · ");
 
   return (
     <Group gap="sm" wrap="nowrap" align="center">
       <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
-        {entry.label && (
-          <Text size="xs" fw={600} truncate title={logLabel(entry)}>
-            {logLabel(entry)}
-          </Text>
-        )}
-        <Group gap={6}>
-          <Code>{r.expr}</Code>
-          {r.mode !== "normal" && (
-            <Text size="xs" c="dimmed">
-              {r.mode === "adv" ? tr("log.adv") : tr("log.dis")}
-            </Text>
-          )}
-        </Group>
+        <Text size="sm" fw={700} lh={1.25} style={{ overflowWrap: "anywhere" }}>
+          {logLabel(entry) ?? formula}
+        </Text>
+        {/* Cada dado com a forma dele e o número que saiu na face. */}
         <Group gap={4}>
           {r.terms.map((t, i) =>
             t.kind === "dice" ? (
-              <Group key={i} gap={3}>
-                {t.sign < 0 && <Text size="xs">−</Text>}
+              <Group key={i} gap={2}>
+                {t.sign < 0 && <Text size="sm">−</Text>}
                 {t.rolls.map((v, j) => {
                   const dropped = (t.keptIndex !== undefined && t.keptIndex !== j) || !!t.dropped?.includes(j);
-                  // Dado que explodiu (tirou o máximo e rolou de novo): borda em bronze e "!" na dica.
+                  // Dado que explodiu (tirou o máximo e rolou de novo): "!" ao lado e na dica.
                   const exploded = !!t.explode && v === t.faces;
-                  // O d20 que valeu, pintado (L6); o descartado fica apagado.
-                  const color = dropped || t.faces !== 20 || t.fate ? "gray" : v === 20 ? GOLD : v === 1 ? "red.6" : "gray";
                   const name = t.fate ? "dF" : `d${t.faces}`;
+                  const face = faceText(t, v);
                   return (
-                    <Tooltip key={j} label={`${name}${exploded ? ` ${tr("log.exploded")}` : ""}${dropped ? ` ${tr("log.dropped")}` : ""}`}>
-                      <Badge
-                        size="sm"
-                        radius="sm"
-                        variant={color === "gray" ? (exploded ? "outline" : "default") : "filled"}
-                        color={exploded && color === "gray" ? "bronze" : color}
-                        autoContrast
-                        miw={24}
-                        style={dropped ? { opacity: 0.4, textDecoration: "line-through" } : undefined}
-                      >
-                        {faceText(t, v)}
+                    <Tooltip key={j} label={`${name}: ${face}${exploded ? ` ${tr("log.exploded")}` : ""}${dropped ? ` ${tr("log.dropped")}` : ""}`}>
+                      <span className="log-die" role="img" aria-label={`${name}: ${face}`}>
+                        <DieIcon
+                          faces={t.fate ? 6 : t.faces}
+                          size={30}
+                          value={face}
+                          // O d20 que valeu, pintado (L6); o descartado fica apagado.
+                          tone={dropped || t.faces !== 20 || t.fate ? null : natTone(v)}
+                          dropped={dropped}
+                        />
                         {exploded && "!"}
-                      </Badge>
+                      </span>
                     </Tooltip>
                   );
                 })}
               </Group>
             ) : (
-              <Text key={i} size="xs" c="dimmed">
+              <Text key={i} size="sm" fw={500}>
                 {t.sign < 0 ? "−" : "+"}
                 {t.value}
               </Text>
             ),
           )}
+          {entry.label && (
+            <Text size="xs" c="dimmed" ml={4}>
+              {formula}
+            </Text>
+          )}
         </Group>
       </Stack>
-      <Stack gap={0} align="flex-end">
-        <Text fz={22} fw={700} lh={1.1} c={totalColor}>
-          {r.total}
-        </Text>
-        {critHit ? (
-          <Text size="xs" fw={700} c={GOLD}>
-            {tr("log.crit")}
-          </Text>
-        ) : nat === 20 ? (
-          <Text size="xs" c={GOLD}>
-            {tr("log.nat20")}
-          </Text>
-        ) : null}
-        {nat === 1 && (
-          <Text size="xs" c="red.4">
-            {tr("log.nat1")}
+      <Stack gap={2} align="center" style={{ flex: "none", maxWidth: 88 }}>
+        <span className={`roll-total-box ${tone ?? entry.kind ?? ""}`}>{r.total}</span>
+        {note && (
+          <Text size="xs" fw={700} ta="center" lh={1.15} c={nat === 20 ? GOLD : "red.4"}>
+            {note}
           </Text>
         )}
       </Stack>

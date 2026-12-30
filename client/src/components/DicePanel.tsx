@@ -19,7 +19,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconChevronDown, IconDice5, IconHeartPlus, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize, IconMessage } from "@tabler/icons-react";
+import { IconChevronDown, IconHeartPlus, IconHelpCircle, IconSparkles, IconSword, IconWindowMaximize, IconMessage } from "@tabler/icons-react";
 import {
   DICE,
   LIMITS,
@@ -45,8 +45,10 @@ import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
+import { mainDie } from "../dieShapes";
 import { LiveRollLog } from "./RollLog";
 import { ChatBar } from "./ChatBar";
+import { DieIcon } from "./DieIcon";
 import { AimButton, MarkedAreaHint } from "./AimButton";
 import { aimFields, healAimFields } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
@@ -138,7 +140,6 @@ function QuickPick({
 }) {
   const t = useT();
   const [search, setSearch] = useState("");
-  const stats = (i: QuickItem) => [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage].filter(Boolean).join(" · ");
   return (
     <Select
       label={label}
@@ -160,9 +161,7 @@ function QuickPick({
             <Text size="sm" truncate title={item.name}>
               {item.name}
             </Text>
-            <Text size="xs" c="dimmed" style={{ flex: "none" }}>
-              {stats(item)}
-            </Text>
+            <RollStats item={item} />
           </Group>
         );
       }}
@@ -173,6 +172,26 @@ function QuickPick({
       }}
       comboboxProps={{ withinPortal: true }}
     />
+  );
+}
+
+/** O que o ataque rola, com o dado de cada parte: o d20 do acerto e o do dano. */
+function RollStats({ item }: { item: QuickItem }) {
+  return (
+    <span className="roll-stats">
+      {item.bonus !== undefined && (
+        <span>
+          <DieIcon faces={20} size={18} />
+          {fmtMod(item.bonus)}
+        </span>
+      )}
+      {item.damage && (
+        <span>
+          <DieIcon faces={mainDie(item.damage) ?? 6} size={18} />
+          {item.damage}
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -193,12 +212,11 @@ function AttackButtons({ items, blocked, onPick }: { items: QuickItem[]; blocked
           onClick={() => onPick(item)}
         >
           <IconSword size={16} aria-hidden />
-          <Text span size="sm" fw={700} truncate title={item.name} style={{ flex: 1, minWidth: 0 }}>
+          {/* nome comprido: o que rola desce para a linha de baixo, em vez de cortar o nome */}
+          <Text span size="sm" fw={700} truncate title={item.name} style={{ flex: "1 1 auto", minWidth: 0, maxWidth: "calc(100% - 24px)" }}>
             {item.name}
           </Text>
-          <Text span size="sm" c="dimmed" style={{ flex: "none" }}>
-            {[item.bonus !== undefined ? fmtMod(item.bonus) : null, item.damage].filter(Boolean).join(" · ")}
-          </Text>
+          <RollStats item={item} />
         </UnstyledButton>
       ))}
     </Stack>
@@ -434,20 +452,20 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         <Group component="form" gap="xs" wrap="nowrap" align="flex-end" onSubmit={(e) => void latest.current.rollAttack(e)}>
           <Tooltip label={t("dice.attackBonusTip")}>
             <NumberInput
-              w={96}
+              w={84}
               leftSection={
-                <Text size="xs" c="dimmed">
-                  d20 +
-                </Text>
+                <Group gap={4} wrap="nowrap" c="dimmed">
+                  <DieIcon faces={20} size={20} />+
+                </Group>
               }
-              leftSectionWidth={40}
+              leftSectionWidth={44}
               allowDecimal={false}
               value={attackMod}
               onChange={setAttackMod}
               aria-label={t("dice.attackBonus")}
             />
           </Tooltip>
-          <Button type="submit" style={{ flex: 1 }} disabled={blocked}>
+          <Button type="submit" style={{ flex: 1 }} disabled={blocked} leftSection={<DieIcon faces={20} size={18} />}>
             {t("dice.rollAttack")}
           </Button>
         </Group>
@@ -470,7 +488,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             placeholder={t("dice.damagePlaceholder")}
             aria-label={t("dice.damage")}
           />
-          <Button type="submit" disabled={blocked || !damage.trim()}>
+          <Button type="submit" disabled={blocked || !damage.trim()} leftSection={<DieIcon faces={mainDie(damage) ?? 6} size={18} />}>
             {t("dice.rollDamage")}
           </Button>
           <Tooltip label={t("dice.rollHealTip")}>
@@ -503,9 +521,10 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
               key={f}
               label={t("dice.rollDie", { expr: `${Number(count) > 1 ? `${count}` : "1"}d${f}${Number(mod) ? ` ${Number(mod) > 0 ? "+" : ""}${mod}` : ""}` })}
             >
-              <Button variant="default" size="sm" fw={700} px={0} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
-                d{f}
-              </Button>
+              <UnstyledButton className={`die-btn${f === 20 ? " wide" : ""}`} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
+                <DieIcon faces={f} size={f === 20 ? 36 : 32} />
+                <span>d{f}</span>
+              </UnstyledButton>
             </Tooltip>
           ))}
         </SimpleGrid>
@@ -659,7 +678,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         <QuickPick
           label={t("dice.quickRolls", { name: who.name })}
           placeholder={t("dice.pickRoll")}
-          icon={<IconDice5 size={14} />}
+          icon={<DieIcon faces={20} size={16} />}
           items={savedRolls}
           blocked={blocked}
           allRoll

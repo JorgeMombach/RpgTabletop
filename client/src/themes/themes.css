@@ -6,6 +6,13 @@
  */
 
 :root {
+  /* letra dos títulos; os algarismos alinhados valem para o app todo (a Alegreya os traz com subida e descida) */
+  --heading-font: "Cinzel", "Alegreya Sans", serif;
+  font-variant-numeric: lining-nums;
+  /* dados (DieIcon.tsx) */
+  --die: #57466a;
+  --die-edge: #e8d4ab;
+  --die-ink: #fff;
   /* barras do topo e de baixo, e o que flutua sobre o mapa */
   --bar-bg: #1a161f;
   --float-bg: rgb(31 27 37 / 0.94);
@@ -50,6 +57,8 @@
   --title-weight: 700;
   --title-case: uppercase;
   --title-spacing: 0.1em;
+  --caps-size: 12px;
+  --caps-spacing: 0.08em;
   /* botão principal, e o que está ligado (ferramenta ativa, modo, aba) */
   --primary-bg: linear-gradient(#bd9860, #9c7843);
   --primary-ink: #16110a;
@@ -69,6 +78,9 @@
 
 /* ---------- Forja (padrão): ferro escuro, bronze gravado e brasa ---------- */
 :root[data-theme="forja"][data-theme] {
+  --heading-font: "Grenze Gotisch", "Alegreya Sans", serif;
+  --die: #8a4a1d;
+  --die-edge: #f3cf8f;
   --mantine-color-body: #0c0a09;
   --mantine-color-dark-0: #f0e6d6;
   --mantine-color-dark-1: #dccfbb;
@@ -125,7 +137,10 @@
   --panel-texture-size: auto, 320px 320px;
   --panel-shadow: inset 0 0 0 1px #0a0705, inset 0 0 0 2px rgb(201 149 78 / 0.28), 0 6px 18px rgb(0 0 0 / 0.55);
   --column-bg: linear-gradient(rgb(255 150 70 / 0.05), transparent 260px), var(--tx-iron) 0 0 / 320px 320px, #1a1512;
-  --title-size: 16px;
+  --title-size: 21px;
+  --caps-size: 17px;
+  --caps-spacing: 0.01em;
+  --title-weight: 600;
   --title-case: none;
   --title-spacing: 0.01em;
   --primary-bg: linear-gradient(#f0c57e, #b67b35 55%, #935c22);
@@ -140,6 +155,9 @@
 
 /* ---------- Astrolábio: noite azul, latão polido e carta celeste ---------- */
 :root[data-theme="astrolabio"][data-theme] {
+  --heading-font: "Marcellus SC", "Alegreya Sans", serif;
+  --die: #245084;
+  --die-edge: #f0d9a8;
   --mantine-color-body: #071120;
   --mantine-color-dark-0: #edf3fb;
   --mantine-color-dark-1: #ccdaea;
@@ -203,7 +221,9 @@
   --panel-texture-size: auto;
   --panel-shadow: 0 0 0 1px rgb(141 122 87 / 0.45), 0 8px 18px rgb(0 0 0 / 0.5);
   --column-bg: var(--tx-sky) bottom right / 420px 840px, #0c1c33;
-  --title-size: 17px;
+  --title-size: 18px;
+  --caps-size: 15px;
+  --caps-spacing: 0.02em;
   --title-weight: 400;
   --title-case: none;
   --title-spacing: 0.02em;
@@ -219,6 +239,10 @@
 
 /* ---------- Biombo do mestre: papel, couro costurado e capitular iluminada ---------- */
 :root[data-theme="biombo"][data-theme] {
+  --heading-font: "Almendra", "Alegreya Sans", serif;
+  --die: #8d1f1d;
+  --die-edge: #4d0f0e;
+  --die-ink: #fff4dc;
   --mantine-color-body: #2a120d;
   --mantine-color-white: #fffaf0;
   --mantine-color-bright: #2a1710;
@@ -298,7 +322,9 @@
   --panel-texture-size: 320px 320px;
   --panel-shadow: inset 0 0 0 1px rgb(255 248 226 / 0.35), 0 2px 8px rgb(0 0 0 / 0.55);
   --column-bg: var(--tx-leather) 0 0 / 320px 320px, #2a120d;
-  --title-size: 17px;
+  --title-size: 19px;
+  --caps-size: 16px;
+  --caps-spacing: 0;
   --title-case: none;
   --title-spacing: 0;
   --primary-bg: linear-gradient(#9d2522, #7f1a18);
@@ -465,6 +491,17 @@
 .mantine-ActionIcon-root[data-variant="default"]:not(:disabled):not([data-disabled]) {
   background: var(--plain-bg);
   border-color: var(--plain-edge);
+}
+
+/* Sem poder usar: só o contorno, em vez de um bloco cinza que chama mais que o botão que funciona. */
+.mantine-Button-root:is(:disabled, [data-disabled]):not([data-variant="light"], [data-variant="subtle"]) {
+  background: transparent;
+  border: 1px solid var(--mantine-color-dark-4);
+}
+
+.mantine-ActionIcon-root[data-variant="default"]:is(:disabled, [data-disabled]) {
+  background: transparent;
+  border-color: var(--mantine-color-dark-4);
 }
 
 /* Ligado: a mesma cara na ferramenta do mapa, no seletor e na aba. */
@@ -646,8 +683,45 @@
 
 :root[data-theme="forja"][data-theme] .btn-primary {
   clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
-  padding-inline: 18px;
+  padding-inline: 15px;
   border: 0;
+}
+
+/* Lingote: luz em cima, sombra embaixo e um filete gravado por dentro. */
+:root[data-theme="forja"][data-theme] .btn-primary:not(:disabled):not([data-disabled]) {
+  background-image:
+    linear-gradient(rgb(90 48 12 / 0.55), rgb(90 48 12 / 0.55)), linear-gradient(rgb(90 48 12 / 0.55), rgb(90 48 12 / 0.55)),
+    linear-gradient(#ffe3a6 0 1px, transparent 1px calc(100% - 2px), #5f3710 calc(100% - 2px)), var(--primary-bg) !important;
+  background-size:
+    calc(100% - 26px) 1px,
+    calc(100% - 26px) 1px,
+    auto,
+    auto;
+  background-position:
+    center 3px,
+    center calc(100% - 4px),
+    0 0,
+    0 0;
+  background-repeat: no-repeat;
+  text-shadow: 0 1px 0 rgb(255 228 170 / 0.55);
+}
+
+:root[data-theme="forja"][data-theme] .btn-primary:is(:disabled, [data-disabled]) {
+  background: color-mix(in srgb, var(--mantine-color-dark-4) 50%, transparent);
+  box-shadow: none;
+}
+
+/* Secundário: placa de ferro de cantos cortados, com o sulco gravado por dentro. */
+:root[data-theme="forja"][data-theme] :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  border-color: transparent;
+  border-image: var(--tx-plate) 9 fill / 9px;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-theme="forja"][data-theme]
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]):is(:hover, [aria-expanded="true"]) {
+  border-image-source: var(--tx-plate-hover);
 }
 
 /* O recorte come o contorno de foco: aqui ele vai por dentro. */
@@ -681,6 +755,39 @@
 /* Astrolábio: pílulas, filete de latão na borda das colunas e barras de canto redondo. */
 :root[data-theme="astrolabio"][data-theme] .mantine-Button-root {
   --button-radius: 20px;
+}
+
+/* Latão polido: anel fino por dentro, como a borda graduada de um instrumento. */
+:root[data-theme="astrolabio"][data-theme] .btn-primary:not(:disabled):not([data-disabled]) {
+  box-shadow:
+    inset 0 0 0 2px rgb(255 246 220 / 0.55),
+    inset 0 0 0 3px rgb(110 82 34 / 0.55),
+    0 2px 6px rgb(0 0 0 / 0.45);
+}
+
+:root[data-theme="astrolabio"][data-theme] .btn-primary:not([data-size^="compact"]):not(:disabled):not([data-disabled]) {
+  padding-inline: 24px;
+}
+
+/* uma estrela de quatro pontas em cada lado */
+:root[data-theme="astrolabio"][data-theme] .btn-primary:not([data-size^="compact"]):not(:disabled):not([data-disabled]) .mantine-Button-inner {
+  background:
+    var(--tx-star) left center / 9px 9px no-repeat,
+    var(--tx-star) right center / 9px 9px no-repeat;
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
+
+:root[data-theme="astrolabio"][data-theme] :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  border-color: #8d7a57;
+  background: linear-gradient(#1a3a62, #0f2542);
+  box-shadow: inset 0 1px 0 rgb(207 226 250 / 0.22);
+}
+
+:root[data-theme="astrolabio"][data-theme]
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]):is(:hover, [aria-expanded="true"]) {
+  border-color: #e8c98d;
+  background: linear-gradient(#23497a, #163156);
 }
 
 :root[data-theme="astrolabio"][data-theme] .col.left {
@@ -758,6 +865,15 @@
   --mantine-color-bronze-light-color: var(--mantine-color-bronze-0);
 }
 
+/* Aviso é um bilhete de papel, também quando fica solto sobre o couro (celular). */
+:root[data-theme="biombo"][data-theme] .mantine-Alert-root {
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 10%, #efe1bd);
+}
+
+:root[data-theme="biombo"][data-theme] .mantine-Alert-message {
+  color: var(--mantine-color-text);
+}
+
 /* O grão do couro escuro suja o papel. */
 :root[data-theme="biombo"][data-theme] :is(.game-toast, .token-menu, .more-menu) {
   --grain: none;
@@ -765,6 +881,34 @@
 
 :root[data-theme="biombo"][data-theme] .mantine-Button-root {
   box-shadow: none;
+}
+
+/* Couro tingido com filete a ouro, como a capa de um livro. */
+:root[data-theme="biombo"][data-theme] .btn-primary:not(:disabled):not([data-disabled]) {
+  border-color: #4d0f0e;
+  box-shadow:
+    inset 0 0 0 2px #7f1a18,
+    inset 0 0 0 3px #d9ad58,
+    0 2px 4px rgb(60 20 8 / 0.45);
+}
+
+/* Etiqueta de papel: moldura de tinta dupla. */
+:root[data-theme="biombo"][data-theme] .plaque :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  background: linear-gradient(#f4e8c9, #e2cfa3);
+  box-shadow:
+    inset 0 0 0 2px #efe1bd,
+    inset 0 0 0 3px rgb(122 86 54 / 0.4),
+    0 1px 2px rgb(60 30 10 / 0.35);
+}
+
+:root[data-theme="biombo"][data-theme]
+  .plaque
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]):is(:hover, [aria-expanded="true"]) {
+  border-color: #831b19;
+  box-shadow:
+    inset 0 0 0 2px #fbf2da,
+    inset 0 0 0 3px rgb(131 27 25 / 0.55),
+    0 1px 2px rgb(60 30 10 / 0.35);
 }
 
 :root[data-theme="biombo"][data-theme] .crow:hover,

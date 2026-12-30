@@ -424,7 +424,7 @@ export function ConditionGrid({
 
   return (
     <div ref={attach} className="token-menu token-menu-conditions" style={pos} onContextMenu={(e) => e.preventDefault()}>
-      <Text ff="heading" fz={12} fw={700} tt="uppercase" c="bronze.4" mb={6} style={{ letterSpacing: "0.08em" }}>
+      <Text className="heading-caps" c="bronze.4" mb={6}>
         {t("menu.conditions")}
       </Text>
       <ConditionMedals {...medals} />

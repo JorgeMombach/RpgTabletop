@@ -289,8 +289,8 @@ body {
   background: linear-gradient(#f2d797, #c89a4c);
   box-shadow: 0 2px 4px rgb(0 0 0 / 0.5);
   clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 50%, 100% 100%, 0 100%, 9px 50%);
-  font-family: Cinzel, serif;
-  font-size: 13px;
+  font-family: var(--heading-font);
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: none;
@@ -1874,11 +1874,71 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
 }
 
 /* Atributos na ficha: cada um numa caixinha; clicável rola o teste. */
+.abilities {
+  padding-bottom: 9px;
+}
+
+.ability-cell,
+.ac-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 58px;
+  padding-top: 5px;
+}
+
 .ability-cell {
-  padding: 4px 0;
-  border: 1px solid var(--mantine-color-dark-4);
+  border: 1px solid var(--edge);
   border-radius: var(--mantine-radius-sm);
-  background: var(--mantine-color-dark-7);
+  background: linear-gradient(color-mix(in srgb, var(--mantine-color-bronze-4) 9%, var(--mantine-color-dark-7)), var(--mantine-color-dark-7));
+}
+
+.ability-name {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 14px;
+  color: var(--mantine-color-dimmed);
+}
+
+.ability-mod {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+/* o valor cheio, numa plaquinha presa na borda de baixo */
+.ability-score {
+  position: absolute;
+  bottom: -9px;
+  min-width: 26px;
+  padding: 0 5px;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: var(--mantine-color-dark-6);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ac-cell > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: color-mix(in srgb, var(--mantine-color-bronze-4) 20%, var(--mantine-color-dark-7));
+  stroke: var(--mantine-color-bronze-4);
+  stroke-width: 1.5;
+}
+
+.ac-cell > span {
+  position: relative;
+}
+
+.ac-cell > .ability-name {
+  margin-top: 3px;
+  color: var(--mantine-color-bronze-4);
 }
 
 button:not([data-disabled]):hover > .ability-cell {
@@ -2414,9 +2474,9 @@ button[data-disabled] > .ability-cell {
 
 .init-track-round small {
   margin-bottom: 3px;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--caps-size);
+  letter-spacing: var(--caps-spacing);
+  text-transform: var(--title-case);
   color: var(--mantine-color-dark-2);
 }
 
@@ -2664,12 +2724,17 @@ button[data-disabled] > .ability-cell {
     1;
 }
 
-.mantine-Divider-label {
+/* Título pequeno (divisória, estado vazio, menu do token): maiúsculas só na fonte que se lê bem assim. */
+.mantine-Divider-label,
+.heading-caps {
   font-family: var(--mantine-font-family-headings);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--caps-size);
+  font-weight: var(--title-weight);
+  letter-spacing: var(--caps-spacing);
+  text-transform: var(--title-case);
+}
+
+.mantine-Divider-label {
   color: var(--mantine-color-bronze-4);
 }
 
@@ -3332,10 +3397,10 @@ button[data-disabled] > .ability-cell {
   gap: 6px;
   margin: 0 0 4px;
   font-family: var(--mantine-font-family-headings);
-  font-size: 12px;
+  font-size: var(--caps-size);
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: var(--caps-spacing);
+  text-transform: var(--title-case);
   color: var(--mantine-color-bronze-4);
 }
 
@@ -3833,10 +3898,10 @@ button[data-disabled] > .ability-cell {
 }
 .journal-group {
   font-family: var(--mantine-font-family-headings);
-  font-size: 12px;
+  font-size: var(--caps-size);
   font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  letter-spacing: var(--caps-spacing);
+  text-transform: var(--title-case);
   color: var(--mantine-color-dimmed);
   padding: 10px 6px 4px;
 }
@@ -4077,6 +4142,7 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
 /* Ataques da ficha: um clique rola. */
 .attack-btn {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -4088,9 +4154,294 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
   color: var(--mantine-color-text);
 }
 
-.attack-btn > svg {
+.attack-btn > svg,
+.attack-card > :first-child > svg {
   flex: none;
   color: var(--mantine-color-bronze-4);
+}
+
+/* Ataque na ficha: nome e o que dá para rolar numa placa só. */
+.attack-card {
+  padding: 8px 10px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-7);
+}
+
+.roll-stats,
+.roll-stats > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.roll-stats {
+  gap: 10px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+}
+
+.roll-stats > span {
+  gap: 4px;
+}
+
+/* ---------- Dados com a forma de cada um (DieIcon.tsx), na cor do tema ---------- */
+.die {
+  flex: none;
+  display: block;
+  overflow: visible;
+}
+
+.die-body {
+  fill: var(--die);
+  stroke: var(--die-edge);
+}
+
+.die-facet {
+  stroke: var(--die-edge);
+  stroke-width: 2.2;
+}
+
+.die-facet.t1 {
+  fill: rgb(255 255 255 / 0.2);
+}
+
+.die-facet.t2 {
+  fill: rgb(255 255 255 / 0.34);
+}
+
+.die-facet.t3 {
+  fill: rgb(255 255 255 / 0.06);
+}
+
+.die-facet.t4 {
+  fill: rgb(0 0 0 / 0.16);
+}
+
+.die-facet.t5 {
+  fill: rgb(0 0 0 / 0.32);
+}
+
+/* Com número, as arestas somem atrás dele: fica a silhueta com a luz de leve. */
+.die.with-value .die-facet {
+  stroke: none;
+  fill-opacity: 0.45;
+}
+
+.die-value {
+  fill: var(--die-ink);
+  font-family: var(--mantine-font-family);
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.die.crit {
+  --die: #e9bd4f;
+  --die-edge: #fff0b8;
+  --die-ink: #2a1d05;
+}
+
+.die.fumble {
+  --die: #a3262a;
+  --die-edge: #ffb3a4;
+  --die-ink: #ffffff;
+}
+
+.die.dropped {
+  opacity: 0.5;
+}
+
+.die-strike {
+  fill: none;
+  stroke: var(--mantine-color-text);
+  stroke-width: 6;
+}
+
+/* No botão, o dado acompanha a cor do texto: o principal já é cheio de cor. */
+.btn-primary .die {
+  --die: var(--primary-ink);
+  --die-edge: var(--primary-ink);
+}
+
+.btn-primary:is(:disabled, [data-disabled]) .die {
+  --die: currentColor;
+  --die-edge: currentColor;
+}
+
+.btn-primary .die-body {
+  fill-opacity: 0.16;
+}
+
+.btn-primary .die-facet {
+  fill: none;
+}
+
+/* Dados soltos: um botão por dado, com o d20 em destaque. */
+.die-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 62px;
+  border: 1px solid var(--mantine-color-dark-4);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--mantine-color-dark-7);
+  color: var(--mantine-color-text);
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    border-color 120ms,
+    background 120ms;
+}
+
+.die-btn.wide {
+  grid-column: span 2;
+  flex-direction: row;
+  gap: 10px;
+  font-size: var(--mantine-font-size-md);
+}
+
+.die-btn .die {
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45));
+  transition: transform 180ms;
+}
+
+.die-btn:not(:disabled):hover {
+  border-color: var(--mantine-color-bronze-4);
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 12%, var(--mantine-color-dark-7));
+}
+
+.die-btn:not(:disabled):hover .die {
+  transform: rotate(-12deg) scale(1.08);
+}
+
+.die-btn:not(:disabled):active .die {
+  transform: rotate(20deg) scale(0.94);
+}
+
+.die-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.reduce-fx .die-btn .die {
+  transition: none;
+  transform: none !important;
+}
+
+.init-value {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  min-height: 32px;
+}
+
+.init-value:disabled {
+  cursor: default;
+}
+
+.log-die {
+  display: inline-flex;
+  align-items: flex-end;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Total da rolagem: o que se procura no log, numa placa na cor do que foi rolado. */
+.roll-total-box {
+  --roll: var(--mantine-color-bronze-4);
+  min-width: 52px;
+  padding: 4px 8px;
+  border: 1px solid color-mix(in srgb, var(--roll) 55%, transparent);
+  border-radius: var(--mantine-radius-sm);
+  background: color-mix(in srgb, var(--roll) 13%, transparent);
+  color: var(--mantine-color-text);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.roll-total-box.damage {
+  --roll: var(--mantine-color-red-4);
+}
+
+.roll-total-box.heal {
+  --roll: var(--mantine-color-copper-4);
+}
+
+.roll-total-box.crit {
+  --roll: var(--gold);
+  color: var(--gold);
+}
+
+.roll-total-box.fumble {
+  --roll: var(--mantine-color-red-4);
+  color: var(--mantine-color-red-4);
+}
+
+/* Vida: o número que mais se olha é o maior do painel. */
+.hp-heart {
+  flex: none;
+  color: var(--mantine-color-red-5);
+}
+
+.hp-now {
+  display: inline-block;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 36px;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.hp-max {
+  align-self: flex-end;
+  padding-bottom: 3px;
+  font-size: 20px;
+  line-height: 24px;
+  color: var(--mantine-color-dimmed);
+  white-space: nowrap;
+}
+
+/* Dano e cura continuam vermelho e verde antes de digitar o valor: só mais apagados. */
+:is(.hp-hurt, .hp-mend) {
+  flex: none;
+  padding-inline: 8px;
+}
+
+:is(.hp-hurt, .hp-mend) .mantine-Button-section {
+  margin-inline-end: 5px;
+}
+
+.hp-amount {
+  container-type: inline-size;
+  margin-top: 4px;
+}
+
+/* Coluna na largura mínima: ficam as palavras, sem os ícones. */
+@container (max-width: 225px) {
+  :is(.hp-hurt, .hp-mend) .mantine-Button-section {
+    display: none;
+  }
+}
+
+.hp-value {
+  margin-inline: -4px -2px;
+}
+
+.mantine-Button-root.hp-hurt:disabled,
+.mantine-Button-root.hp-mend:disabled {
+  background: var(--button-bg);
+  color: var(--button-color);
+  opacity: 0.6;
+}
+
+.condition-chip svg {
+  display: block;
 }
 
 .attack-btn:not(:disabled):hover {
@@ -4211,6 +4562,12 @@ body:has(.map-zoom) .tour-offer {
  */
 @media (hover: none) {
   html:has(.mobile-shell) {
+    .hp-value,
+    .hp-amount .mantine-ActionIcon-root {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
     & .mantine-ActionIcon-root {
       --ai-size-sm: 40px;
       --ai-size-md: 40px;

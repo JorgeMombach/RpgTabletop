@@ -227,7 +227,7 @@ export function TourLayer() {
           />
         )}
         <Group gap={6} wrap="nowrap">
-          <Text ff="heading" fw={700} size="xs" c="bronze.4" tt="uppercase" truncate style={{ flex: 1, letterSpacing: "0.08em" }}>
+          <Text className="heading-caps" c="bronze.4" truncate style={{ flex: 1 }}>
             {t(trail.name)}
           </Text>
           <Text size="xs" c="dimmed">

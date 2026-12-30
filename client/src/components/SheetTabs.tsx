@@ -52,9 +52,11 @@ import {
 import { useLang, useT, type MessageKey } from "../i18n";
 import { useRollLock } from "../rollLock";
 import { attacksOf, itemWithQty } from "../weapons";
+import { mainDie } from "../dieShapes";
 import { doubleDice } from "./DicePanel";
 import { askAttackConflicts, askItemConflicts, askResourceConflicts, askRollConflicts, combatantNow } from "./EditConflict";
 import { DamageRollButton } from "./DamageRollButton";
+import { DieIcon } from "./DieIcon";
 import { AimButton } from "./AimButton";
 import { AttackRollButton } from "./AttackRollButton";
 import { ElementSelect } from "./ElementSelect";
@@ -431,9 +433,10 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
           <AttackForm key={a.id} c={c} attack={a} onDone={() => setEditing(null)} />
         ) : (
           // Nome numa linha e os botões de rolar embaixo: cabe na coluna estreita sem cortar o nome.
-          <Stack key={a.id} gap={4}>
+          <Stack key={a.id} gap={6} className="attack-card">
             <Group gap={6} wrap="nowrap">
-              <Text size="sm" fw={600} truncate title={a.name} style={{ flex: 1, minWidth: 0 }}>
+              <IconSword size={16} aria-hidden />
+              <Text size="sm" fw={700} truncate title={a.name} style={{ flex: 1, minWidth: 0 }}>
                 {a.name}
               </Text>
               {/* Arma empunhada do inventário: guarda-se (ou apaga) pela aba Itens. */}
@@ -463,8 +466,8 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
                 </Tooltip>
               )}
             </Group>
-            <Group gap={6} wrap="nowrap">
-              {a.bonus !== undefined && <AttackRollButton c={c} name={a.name} bonus={a.bonus} disabled={!editable} element={a.element} />}
+            <Group gap={6}>
+              {a.bonus !== undefined && <AttackRollButton c={c} name={a.name} bonus={a.bonus} disabled={!editable} element={a.element} labelled />}
               {a.damage && (
                 <>
                   <Tooltip label={tip(t("sheet.attacks.rollDamage"))}>
@@ -473,9 +476,10 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
                       variant="default"
                       disabled={!editable}
                       data-disabled={lock.blocked || undefined}
+                      leftSection={<DieIcon faces={mainDie(a.damage) ?? 6} size={16} />}
                       onClick={roll({ expr: a.damage, kind: "damage", name: a.name }, { name: a.name, element: a.element, spell: false })}
                     >
-                      {a.damage}
+                      {t("magic.damage")} {a.damage}
                     </Button>
                   </Tooltip>
                   <Tooltip label={tip(t("sheet.attacks.rollCrit", { expr: doubleDice(a.damage) }))}>
@@ -501,7 +505,7 @@ function AttacksSection({ c, editable, gm }: { c: Combatant; editable: boolean; 
       )}
       {adding && <AttackForm c={c} onDone={() => setAdding(false)} />}
       {editable && !adding && (
-        <Button variant="default" onClick={() => setAdding(true)}>
+        <Button variant="default" style={{ alignSelf: "flex-start" }} onClick={() => setAdding(true)}>
           {t("sheet.attacks.add")}
         </Button>
       )}

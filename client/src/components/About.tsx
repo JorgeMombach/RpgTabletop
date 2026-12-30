@@ -32,6 +32,9 @@ const CREDITS: { name: string; url: string; license: string; use: MessageKey }[]
   },
   { name: "node-qrcode", url: "https://github.com/soldair/node-qrcode", license: "MIT", use: "about.use.qr" },
   { name: "Alegreya Sans", url: "https://fonts.google.com/specimen/Alegreya+Sans", license: "SIL OFL 1.1", use: "about.use.font" },
+  { name: "Grenze Gotisch", url: "https://fonts.google.com/specimen/Grenze+Gotisch", license: "SIL OFL 1.1", use: "about.use.titles" },
+  { name: "Marcellus SC", url: "https://fonts.google.com/specimen/Marcellus+SC", license: "SIL OFL 1.1", use: "about.use.titles" },
+  { name: "Almendra", url: "https://fonts.google.com/specimen/Almendra", license: "SIL OFL 1.1", use: "about.use.titles" },
   { name: "Cinzel", url: "https://fonts.google.com/specimen/Cinzel", license: "SIL OFL 1.1", use: "about.use.titles" },
   { name: "MedievalSharp (Wojciech Kalinowski)", url: "https://fonts.google.com/specimen/MedievalSharp", license: "SIL OFL 1.1", use: "about.use.logo" },
 ];

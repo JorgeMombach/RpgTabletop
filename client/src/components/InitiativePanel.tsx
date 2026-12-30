@@ -1,10 +1,9 @@
-import { ActionIcon, Badge, Box, Button, Checkbox, Divider, Group, Menu, NumberInput, Stack, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Badge, Button, Checkbox, Divider, Group, Menu, NumberInput, Stack, Text, Tooltip, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import {
   IconCaretRightFilled,
   IconChevronDown,
   IconChevronUp,
   IconClockPause,
-  IconDice5,
   IconDots,
   IconFlagOff,
   IconPlayerTrackNext,
@@ -20,7 +19,8 @@ import { confirmEndCombat, confirmRerollAll, removeFallen } from "../commands";
 import { isPlaced } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
-import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
+import { CombatantAvatar } from "./CombatantAvatar";
+import { DieIcon } from "./DieIcon";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
 import { StoreyTag } from "./StoreyTag";
@@ -94,7 +94,12 @@ export function InitiativePanel({ state }: { state: ClientState }) {
           ) : (
             <>
               <Tooltip label={inField === 0 ? t("init.rollMobsNone") : t("init.rollMobsTip")}>
-                <Button variant="default" disabled={inField === 0} leftSection={<IconDice5 size={14} />} onClick={() => act("init:rollMobs", { grouped })}>
+                <Button
+                  variant="default"
+                  disabled={inField === 0}
+                  leftSection={<DieIcon faces={20} size={16} />}
+                  onClick={() => act("init:rollMobs", { grouped })}
+                >
                   {t("init.rollMobs")}
                 </Button>
               </Tooltip>
@@ -154,7 +159,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
           <Stack gap={6}>
             {/* Personagem com invocações: um dado por criatura, sem clicar em cada uma (B-84). */}
             {!gm && pending.length > 1 && (
-              <Button variant="default" leftSection={<IconDice5 size={14} />} onClick={() => void rollAll()}>
+              <Button variant="default" leftSection={<DieIcon faces={20} size={16} />} onClick={() => void rollAll()}>
                 {t("init.rollAll", { n: pending.length })}
               </Button>
             )}
@@ -200,7 +205,7 @@ function CombatMenu({ state, onReroll, onEnd }: { state: ClientState; onReroll: 
             </Menu.Sub.Dropdown>
           </Menu.Sub>
         )}
-        <Menu.Item leftSection={<IconDice5 size={14} />} title={t("init.rerollTip")} onClick={onReroll}>
+        <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rerollTip")} onClick={onReroll}>
           {t("init.reroll")}
         </Menu.Item>
         <Menu.Divider />
@@ -243,17 +248,15 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
       onDoubleClick={() => openSheet(head.id)}
     >
       <Group gap={4} wrap="nowrap">
-        <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
-          {current && <IconCaretRightFilled size={12} />}
-        </Text>
-        <Box w={8} h={8} bg={head.color} style={{ borderRadius: 2, flex: "none" }} aria-hidden />
+        <CombatantAvatar c={head} size={28} />
+        {current && <IconCaretRightFilled size={14} color="var(--mantine-color-bronze-4)" style={{ flex: "none" }} aria-label={t("init.onTurn")} />}
         <Text size="sm" fw={current ? 600 : 400} truncate title={members.map((c) => c.name).join(", ")} style={{ flex: 1, minWidth: 0 }}>
           {name}
         </Text>
         <Tooltip label={t("init.groupTip", { n: members.length })}>
-          <Text size="sm" fw={700} miw={36} ta="center">
-            {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : head.initHidden ? "—" : head.initiative}
-          </Text>
+          <span className="init-value">
+            <InitDie value={head.initHidden ? "—" : (head.initiative ?? "")} rolling={rolling} />
+          </span>
         </Tooltip>
         <Tooltip label={open ? t("init.groupClose") : t("init.groupOpen")}>
           <ActionIcon
@@ -271,6 +274,23 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
       </Group>
       {open && <ol className="init-list init-sub">{children}</ol>}
     </li>
+  );
+}
+
+/** O valor da iniciativa dentro de um d20; enquanto o dado rola, ele gira sem número. */
+function InitDie({ value, rolling }: { value: string | number; rolling: boolean }) {
+  const t = useT();
+  if (rolling)
+    return (
+      <span className="init-held" role="img" aria-label={t("init.rolling")}>
+        <DieIcon faces={20} size={32} />
+      </span>
+    );
+  return (
+    <>
+      <DieIcon faces={20} size={32} value={value} />
+      <VisuallyHidden>{value}</VisuallyHidden>
+    </>
   );
 }
 
@@ -308,16 +328,8 @@ function InitRow(props: {
       onDoubleClick={stop(() => openSheet(c.id))}
     >
       <Group gap={4} wrap="nowrap">
-        <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
-          {current && <IconCaretRightFilled size={12} />}
-        </Text>
-        <Box
-          w={8}
-          h={8}
-          bg={c.color}
-          style={{ borderRadius: c.type === "mob" ? 2 : "50%", clipPath: c.type === "npc" ? HEX_CLIP : undefined, flex: "none" }}
-          aria-hidden
-        />
+        <CombatantAvatar c={c} size={28} />
+        {current && <IconCaretRightFilled size={14} color="var(--mantine-color-bronze-4)" style={{ flex: "none" }} aria-label={t("init.onTurn")} />}
         <Text size="sm" fw={current ? 600 : 400} truncate title={c.name} style={{ flex: 1, minWidth: 0 }}>
           {c.name}
           {mine && (
@@ -351,9 +363,9 @@ function InitRow(props: {
                 : (c.initRoll !== null ? `d20: ${c.initRoll}` : t("init.typed")) + (editable ? ` · ${t("init.clickEdit")}` : "")
             }
           >
-            <Button variant="subtle" color="gray" size="compact-sm" fw={700} miw={36} disabled={!editable} onClick={stop(() => setEditing(c.initiative ?? ""))}>
-              {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : c.initHidden ? "—" : c.initiative}
-            </Button>
+            <UnstyledButton className="init-value" disabled={!editable} onClick={stop(() => setEditing(c.initiative ?? ""))}>
+              <InitDie value={c.initHidden ? "—" : (c.initiative ?? "")} rolling={rolling} />
+            </UnstyledButton>
           </Tooltip>
         )}
 
@@ -367,7 +379,7 @@ function InitRow(props: {
                 </ActionIcon>
               </Menu.Target>
               <Menu.Dropdown>
-                <Menu.Item leftSection={<IconDice5 size={14} />} title={t("init.rollAgainTip")} onClick={() => void act("init:roll", { id: c.id })}>
+                <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rollAgainTip")} onClick={() => void act("init:roll", { id: c.id })}>
                   {t("init.rollAgain")}
                 </Menu.Item>
                 <Menu.Item
@@ -385,9 +397,9 @@ function InitRow(props: {
           </span>
         )}
       </Group>
-      <StoreyTag c={c} indent={26} />
+      <StoreyTag c={c} indent={34} />
       {c.conditions.length > 0 && (
-        <Text size="xs" c="bronze.4" truncate pl={26} title={c.conditions.map(fmtCondition).join(", ")}>
+        <Text size="xs" c="bronze.4" truncate pl={34} title={c.conditions.map(fmtCondition).join(", ")}>
           {c.conditions.map(fmtCondition).join(" · ")}
         </Text>
       )}
@@ -427,7 +439,7 @@ function PendingRow({ c }: { c: CombatantView }) {
       </Tooltip>
       <Tooltip label={t("init.rollTip")}>
         <ActionIcon variant="default" size="md" aria-label={t("init.rollOf", { name: c.name })} onClick={() => act("init:roll", { id: c.id })}>
-          <IconDice5 size={16} />
+          <DieIcon faces={20} size={18} />
         </ActionIcon>
       </Tooltip>
     </Group>

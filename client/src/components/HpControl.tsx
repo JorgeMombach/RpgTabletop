@@ -1,5 +1,15 @@
 import { ActionIcon, Badge, Button, Group, Menu, NumberInput, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconArrowBackUp, IconArrowBigUpLine, IconDots, IconHeartFilled, IconShieldHalf, IconX } from "@tabler/icons-react";
+import {
+  IconArrowBackUp,
+  IconArrowBigUpLine,
+  IconDots,
+  IconDroplet,
+  IconHeartBroken,
+  IconHeartFilled,
+  IconHeartPlus,
+  IconShieldHalf,
+  IconX,
+} from "@tabler/icons-react";
 import type { Combatant } from "@rpg/shared";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
@@ -52,10 +62,10 @@ export function HpAmountRow({
   const t = useT();
   const empty = !Math.trunc(Number(amount));
   return (
-    <Group gap="xs" wrap="nowrap">
+    <Group gap="xs" wrap="nowrap" className="hp-amount">
       <NumberInput
         flex={1}
-        miw={56}
+        miw={48}
         min={1}
         allowDecimal={false}
         allowNegative={false}
@@ -67,10 +77,10 @@ export function HpAmountRow({
         }}
         aria-label={t("hp.amountLabel")}
       />
-      <Button color="red" variant="light" onClick={() => onApply(-1)} disabled={empty}>
+      <Button className="hp-hurt" color="red" variant="light" leftSection={<IconDroplet size={16} />} onClick={() => onApply(-1)} disabled={empty}>
         {t("hp.damage")}
       </Button>
-      <Button color="copper" variant="light" onClick={() => onApply(1)} disabled={empty}>
+      <Button className="hp-mend" color="copper" variant="light" leftSection={<IconHeartPlus size={16} />} onClick={() => onApply(1)} disabled={empty}>
         {t("hp.heal")}
       </Button>
       {more}
@@ -110,11 +120,12 @@ export function HpControl({ c }: { c: Combatant }) {
 
   return (
     <Stack gap="xs">
-      <Group gap={6} align="baseline" wrap="nowrap">
+      <Group gap={6} align="center" wrap="nowrap" className="hp-line">
+        {down ? <IconHeartBroken size={24} className="hp-heart" aria-hidden /> : <IconHeartFilled size={24} className="hp-heart" aria-hidden />}
         {editing === null ? (
           <Tooltip label={t("hp.editTip")}>
             <UnstyledButton className="hp-value" onClick={() => setEditing(c.hp)}>
-              <Text key={pulse.pulseKey} fz={24} fw={700} lh={1.1} className={pulse.className}>
+              <Text key={pulse.pulseKey} span className={`hp-now ${pulse.className ?? ""}`}>
                 {c.hp}
               </Text>
             </UnstyledButton>
@@ -136,7 +147,7 @@ export function HpControl({ c }: { c: Combatant }) {
             />
           </form>
         )}
-        <Text size="lg" c="dimmed">
+        <Text span className="hp-max">
           / {c.hpMax}
         </Text>
         {c.tempHp !== undefined && (

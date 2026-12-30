@@ -41,7 +41,11 @@ Campos de texto ficam um tom **abaixo** do painel (`#15121A`), para parecerem "a
 | Texto de interface | **Alegreya Sans** | 400 · 14 |
 | Dicas e rótulos | Alegreya Sans | 400 · 12 |
 
-Cinzel **só** em títulos (nunca em botões ou texto corrido). Escala 12/14/16/20/24; espaçamentos em múltiplos de 4 px.
+Cinzel **só** em títulos (nunca em botões ou texto corrido). Escala 13/15/17/20/24 (mínimo de 12 px em selos); espaçamentos em múltiplos de 4 px.
+
+**Fonte de título por tema** (B-104, `--heading-font`): Grimório, Cinzel; Forja, Grenze Gotisch; Astrolábio, Marcellus SC; Biombo, Almendra. Caixa alta só na Cinzel e na Marcellus (`--title-case`): as outras não se leem assim. Título pequeno (divisória, estado vazio) usa a classe `heading-caps`. Os algarismos são sempre alinhados (`lining-nums`); a Alegreya os traz com subida e descida.
+
+**Dados** (`components/DieIcon.tsx`, formas em `dieShapes.ts`): cada dado com a silhueta dele, na cor do tema (`--die`, `--die-edge`, `--die-ink`). Usar no lugar do dado genérico sempre que se souber qual é; `mainDie(fórmula)` diz qual representa uma fórmula. Com `value`, mostra o número que saiu.
 
 ## Componentes
 

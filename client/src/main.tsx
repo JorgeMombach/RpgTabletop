@@ -1,9 +1,12 @@
 import "@fontsource/alegreya-sans/400.css";
 import "@fontsource/alegreya-sans/500.css";
 import "@fontsource/alegreya-sans/700.css";
+import "@fontsource/almendra/700.css";
 import "@fontsource/cinzel/400.css";
 import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
+import "@fontsource/grenze-gotisch/600.css";
+import "@fontsource/marcellus-sc/400.css";
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
 import { MantineProvider, mergeThemeOverrides } from "@mantine/core";

@@ -1,7 +1,7 @@
 import { ActionIcon, Box, Button, Group, Paper, Popover, Stack, Switch, Text, TextInput, Tooltip } from "@mantine/core";
 import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react";
 import { LIMITS } from "@rpg/shared";
-import { useState, type FormEvent } from "react";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { setDicePrefs, useApp } from "../store";
@@ -45,7 +45,13 @@ export function PauseOverlay({ pause, gm }: { pause: { message: string } | null;
         <span className="plaque-rivets" aria-hidden />
         <Stack gap={6} align="center">
           <IconPlayerPause size={28} color="var(--mantine-color-bronze-4)" />
-          <Text ff="heading" fw={700} fz={20} c="bronze.4" tt="uppercase" style={{ letterSpacing: "0.12em" }}>
+          <Text
+            ff="heading"
+            fw={700}
+            fz={20}
+            c="bronze.4"
+            style={{ textTransform: "var(--title-case)", letterSpacing: "var(--title-spacing)" } as CSSProperties}
+          >
             {t("pause.title")}
           </Text>
           {pause.message && (
