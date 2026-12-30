@@ -374,7 +374,7 @@ export const en: Partial<Messages> = {
   "aim.targets": "{n} targets",
   "aim.tap": "Tap whoever you want to attack.",
   "aim.clear": "Clear targets",
-  "aim.otherStorey": "{name} is on {storey}. You can't aim across storeys.",
+  "aim.otherStorey": "{name} is on {storey}. You can only aim at someone on the storey you are viewing.",
   "aim.markedArea": "Everyone in the marked area becomes a target of the damage: {n}.",
   "log.hit": "Hit",
   "log.miss": "Miss",

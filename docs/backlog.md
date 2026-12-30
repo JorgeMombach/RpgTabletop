@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.27**, com o B-103 (feito), o B-102 e o B-104 (escolha do dono, 2026-12-29), depois da 2.26.0, fechada em 2026-12-29 (itens em [historico/backlog-2.26.md](historico/backlog-2.26.md)). Entram nela as correções que saírem do teste do dono na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.28**, com itens a escolher pelo dono, depois da 2.27.0, fechada em 2026-12-29 (itens em [historico/backlog-2.27.md](historico/backlog-2.27.md)). Entram nela as correções que saírem do teste do dono na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -56,40 +56,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-102 — Sobras do QA da sessão inteira (M) · feito, na branch feat/ajustes-2.27
-- **Por quê:** o QA de fechamento da fase 1 dos andares achou um bug antigo e atritos de uso ([relatório](testes/qa/2026-12-29-sessao-inteira.md)). Nenhum vem dos andares.
-- **Bug:** *Pôr no mapa* do catálogo, aberto pelo *+* do painel *Mobs*, cria os mobs e não pede onde pôr. No painel *Bestiário* já funciona, desde a 2.22.
-- **Fluxos que mais atrapalharam:** no painel *Dados*, Enter rola a cura como dano; a masmorra coberta fica no breu até ligar *Visão dos personagens*; o jogador caído não é avisado do teste contra a morte; a arma do baú não aparece em *Ataques* sem *Empunhar*.
-- **Pronto quando:** os itens escolhidos resolvidos, com foto de antes e depois.
-- **Testes:** em tela, mestre e jogador; o bug, pelos dois caminhos do catálogo.
-- **Onde mexer:** `client/src/components/BestiaryPanel.tsx` (`BestiaryModal`) para o bug; os outros, conforme a escolha.
-- **Notas:** plano aprovado pelo dono em 2026-12-29. Feito: o bug (`enter`, em `BestiaryModal`); seletor *Dano* | *Cura* no painel *Dados*, que volta a *Dano* depois de rolar; `vision` em `scene:generate`, marcada na janela (a IA e quem não manda o campo ficam como antes); aviso do caído (`downedNews.ts`, testável, e `downedNotice.ts`); arma guardada em *Ataques* (`stowedWeapons`). O resultado do teste contra a morte continua marcado à mão (ADR-06).
-
-### B-103 — Sobras do QA dos andares (M) · feito, na branch feat/ajustes-2.27
-- **Por quê:** o QA com o grupo dividido ([relatório](testes/qa/2026-12-29-andares.md)) fechou sem trava nem vazamento, e os 7 bugs já foram corrigidos. Sobraram caminhos longos ou pouco claros.
+### B-105 — Sobras do QA da 2.27 (M) · plano a aprovar
+- **Por quê:** o [QA curto da 2.27](testes/qa/2026-12-29-curto-2-27.md) fechou sem trava nem vazamento, mas se perdeu nestes pontos.
 - **Para escolher:**
-  - **Fazer um porão:** *Criar embaixo* no menu do andar, contorno do andar de cima para alinhar, e o mestre enxergar melhor num *Lugar fechado* enquanto desenha. É o maior dos achados. **Feito (v2.26.0)**, fase 6 em [design/andares.md](design/andares.md).
-  - **Seguir a vez entre andares:** clicar em alguém de outro andar, na lista ou na iniciativa, leva ao andar dele; *Câmera segue a vez* diz que troca de andar.
-  - **Avisos:** o jogador saber que o mestre o levou a outro andar; o *Olhem aqui* dizer quem não viu; apagar um andar avisar das escadas que levam a ele.
-  - **Escada para quem joga:** clicar nela de longe diz que é preciso pisar.
-  - **Andares com o mesmo nome:** diferenciar em *Levar ao andar…* e no Ctrl+K.
-- **Pronto quando:** as três fases do [desenho](design/andares.md#sobras-do-qa-b-103) feitas, com foto de antes e depois.
-- **Testes:** os de cada fase; no fim, repetir o circuito `andares` do QA.
-- **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
-- **Notas:** plano aprovado pelo dono em 2026-12-29, com as quatro recomendações. **As três fases feitas** (seguir a vez; avisos; escada de longe e nomes repetidos). O [QA de novo](testes/qa/2026-12-29-andares-2.md) achou 3 bugs, já corrigidos: `stairEndCell` (`shared/src/stair.ts`) dá a casa de cada ponta, e `SceneFade` (`client/src/map/ground/sceneFade.ts`) só termina a troca de luz com ela desenhada. O resto foi para o B-104. Fora do item: o QA também se perdeu para abrir o telão.
-
-### B-104 — Sobras do segundo QA dos andares (M) · feito, na branch feat/ajustes-2.27
-- **Por quê:** o [segundo QA](testes/qa/2026-12-29-andares-2.md) fechou sem trava nem vazamento, mas ainda se perdeu nestes pontos.
-- **Para escolher:**
-  - **Levar sem escada:** avisar que a pessoa caiu fora das paredes, ou deixar clicar onde pôr.
-  - **Ligar a escada:** *Sobe* e *Desce* já sugerirem o andar vizinho; o painel não cobrir a escada.
-  - **Ctrl+K:** *Ver como jogador*, e o andar atual com "você está aqui".
-  - **Mirar:** dizer que a mira não vale entre andares.
-  - **Pequenos:** clicar em alguém da lista *Sem iniciativa* escolher; duplo clique para renomear o andar; aviso de nome cortado; aviso do rodapé por cima do menu do andar; porão mais claro para o mestre fora do *Construir*.
+  - **Cura no inimigo:** o alvo do ataque continua marcado ao trocar para *Cura*. É o mais perigoso.
+  - **Mirar pelas listas:** com a mira ligada, clicar na lista ou na faixa marcar o alvo, como no mapa.
+  - **Colocar no mapa** sem cair do outro lado da parede.
+  - **Dano da jogadora:** aviso com botão para o mestre, como a cura.
+  - **Quem cai:** avisar também o grupo.
+  - **Escada embaixo da bruma do mestre:** aparecer melhor.
+  - **Pequenos:** dica de Ctrl + clique; *vida já cheia* na cura; casa de chegada ocupada; painéis da jogadora que mudam de altura; porão escuro sugerir a tocha.
 - **Pronto quando:** o que o dono escolher, com foto de antes e depois.
 - **Testes:** os de cada ponto.
-- **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `client/src/palette/commandList.ts`.
-- **Notas:** plano aprovado pelo dono em 2026-12-29, com todos os pontos. Feito; como ficou em [design/andares.md](design/andares.md#sobras-do-segundo-qa-b-104).
+- **Onde mexer:** `client/src/aim.ts`, `client/src/map/geometry.ts` (`placeFor`), `client/src/healNotice.ts`, `client/src/downedNotice.ts`, `client/src/map/ground/fogShader.ts`.
+- **Notas:** —
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · em espera (dono, 2026-12-29: grande para o valor que entrega)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

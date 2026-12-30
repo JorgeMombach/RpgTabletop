@@ -130,6 +130,7 @@ Os roteiros de teste do dono, por versão, ficam em [testes/](testes/): [2.17](t
 
 ### Interface
 - [x] **Aviso de cura fica na tela depois de aplicada pelo log:** *Falta aplicar* (`client/src/healNotice.ts`) só some pelo tempo ou no X; clicar nele depois responde "já recebeu essa rolagem". Aparece mais com *Aplicar em todos* (B-87).
+- [ ] **Aviso de jogo pausado cobre parte da lista de andares** aberta, no mestre, em 1280 × 800; o cartão dos dados também passa por cima (QA de 2026-12-29).
 - [x] **Efeito de quem já saiu da batalha não acaba sozinho** **Resolvido no B-84.** (visto no código, não testado): a duração conta na vez do conjurador (`tickCasterEffects`) e, sem ele, ninguém desconta; `tickRoundEffects` (`server/src/actions/effects.ts`) só conta os sem conjurador. Ao salvar e abrir, volta a contar.
 - [x] **Esc numa confirmação sobre o mapa do mundo pode fechar a janela de baixo também** **Resolvido no B-84.** (não testado; corrigido na ficha e no diário, B-84): `WorldMapWindow.tsx` olha `useModals().modals.length`. Usar `useQuestionOpen()`.
 - [ ] **Outros seletores também seguram as teclas do mapa:** os demais `SegmentedControl` do app têm o defeito corrigido no *Preparar/Jogar* (o clique deixa o foco no rádio, e `typingOrDialog`, em `Shortcuts.tsx`, ignora as teclas). O conserto de lá é o `releaseMouseFocus` de `GmTabs.tsx`; ver se cabe um só para todos. Achado em 2026-12-24. **Atualização (2026-12-29):** desde o B-84 só as setas ficam presas; as letras já passam (`CLICK_INPUTS`, em `Shortcuts.tsx`).

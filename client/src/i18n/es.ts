@@ -378,7 +378,7 @@ export const es: Partial<Messages> = {
   "aim.targets": "{n} objetivos",
   "aim.tap": "Toca a quien quieras atacar.",
   "aim.clear": "Quitar objetivos",
-  "aim.otherStorey": "{name} está en el piso {storey}. No se puede apuntar entre pisos.",
+  "aim.otherStorey": "{name} está en el piso {storey}. Solo se puede apuntar a quien está en el piso que estás viendo.",
   "aim.markedArea": "Quienes están en el área marcada son objetivos del daño: {n}.",
   "log.hit": "Acertó",
   "log.miss": "Falló",

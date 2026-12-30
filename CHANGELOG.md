@@ -6,6 +6,8 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 
 ## [Não lançado]
 
+## [2.27.0] - 2026-12-29
+
 ### Adicionado
 
 - **Ir até quem está em outro andar:** na faixa da iniciativa, no topo do mapa, clicar em alguém de outro andar leva a tela até lá. Em *Iniciativa*, *Mobs*, *NPCs* e *Aliados*, o nome do andar embaixo da pessoa faz o mesmo; o resto da linha só escolhe, como antes. O jogador só vai aos andares onde tem aliado dele.
@@ -29,7 +31,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - No painel *Dados*, um seletor *Dano* | *Cura* diz o que o campo rola, no botão e no Enter. Antes, o Enter sempre rolava dano, e a cura só saía pelo coração.
 - *Levar ao andar…* mostra o andar escolhido e espera o clique onde a pessoa chega; o grupo mantém a formação em volta do primeiro. *Na mesma casa* faz como antes, e Esc desiste.
 - Andar ou cena marcados como *Lugar fechado* ficam um pouco mais claros na tela do mestre, mesmo sem construir. Para os jogadores, nada muda.
-- Com a mira ligada, clicar nas listas em quem está em outro andar explica que a mira não vale entre andares.
+- Com a mira ligada, clicar nas listas em quem está em outro andar explica que a mira só marca quem está no andar à vista.
 
 ### Corrigido
 
@@ -958,7 +960,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...HEAD
+[2.27.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...v2.27.0
 [2.26.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...v2.26.0
 [2.25.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.24.0...v2.25.0
 [2.24.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.23.0...v2.24.0

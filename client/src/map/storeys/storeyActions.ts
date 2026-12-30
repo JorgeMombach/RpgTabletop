@@ -97,8 +97,8 @@ export async function visitCombatant(combatantId: string, storeyId: string) {
 }
 
 /**
- * Com a mira ligada, o clique (numa lista ou na trilha) em quem está em outro andar não mira nem troca de andar: diz por
- * quê (B-104). Devolve se o clique era da mira.
+ * Com a mira ligada, o clique (numa lista ou na trilha) em quem está fora do andar à vista não mira nem troca de andar: diz
+ * por quê (B-104). Devolve se o clique era da mira.
  */
 export function refusedByAim(combatant: CombatantView): boolean {
   const { state, aiming } = useApp.getState();

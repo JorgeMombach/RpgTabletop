@@ -378,7 +378,7 @@ export const ptBR = {
   "aim.targets": "{n} alvos",
   "aim.tap": "Toque em quem você quer atacar.",
   "aim.clear": "Limpar a mira",
-  "aim.otherStorey": "{name} está no andar {storey}. A mira não vale entre andares.",
+  "aim.otherStorey": "{name} está no andar {storey}. A mira só marca quem está no andar que você está vendo.",
   "aim.markedArea": "Quem está na área marcada vira alvo do dano: {n}.",
   "log.hit": "Acertou",
   "log.miss": "Errou",
