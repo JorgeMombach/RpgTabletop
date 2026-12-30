@@ -42,6 +42,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos:** nenhum; o dono segue testando.
 
+### B-106 — Avaliação de UX por um agente (M) · em andamento (`feat/avaliacao-ux`): peças criadas; o piloto espera o sim do dono
+- **Por quê (dono, 2026-12-30):** ele olha o app com cabeça de desenvolvedor (o botão funciona e não tem bug, está ótimo) e sabe onde tudo está; o usuário final, não. O agente levanta os casos da B-71 usando o app como quem nunca o viu.
+- **Pronto quando:** o piloto (mestre novo no app, primeiro combate, duas rodadas) rodou, o relatório saiu com até cinco casos sugeridos para a B-71 e o dono decidiu se segue.
+- **Testes:** não se aplica ao app, que não muda; a prova é o próprio piloto (critério em [design/ux.md](design/ux.md)).
+- **Onde mexer:** [design/ux.md](design/ux.md) (desenho e lista das peças); base: skill `testar-app` e agente `qa-jogador`.
+- **Notas:** 2026-12-30: caminho, medidas e piloto aprovados na conversa. QA e UX **só rodam com o sim do dono**, pelo gasto de tokens; a regra já está na skill `testar-app`. Desenho revisado e aprovado; agente `ux-usuario`, skill `avaliar-ux`, circuito e medidor criados, e a preparação conferida no app. Falta rodar o piloto (perguntar antes; numa sessão nova, para o agente aparecer) e conferir nele que o agente só recebe as ferramentas da lista.
+
 ### B-99 — Catálogos dizem de que sistema são (P) · parte 1 feita (v2.25.0); parte 2 em espera (segundo sistema)
 - **Por quê (dono, 2026-12-28):** o catálogo de magias é todo de D&D (classes, níveis, escolas), mas a tela não diz isso, nem que usar é opcional. O app não é só para D&D: um dia pode ter magias e inimigos de outros sistemas, e eles não devem ficar misturados.
 - **De qual D&D:** 5e de 2014. Os dois catálogos (monstros e magias) vêm do SRD 5.1; o 5.5e (2024) é o SRD 5.2, que o app não tem.

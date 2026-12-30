@@ -1,11 +1,15 @@
 ---
 name: testar-app
-description: QA do Jamal's Tabletop - um agente sem acesso ao código joga no app de produção, como mestre e como jogador, e sai um relatório de bugs, fluxos confusos e melhorias. Use quando pedirem para testar o app, rodar o QA, testar um circuito (combate, mapa, fichas...) ou procurar bugs jogando. Não é para conferir uma mudança pontual na tela (isso é a skill teste-visual).
+description: QA do Jamal's Tabletop - um agente sem acesso ao código joga no app de produção, como mestre e como jogador, e sai um relatório de bugs, fluxos confusos e melhorias. Use quando pedirem para testar o app, rodar o QA, testar um circuito (combate, mapa, fichas...) ou procurar bugs jogando. Não é para conferir uma mudança pontual na tela (isso é a skill teste-visual). Gasta muitos tokens - nunca roda sozinha nem como parte de outra tarefa; só com o sim do dono.
 ---
 
 # QA que joga
 
 Desenho e motivos: `docs/design/qa.md`. Quem joga é o agente `qa-jogador`; esta sessão prepara, confere e escreve. **Não corrija nada aqui:** o dono decide o que vira item.
+
+## 0. Só com o sim do dono
+
+Uma rodada gasta de 200 a 350 mil tokens. Nunca rode por conta própria, nem para fechar item ou versão: pergunte antes, dizendo o circuito, quantas rodadas e o gasto estimado. O sim vale só para aquela execução; outro circuito ou rodada a mais pede nova pergunta. Se o dono já pediu a execução com isso claro, o pedido é o sim.
 
 ## 1. Escolher o circuito
 
