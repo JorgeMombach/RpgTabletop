@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ActionResult, ClientState } from "@rpg/shared";
+import { darkNews } from "../../client/src/darkNews";
 import { downedNews } from "../../client/src/downedNews";
 import { stowedWeapons } from "../../client/src/weapons";
 import { act, join, useServer, type Client } from "./helpers";
@@ -47,10 +48,10 @@ const NOBODY = { ana: [], bia: [], gm: [] };
 const damage = (who: Client, id: string, delta: number) => () => act(who, "hp:change", { id, delta });
 
 describe("aviso do personagem caído (B-102)", () => {
-  it("cair avisa só o dono; ferir de leve, apanhar caído e levantar, não", async () => {
+  it("cair avisa o dono e, de outro jeito, os outros jogadores (B-105); ferir de leve, apanhar caído e levantar, não", async () => {
     const { gm, theo } = await setup();
     assert.deepEqual(await newsAfter(damage(gm, theo, -5)), NOBODY);
-    assert.deepEqual(await newsAfter(damage(gm, theo, -15)), { ...NOBODY, ana: ["fell"] });
+    assert.deepEqual(await newsAfter(damage(gm, theo, -15)), { ...NOBODY, ana: ["fell"], bia: ["allyFell"] });
     assert.deepEqual(await newsAfter(damage(gm, theo, -3)), NOBODY);
     assert.deepEqual(await newsAfter(damage(gm, theo, 4)), NOBODY);
   });
@@ -68,6 +69,29 @@ describe("aviso do personagem caído (B-102)", () => {
     assert.deepEqual(await newsAfter(next), NOBODY);
     assert.ok((await act(ana, "death:set", { id: theo, successes: 3, failures: 0 })).ok);
     assert.deepEqual(await newsAfter(next), NOBODY);
+  });
+});
+
+describe("aviso do escuro (B-105)", () => {
+  /** Quem a Ana lê que ficou no escuro por causa das ações. */
+  async function darkAfter(...changes: (() => Promise<ActionResult>)[]) {
+    const before = seenBy("Ana");
+    for (const change of changes) assert.ok((await change()).ok);
+    return darkNews(before, seenBy("Ana"))?.name;
+  }
+
+  it("levada a um lugar fechado sem luz, uma vez; com tocha, visão no escuro ou luz de um colega, não", async () => {
+    const { gm, ana, theo } = await setup();
+    const { battle } = ctx.server.store.game;
+    const [home] = battle.storeys;
+    assert.ok((await act(gm, "token:move", { id: theo, pos: { col: 3, row: 3 } })).ok);
+    const cellar = idOf(await act(gm, "storey:add", { name: "Porão", below: true }));
+    const goTo = (storeyId: string) => () => act(gm, "group:storey", { ids: [theo], storeyId });
+    assert.equal(await darkAfter(goTo(cellar)), "Theo");
+    assert.equal(await darkAfter(damage(gm, theo, -1)), undefined, "continua lá: não repete");
+    assert.equal(await darkAfter(goTo(home.id)), undefined, "voltou para a luz");
+    assert.ok((await act(ana, "torch:set", { id: theo, lit: true })).ok);
+    assert.equal(await darkAfter(goTo(cellar)), undefined);
   });
 });
 

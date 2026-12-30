@@ -21,6 +21,11 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - No Ctrl+K: *Ver como jogador*, também pelo nome do jogador, e o andar em que você já está, com "Você está aqui" (mestre).
 - Dois cliques no nome de um andar abrem o campo para renomear, e o campo avisa quando o nome chega ao limite de letras.
 - Em *Iniciativa*, clicar em alguém de *Sem iniciativa* escolhe a pessoa, como nas outras listas.
+- **Mirar pelas listas:** com a mira ligada, clicar num nome das listas ou na faixa da iniciativa põe a pessoa na mira, ou tira, como no mapa. No grupo de mobs iguais, marca todos.
+- **Dano que falta aplicar:** quem pode aplicar (o mestre, nos mobs; cada jogador, no próprio personagem) lê um aviso com o botão *Aplicar*, como já era na cura. Com vários alvos, o aviso leva ao log.
+- Quando um personagem cai, os outros jogadores também são avisados.
+- O jogador que chega a um lugar fechado sem luz nenhuma lê por que a tela escureceu, com o botão *Acender tocha*.
+- As escadas embaixo da névoa aparecem na tela do mestre. Para os jogadores, nada muda.
 
 ### Alterado
 
@@ -32,6 +37,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - *Levar ao andar…* mostra o andar escolhido e espera o clique onde a pessoa chega; o grupo mantém a formação em volta do primeiro. *Na mesma casa* faz como antes, e Esc desiste.
 - Andar ou cena marcados como *Lugar fechado* ficam um pouco mais claros na tela do mestre, mesmo sem construir. Para os jogadores, nada muda.
 - Com a mira ligada, clicar nas listas em quem está em outro andar explica que a mira só marca quem está no andar à vista.
+- Curar quem já está com a vida cheia avisa isso, em vez de *Falta aplicar*.
+- *Levar ao andar…* diz quando a casa escolhida estava ocupada, e apagar o nome de um andar diz que ele continua com o de antes.
+- *Selecionado*, vazio, conta ao mestre que Ctrl + clique (Cmd no Mac) no mapa escolhe vários.
 
 ### Corrigido
 
@@ -47,6 +55,9 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - O aviso *Falta aplicar* da cura continuava na tela depois de a cura ser aplicada no log.
 - O log em outra janela podia voltar sozinho ao painel num computador lento, com a janela ainda carregando; e, quando a mesa desiste dela, a janela agora fecha.
 - A moldura dos tokens tinha uma sombra fixa por baixo da sombra que segue a luz da cena.
+- **Cura no inimigo:** quem tinha sido atacado continuava na mira ao trocar para *Cura* e era curado junto. Agora sai da mira; e quem foi curado sai ao voltar ao *Dano*.
+- Com a casa ocupada, colocar no mapa, invocar, *Levar o grupo para cá* e *Levar ao andar…* podiam pôr a pessoa do outro lado da parede. Agora ela fica do mesmo lado, se houver lugar.
+- No mestre, a faixa de jogo pausado cobria parte da lista de andares.
 
 ## [2.26.0] - 2026-12-29
 

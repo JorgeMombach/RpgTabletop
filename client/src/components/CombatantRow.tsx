@@ -3,7 +3,7 @@ import { IconEyeOff, IconFlame, IconPaw, IconSkull, IconWand } from "@tabler/ico
 import type { Combatant } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { DRAG_MIME } from "../map/BattleMap";
-import { refusedByAim } from "../map/storeys/storeyActions";
+import { aimFromList } from "../map/storeys/storeyActions";
 import { isPlaced } from "../combatants";
 import { allCombatants } from "../format";
 import { useT } from "../i18n";
@@ -47,7 +47,7 @@ export function CombatantRow({ c, selected, suffix, draggable: canDrag, trailing
     <Box
       component="li"
       className={`crow hover-row ${selected ? "selected" : ""} ${down ? "down" : ""}`}
-      onClick={() => !refusedByAim(c) && select(c.id)}
+      onClick={() => !aimFromList([c]) && select(c.id)}
       onDoubleClick={() => openSheet(c.id)}
       draggable={draggable}
       onDragStart={(e) => e.dataTransfer.setData(DRAG_MIME, c.id)}

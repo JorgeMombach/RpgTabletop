@@ -20,6 +20,7 @@ import {
 import { LIMITS, type ClientState } from "@rpg/shared";
 import { useRef, useState, type ReactNode } from "react";
 import { act } from "../../actions";
+import { toast } from "../../notify";
 import { confirmAction } from "../../confirm";
 import { useT } from "../../i18n";
 import { setDicePrefs, useApp } from "../../store";
@@ -279,7 +280,10 @@ function NameField({ row }: { row: StoreyRow }) {
   const finish = (typed: string) => {
     useStoreyPicker.setState({ renaming: null });
     const name = typed.trim();
-    if (!canceled.current && name && name !== row.name) void act("storey:rename", { id: row.id, name });
+    if (canceled.current || name === row.name) return;
+    if (name) void act("storey:rename", { id: row.id, name });
+    // Apagou o nome: o de antes voltava sem dizer nada (B-105).
+    else toast({ kind: "info", text: t("storeys.nameEmpty", { name: row.name }) });
   };
   return (
     <TextInput

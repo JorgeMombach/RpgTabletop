@@ -303,7 +303,7 @@ Aprovado pelo dono e feito em 2026-12-29, para a 2.27.
 - **Escada:** `storeyToSuggest` dá o andar vizinho pelo sentido da escada. É um botão, e não ligação automática *(minha)*: há escada só de enfeite.
 - **Painel da escada:** `useCardSide`, o mesmo das zonas, escolhe o lado ao selecionar a escada. A conta passou a comparar **quanto** se tapa, e não só se tapa.
 - **Lugar fechado:** `CLOSED_FLOOR` (`sceneLight.ts`), entre o mínimo de sempre e o de construir; não vale no telão, na imagem exportada nem no *Ver como jogador*.
-- **Mira:** `refusedByAim` (`storeyActions.ts`) segura o clique da trilha e das listas.
+- **Mira:** `aimFromList` (`storeyActions.ts`) mira pelo clique na trilha e nas listas (B-105); em quem está em outro andar, só avisa.
 
 ### Versão
 

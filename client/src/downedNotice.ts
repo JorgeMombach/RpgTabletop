@@ -16,14 +16,19 @@ function goToDeathSaves(id: string) {
   window.setTimeout(() => flashPanel("selected"));
 }
 
-/** O jogador lê que o personagem dele caiu, e de novo quando a vez dele começa, com o caminho até o teste (B-102). */
+const TEXT = { fell: "death.fell", turn: "death.turn", allyFell: "death.allyFell" } as const;
+
+/**
+ * O jogador lê que o personagem dele caiu, e de novo quando a vez dele começa, com o caminho até o teste (B-102). Os
+ * outros leem que ele caiu: são eles que podem ajudar (B-105).
+ */
 export function noticeDowned(previous: ClientState, state: ClientState) {
   for (const { id, name, when } of downedNews(previous, state))
     toast(
       {
         kind: "info",
-        text: t(when === "fell" ? "death.fell" : "death.turn", { name }),
-        action: { label: t("death.see"), onward: true, run: () => goToDeathSaves(id) },
+        text: t(TEXT[when], { name }),
+        ...(when !== "allyFell" && { action: { label: t("death.see"), onward: true, run: () => goToDeathSaves(id) } }),
         mark: `downed-${id}`,
       },
       NOTICE_MS,

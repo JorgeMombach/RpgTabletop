@@ -1,6 +1,6 @@
 # Backlog — itens da 2.27.0
 
-Itens do [backlog](../backlog.md) que saíram na 2.27.0 (fechada em 2026-12-29, branch `feat/ajustes-2.27`), com as *Notas* de quando foram feitos. O roteiro de teste da versão é [testes/2.27.md](../testes/2.27.md). Saíram também seis consertos de [pendencias.md](../pendencias.md).
+Itens do [backlog](../backlog.md) que saíram na 2.27.0 (fechada em 2026-12-29, branch `feat/ajustes-2.27`), com as *Notas* de quando foram feitos. O roteiro de teste da versão é [testes/2.27.md](../testes/2.27.md). Saíram também sete consertos de [pendencias.md](../pendencias.md).
 
 ### B-102 — Sobras do QA da sessão inteira (M) · feito (v2.27.0)
 - **Por quê:** o QA de fechamento da fase 1 dos andares achou um bug antigo e atritos de uso ([relatório](../testes/qa/2026-12-29-sessao-inteira.md)). Nenhum vem dos andares.
@@ -36,3 +36,14 @@ Itens do [backlog](../backlog.md) que saíram na 2.27.0 (fechada em 2026-12-29, 
 - **Testes:** os de cada ponto.
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `client/src/palette/commandList.ts`.
 - **Notas:** plano aprovado pelo dono em 2026-12-29, com todos os pontos. Feito; como ficou em [design/andares.md](../design/andares.md#sobras-do-segundo-qa-b-104).
+
+### B-105 — Sobras do QA da 2.27 (M) · feito (v2.27.0)
+- **Por quê:** o [QA curto da 2.27](../testes/qa/2026-12-29-curto-2-27.md) fechou sem trava nem vazamento, mas se perdeu em alguns pontos. O dono pediu para corrigir na mesma versão (2026-12-29).
+- **Feito:**
+  - **Cura no inimigo:** `aimKeptFor` (`client/src/aimUse.ts`) diz quem fica na mira ao trocar entre ferir e curar. Atacou alguém do próprio lado sem querer: ele continua na mira da cura.
+  - **Mirar pelas listas:** `aimFromList` (`client/src/map/storeys/storeyActions.ts`).
+  - **Colocar sem atravessar parede:** `freeSpotThisSide` (`shared/src/reachableSpot.ts`), em todo lugar que procura casa livre. Sem lugar deste lado, vale a mais perto, como antes.
+  - **Avisos:** `client/src/pendingNotice.ts` (cura, dano, vida cheia), `downedNews.ts` (os outros jogadores), `darkNews.ts` (lugar fechado sem luz).
+  - **Escada sob a névoa do mestre:** `client/src/map/stair/CoveredStairs.tsx`, em desenho chapado por cima da bruma.
+  - **Pequenos:** dica do Ctrl + clique, casa de chegada ocupada, nome de andar apagado, faixa da pausa ao lado da lista de andares.
+- **Notas:** os painéis da coluna da jogadora continuam mudando de altura: evitar isso pede mudar a ordem ou fixar a altura deles, e quem errou o clique foi o agente, que demora segundos entre olhar e clicar.

@@ -9,7 +9,7 @@ import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
 import { allCombatants, isDown } from "../format";
 import { useT } from "../i18n";
 import { StoreyTag } from "../components/StoreyTag";
-import { refusedByAim, useStoreyToVisit, visitCombatant } from "./storeys/storeyActions";
+import { aimFromList, useStoreyToVisit, visitCombatant } from "./storeys/storeyActions";
 import { storeyAway } from "./storeys/storeyList";
 import { select, useApp, useInitHeld } from "../store";
 import { initials } from "./geometry";
@@ -170,7 +170,7 @@ function TrackBlock({
 function useFocus(target: CombatantView, onFocus: (c: CombatantView) => void): () => void {
   const away = useStoreyToVisit(target);
   return () => {
-    if (refusedByAim(target)) return;
+    if (aimFromList([target])) return;
     if (away) return void visitCombatant(target.id, away.id);
     select(target.id);
     if (target.pos) onFocus(target);

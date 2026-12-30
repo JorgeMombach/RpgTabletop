@@ -47,7 +47,7 @@ import { goToLog } from "../logSight";
 import { releaseMouseFocus } from "./releaseMouseFocus";
 import { ChatBar } from "./ChatBar";
 import { AimButton, MarkedAreaHint } from "./AimButton";
-import { aimFields, healAimFields } from "../aim";
+import { aimFields, healAimFields, keepAimFor } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
 const MODES: { value: RollMode; label: MessageKey }[] = [
@@ -354,6 +354,13 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     if (res.ok) setExpr("");
   }
 
+  /** *Dano* ou *Cura*: a mira fica só com quem serve para isso, e já se vê no nome ao lado dela. */
+  function chooseKind(heal: boolean) {
+    setHeals(heal);
+    if (heal) setCrit(false);
+    if (heal !== heals) keepAimFor(heal ? "heal" : "harm", state, who);
+  }
+
   async function rollAttack(e: FormEvent) {
     e.preventDefault();
     const m = Math.trunc(Number(attackMod)) || 0;
@@ -383,15 +390,15 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     // Rolado: o campo volta vazio (com o exemplo) e em dano, para o próximo ataque não herdar este.
     setCrit(false);
     setDamage("");
-    setHeals(false);
+    chooseKind(false);
     saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "", roller });
   }
 
   // Os formulários (ataque, dano, dados livres) não mudam com a vida, o log ou a vez de ninguém: redesenhavam a cada
   // envio do servidor (~10 ms no build numa cena pesada, B-70). Ficam guardados enquanto o que mostram não muda; as
   // ações leem as funções mais novas (com o estado atual) pela referência.
-  const latest = useRef({ rollAttack, rollDamage, rollDie, rollExpr });
-  latest.current = { rollAttack, rollDamage, rollDie, rollExpr };
+  const latest = useRef({ rollAttack, rollDamage, rollDie, rollExpr, chooseKind });
+  latest.current = { rollAttack, rollDamage, rollDie, rollExpr, chooseKind };
   const forms = useMemo(
     () => (
       <>
@@ -438,10 +445,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
                 { value: "heal", label: t("element.cura") },
               ]}
               value={heals ? "heal" : "damage"}
-              onChange={(kind) => {
-                setHeals(kind === "heal");
-                if (kind === "heal") setCrit(false);
-              }}
+              onChange={(kind) => latest.current.chooseKind(kind === "heal")}
               onClick={releaseMouseFocus}
               aria-label={t("dice.damageOrHeal")}
             />

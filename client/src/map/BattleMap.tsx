@@ -127,6 +127,7 @@ import type { LightingInput } from "./ground/lightPass";
 import { CurrentLines } from "./water/CurrentLines";
 import { BridgeLayer } from "./bridge/BridgeLayer";
 import { endArrival, placeArrival, useStairArrival } from "./stair/stairArrival";
+import { CoveredStairs } from "./stair/CoveredStairs";
 import { StairCard } from "./stair/StairCard";
 import { StairLayer } from "./stair/StairLayer";
 import { insertStairPoint, spiralEdge, stairSizeWarning } from "./stair/stairArt";
@@ -2064,7 +2065,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         return;
       }
       const rest = placing.ids.filter((id) => id !== placingNext.id);
-      void act("token:move", { id: placingNext.id, pos: placeFor(placingNext, cell, allCombatants(state), grid.grid) }).then((r) => {
+      void act("token:move", { id: placingNext.id, pos: placeFor(placingNext, cell, allCombatants(state), state.battle) }).then((r) => {
         if (r.ok) setPlacing(rest.length ? { ...placing, ids: rest } : null);
       });
       return;
@@ -2404,7 +2405,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     // Soltar da lista é "colocar": se a casa estiver ocupada, vai para a livre mais perto.
     const all = allCombatants(state);
     const c = all.find((o) => o.id === id);
-    if (c) void act("token:move", { id, pos: placeFor(c, cellAt(p, grid), all, grid.grid) });
+    if (c) void act("token:move", { id, pos: placeFor(c, cellAt(p, grid), all, state.battle) });
   }
 
   // Aliados por cima (desenhados por último).
@@ -3313,6 +3314,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             {gm && !readOnly && storeyGuide && !photoArea && state.battle.under && (
               <StoreyGhost under={state.battle.under} walls={state.battle.walls} stairs={state.battle.stairs} grid={grid} />
             )}
+            {gm && !readOnly && fogState.enabled && <CoveredStairs stairs={state.battle.stairs} fog={fogState} sight={state.battle.sight} grid={grid} />}
             {gm && !readOnly && fogState.enabled && <GmWallGuide walls={state.battle.walls} grid={grid} scale={view.scale} />}
             {tokens.map((c) => (
               <AuraShape key={c.id} c={c} grid={grid} />

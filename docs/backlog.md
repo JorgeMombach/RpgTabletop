@@ -56,21 +56,6 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - 2026-12-28, parte 1: o texto do SRD 5.1 só autoriza "compatible with fifth edition" ou "5E compatible", então a tela diz *Compatível com 5E · SRD 5.1 (2014)*, sem "D&D" ([design/catalogo-srd.md](design/catalogo-srd.md), parte 6). O sistema fica no cabeçalho da janela de magias e no topo da aba *Catálogo*; o "opcional" aponta para *+ Magia* e *Meus modelos*. O nome da coleção saiu do lado da contagem, porque repetia.
   - Para a parte 2: `catalog.system` é um texto fixo, igual para os dois catálogos; com um segundo sistema, ele passa a vir da coleção.
 
-### B-105 — Sobras do QA da 2.27 (M) · plano a aprovar
-- **Por quê:** o [QA curto da 2.27](testes/qa/2026-12-29-curto-2-27.md) fechou sem trava nem vazamento, mas se perdeu nestes pontos.
-- **Para escolher:**
-  - **Cura no inimigo:** o alvo do ataque continua marcado ao trocar para *Cura*. É o mais perigoso.
-  - **Mirar pelas listas:** com a mira ligada, clicar na lista ou na faixa marcar o alvo, como no mapa.
-  - **Colocar no mapa** sem cair do outro lado da parede.
-  - **Dano da jogadora:** aviso com botão para o mestre, como a cura.
-  - **Quem cai:** avisar também o grupo.
-  - **Escada embaixo da bruma do mestre:** aparecer melhor.
-  - **Pequenos:** dica de Ctrl + clique; *vida já cheia* na cura; casa de chegada ocupada; painéis da jogadora que mudam de altura; porão escuro sugerir a tocha.
-- **Pronto quando:** o que o dono escolher, com foto de antes e depois.
-- **Testes:** os de cada ponto.
-- **Onde mexer:** `client/src/aim.ts`, `client/src/map/geometry.ts` (`placeFor`), `client/src/healNotice.ts`, `client/src/downedNotice.ts`, `client/src/map/ground/fogShader.ts`.
-- **Notas:** —
-
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · em espera (dono, 2026-12-29: grande para o valor que entrega)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
 - **O que faz:** levantar terra, abrir mar, erguer serra e mudar o clima com um pincel; os rios se refazem.

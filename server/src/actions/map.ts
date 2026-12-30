@@ -3,7 +3,7 @@ import {
   areaAnchor,
   cellsInsideFrame,
   emptyFog,
-  freeSpotNear,
+  freeSpotThisSide,
   geometryOf,
   GRID_KINDS,
   inRows,
@@ -355,7 +355,7 @@ export const mapHandlers: HandlerMap = {
     const { grid } = storey.map;
     const geometry = geometryOf(grid);
     for (const a of order) {
-      const pos = freeSpotNear(geometry.centeredOn(at, a.size), occupiedCells(placed, grid), a.size, grid);
+      const pos = freeSpotThisSide(geometry.centeredOn(at, a.size), occupiedCells(placed, grid), a.size, grid, storey.walls);
       // com moldura, quem não cabe dentro dela fica onde estava
       const { frame } = storey.map;
       if (frame && !cellsInsideFrame(frame, geometry.footprint(pos, a.size))) continue;

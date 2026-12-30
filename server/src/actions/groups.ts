@@ -1,7 +1,7 @@
 import {
   cellsAlong,
   cellsInsideFrame,
-  freeSpotNear,
+  freeSpotThisSide,
   geometryOf,
   LIMITS,
   occupiedCells,
@@ -55,9 +55,9 @@ interface SpotSeeker {
 
 /**
  * Um lugar para cada um, na ordem da lista: primeiro quem cabe no próprio; depois o resto (ocupado, fora da moldura ou
- * fora do mapa) na casa livre mais perto dele. `others` são os que ocupam casa no andar.
+ * fora do mapa) na casa livre mais perto dele, do mesmo lado das paredes. `others` são os que ocupam casa no andar.
  */
-export function settleSpots({ map }: Storey, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
+export function settleSpots({ map, walls }: Storey, others: Combatant[], seekers: SpotSeeker[]): Map<Combatant, GridPos> {
   const geometry = geometryOf(map.grid);
   const limit = LIMITS.gridCoord;
   const bounds = map.frame
@@ -96,7 +96,7 @@ export function settleSpots({ map }: Storey, others: Combatant[], seekers: SpotS
   for (const { member, pos } of displaced) {
     // A busca é em anéis e tem raio: um destino longe da moldura começa na borda dela.
     const start = { col: clamp(pos.col, bounds.minCol, bounds.maxCol), row: clamp(pos.row, bounds.minRow, bounds.maxRow) };
-    const spot = freeSpotNear(start, occupied, member.size, map.grid, undefined, (candidate) => inside(member, candidate));
+    const spot = freeSpotThisSide(start, occupied, member.size, map.grid, walls, (candidate) => inside(member, candidate));
     if (!fits(member, spot)) fail("Não há lugar livre para o grupo.");
     settle(member, spot);
   }

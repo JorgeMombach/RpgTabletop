@@ -372,9 +372,10 @@ export const es: Partial<Messages> = {
   "init.rollOf": "Tirar la iniciativa de {name}",
   "common.close": "Cerrar",
   "aim.button": "Apuntar",
-  "aim.offTip": "Apuntar: haz clic en los tokens del mapa para elegir los objetivos del ataque (el efecto sale del atacante hacia ellos).",
+  "aim.offTip":
+    "Apuntar: haz clic en los tokens del mapa, o en los nombres de las listas, para elegir los objetivos del ataque (el efecto sale del atacante hacia ellos).",
   "aim.onTip":
-    "Apuntando: haz clic en una ficha o en un área del mapa para ponerla o quitarla. En el daño, todos los que están en el área pasan a ser objetivos. Esc o clic fuera termina.",
+    "Apuntando: haz clic en una ficha, en un nombre de las listas o en un área del mapa para ponerla o quitarla. En el daño, todos los que están en el área pasan a ser objetivos. Esc o clic fuera termina.",
   "aim.targets": "{n} objetivos",
   "aim.tap": "Toca a quien quieras atacar.",
   "aim.clear": "Quitar objetivos",
@@ -403,6 +404,9 @@ export const es: Partial<Messages> = {
   "log.applyDamageTip": "Resta {n} de la vida de {name} (primero la temporal). Cada objetivo la recibe una vez.",
   "heal.pending": "Curación de {n} en {name}: falta aplicarla.",
   "heal.waiting": "La vida de {name} sube cuando quien lo juega, o el máster, haga clic en Aplicar.",
+  "heal.full": "{name} ya tiene la vida llena: la curación de {n} no cambia nada.",
+  "damage.pending": "Daño de {n} a {name}: falta aplicarlo.",
+  "damage.pendingMany": "Daño de {n} a {count} objetivos: falta aplicarlo.",
   "element.field": "Efecto",
   "element.auto": "Por el nombre: {element}",
   "element.corte": "Cortante",
@@ -499,6 +503,7 @@ export const es: Partial<Messages> = {
   "selected.title": "Seleccionado",
   "selected.empty": "Haz clic en un aliado (en la lista o en el mapa) para ver y controlar su vida.",
   "selected.emptyGm": "Haz clic en un aliado, mob o PNJ (en la lista o en el mapa) para ver y controlar su vida.",
+  "selected.many": "{key} + clic en el mapa elige varios.",
   "selected.removeTitle": "¿Borrar a {name} para siempre?",
   "selected.removeMessage":
     "Acción irreversible: el personaje se borrará para siempre de la sesión, con ficha, conjuros, objetos y todo lo demás. No se puede deshacer. Si el jugador solo dejó la mesa, no hace falta borrarlo: el personaje sigue esperándolo.",
@@ -1255,6 +1260,8 @@ export const es: Partial<Messages> = {
   "storeys.taken": "{name} está en el piso {storey}.",
   "storeys.takenByGm": "El máster llevó a {names} al piso {storey}.",
   "storeys.takenMany": "{n} fueron al piso {storey}.",
+  "storeys.takenBeside": "La casilla elegida estaba ocupada: se usó la libre más cercana.",
+  "storeys.nameEmpty": "El piso necesita un nombre: sigue siendo {name}.",
   "storeys.goSee": "Ver",
   "storeys.takeWhere": "Haz clic donde llega {name}.",
   "storeys.takeWhereMany": "Haz clic donde llega {name}; los otros {n} quedan alrededor.",
@@ -2810,6 +2817,8 @@ export const es: Partial<Messages> = {
   "death.roll": "Tirar salvación contra muerte",
   "death.rollTip": "Tira 1d20 en el registro. Quien juega marca el resultado en los círculos.",
   "death.fell": "{name} cayó a 0 de vida. En tu turno, haz la tirada contra muerte.",
+  "death.allyFell": "{name} cayó a 0 de vida y puede necesitar ayuda.",
+  "dark.arrived": "{name} está a oscuras, sin antorcha ni otra luz.",
   "death.turn": "{name} está en el suelo y es tu turno: haz la tirada contra muerte.",
   "death.see": "Ver las tiradas",
 

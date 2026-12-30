@@ -4,7 +4,8 @@ import { act } from "./actions";
 import { rollerName } from "./format";
 import { listNames, logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
-import { noticeHeal } from "./healNotice";
+import { noticePending } from "./pendingNotice";
+import { noticeDark } from "./darkNotice";
 import { noticeDowned } from "./downedNotice";
 import { toast } from "./notify";
 import { goToDice, goToLog, logInSight } from "./logSight";
@@ -199,6 +200,7 @@ socket.on("state:full", (incoming) => {
       20_000,
     );
   noticeDowned(previous, state);
+  noticeDark(previous, state);
   const seen = new Set(previous.log.map((e) => e.id));
   const gm = state.self.role === "gm";
   for (const e of state.log) {
@@ -216,7 +218,7 @@ socket.on("state:full", (incoming) => {
         { kind: "info", text: t("chat.toast", { name: rollerName(e), text: e.text }), action: { label: t("chat.see"), onward: true, run: goToLog } },
         10_000,
       );
-    if (e.kind === "heal") noticeHeal(state, e);
+    if (e.kind === "heal" || e.kind === "damage") noticePending(state, e);
     if (!e.system) continue;
     // Jogador substituiu a ficha pelo arquivo (Fase 4): o mestre pode voltar a anterior.
     const id = e.textParams?.id;

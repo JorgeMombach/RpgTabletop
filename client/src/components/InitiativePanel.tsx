@@ -17,7 +17,7 @@ import { confirmEndCombat, confirmRerollAll, removeFallen } from "../commands";
 import { isPlaced } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
-import { refusedByAim } from "../map/storeys/storeyActions";
+import { aimFromList } from "../map/storeys/storeyActions";
 import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
@@ -203,7 +203,7 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
   return (
     <li
       className={`init-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`}
-      onClick={() => !refusedByAim(head) && select(head.id)}
+      onClick={() => !aimFromList(members) && select(head.id)}
       onDoubleClick={() => openSheet(head.id)}
     >
       <Group gap={4} wrap="nowrap">
@@ -270,7 +270,7 @@ function InitRow(props: {
   return (
     <li
       className={`init-row hover-row ${current ? "current" : ""} ${selected ? "selected" : ""} ${down ? "down" : ""}`}
-      onClick={stop(() => !refusedByAim(c) && select(c.id))}
+      onClick={stop(() => !aimFromList([c]) && select(c.id))}
       onDoubleClick={stop(() => openSheet(c.id))}
     >
       <Group gap={4} wrap="nowrap">
@@ -383,7 +383,7 @@ function PendingRow({ c, selected }: { c: CombatantView; selected: boolean }) {
       <UnstyledButton
         className="init-pending-name"
         aria-pressed={selected}
-        onClick={() => !refusedByAim(c) && select(c.id)}
+        onClick={() => !aimFromList([c]) && select(c.id)}
         onDoubleClick={() => openSheet(c.id)}
       >
         <CombatantAvatar c={c} size={22} />

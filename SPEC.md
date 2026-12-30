@@ -838,5 +838,6 @@ Itens no histórico em [docs/historico/backlog-2.27.md](docs/historico/backlog-2
 - **Lugar fechado:** um pouco mais claro só na tela do mestre; jogadores, telão e *Ver como jogador* seguem no escuro.
 - **Nomes de andar:** não se repetem na mesma cena; sessões antigas com repetidos abrem como antes.
 - **Dados e personagem caído (B-102):** *Dano* ou *Cura* é uma escolha à vista. O jogador é avisado quando o personagem cai; o app não rola nem decide nada por ele (ADR-06).
+- **Sobras do QA (B-105):** a mira vale também pelas listas e não leva o alvo do ataque para a cura; o dano por aplicar avisa como a cura; quem procura casa livre não atravessa parede. Os avisos sugerem, a pessoa decide (ADR-06).
 - **Aura com dano:** quando o dono anda, quem ela alcança recebe o aviso, uma vez por turno, como ao arrastar o efeito.
 - **Arquivos:** o formato de sessão e de cena não mudou.

@@ -10,19 +10,20 @@ const turnOf = ({ battle: { combat } }: ClientState) => (combat.active ? combat.
 export interface DownedNews {
   id: string;
   name: string;
-  /** Acabou de cair, ou já estava caído e a vez dele começou. */
-  when: "fell" | "turn";
+  /** Acabou de cair, ou já estava caído e a vez dele começou; `allyFell`: caiu, e é de outra pessoa (B-105). */
+  when: "fell" | "turn" | "allyFell";
 }
 
-/** Personagens do jogador que pedem o aviso do teste contra a morte (B-102). Invocado não testa; quem cai na própria vez recebe um só. */
+/** Personagens que pedem aviso: os do jogador, pelo teste contra a morte (B-102), e os dos outros, para quem pode ajudar. Invocado não testa; quem cai na própria vez recebe um só. */
 export function downedNews(previous: ClientState, state: ClientState): DownedNews[] {
   if (state.self.role !== "player") return [];
   const standing = new Set(allCombatants(previous).flatMap((combatant) => ((combatant.hp ?? 0) > 0 ? [combatant.id] : [])));
   const turn = turnOf(state);
   const turnStarted = turn !== undefined && (turnOf(previous) !== turn || previous.battle.combat.round !== state.battle.combat.round);
   return state.allies
-    .filter((ally) => ally.ownerId === state.self.id && !ally.summonerId && stillSaving(ally))
-    .flatMap(({ id, name }): DownedNews[] => {
+    .filter((ally) => !ally.summonerId && stillSaving(ally))
+    .flatMap(({ id, name, ownerId }): DownedNews[] => {
+      if (ownerId !== state.self.id) return standing.has(id) ? [{ id, name, when: "allyFell" }] : [];
       if (standing.has(id)) return [{ id, name, when: "fell" }];
       return turnStarted && turn === id ? [{ id, name, when: "turn" }] : [];
     });

@@ -1,4 +1,4 @@
-import type { GridPos } from "@rpg/shared";
+import { geometryOf, occupiedCells, sharesCell, type GridPos } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../../actions";
 import { allCombatants } from "../../combatants";
@@ -42,11 +42,24 @@ export async function cancelTaking() {
   if (taking) await viewStorey(taking.homeId);
 }
 
+/** Já há alguém nessa casa do andar à vista? O servidor põe quem chega na livre mais perto (B-105). */
+function isTaken(id: string, at: GridPos): boolean {
+  const { state } = useApp.getState();
+  const arriving = state && allCombatants(state).find((combatant) => combatant.id === id);
+  if (!arriving || sharesCell(arriving.size)) return false;
+  const { grid } = state.battle.map;
+  const occupied = new Set(occupiedCells(allCombatants(state), grid).map(({ col, row }) => `${col},${row}`));
+  return geometryOf(grid)
+    .footprint(at, arriving.size)
+    .some(({ col, row }) => occupied.has(`${col},${row}`));
+}
+
 /** Leva todos: o primeiro à casa clicada ou, com `null`, cada um à mesma casa do mapa em que estava. */
 export async function finishTaking(at: GridPos | null) {
   const { taking } = useStoreyTaking.getState();
   if (!taking) return;
   const { ids, leader, storeyId, homeId } = taking;
+  const crowded = at !== null && isTaken(ids[0], at);
   if (!(await act("group:storey", { ids, storeyId, ...(at && { at }) })).ok) return;
   useStoreyTaking.setState({ taking: null });
   // Trocar de andar tira a escolha: volta para quem acabou de chegar.
@@ -55,7 +68,10 @@ export async function finishTaking(at: GridPos | null) {
   if (!storey) return;
   toast({
     kind: "success",
-    text: ids.length === 1 ? t("storeys.taken", { name: leader, storey }) : t("storeys.takenMany", { n: ids.length, storey }),
+    text: [
+      ids.length === 1 ? t("storeys.taken", { name: leader, storey }) : t("storeys.takenMany", { n: ids.length, storey }),
+      ...(crowded ? [t("storeys.takenBeside")] : []),
+    ].join(" "),
     ...(homeId !== storeyId && { action: { label: t("storeys.goBack"), onward: true, run: () => void viewStorey(homeId) } }),
   });
 }

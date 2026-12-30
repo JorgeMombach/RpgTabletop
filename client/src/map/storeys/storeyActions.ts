@@ -1,7 +1,8 @@
-import { FIRST_STOREY_NAME, geometryOf, type ClientState, type CombatantView } from "@rpg/shared";
+import { FIRST_STOREY_NAME, geometryOf, LIMITS, type ClientState, type CombatantView } from "@rpg/shared";
 import { create } from "zustand";
 import { useShallow } from "zustand/react/shallow";
 import { act } from "../../actions";
+import { toggleAimTarget } from "../../aim";
 import { allCombatants } from "../../combatants";
 import { t } from "../../i18n";
 import { toast } from "../../notify";
@@ -97,14 +98,20 @@ export async function visitCombatant(combatantId: string, storeyId: string) {
 }
 
 /**
- * Com a mira ligada, o clique (numa lista ou na trilha) em quem está fora do andar à vista não mira nem troca de andar: diz
- * por quê (B-104). Devolve se o clique era da mira.
+ * Com a mira ligada, o clique numa lista ou na trilha mira, como no token do mapa (B-105): põe na mira, ou tira se todos
+ * já estão. Quem está fora do andar à vista não entra, e o aviso diz por quê (B-104). Devolve se o clique era da mira.
  */
-export function refusedByAim(combatant: CombatantView): boolean {
-  const { state, aiming } = useApp.getState();
-  const storey = aiming && state ? storeyAway(state, combatant) : undefined;
-  if (!storey) return false;
-  toast({ kind: "info", text: t("aim.otherStorey", { name: combatant.name, storey }) });
+export function aimFromList(members: CombatantView[]): boolean {
+  const { state, aiming, aimIds } = useApp.getState();
+  if (!aiming || !state) return false;
+  const here = members.filter((member) => !storeyAway(state, member));
+  if (here.length === 0) {
+    const [first] = members;
+    toast({ kind: "info", text: t("aim.otherStorey", { name: first.name, storey: storeyAway(state, first) ?? "" }) });
+    return true;
+  }
+  const missing = here.filter(({ id }) => !aimIds.includes(id));
+  for (const { id } of missing.length > 0 ? missing : here) toggleAimTarget(id, LIMITS.attackTargets);
   return true;
 }
 

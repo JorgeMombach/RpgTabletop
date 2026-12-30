@@ -1404,8 +1404,8 @@ abbr.abbr {
   bottom: max(76px, calc(var(--storeys-h, 0px) + var(--storeys-lift, 0px) + 12px));
 }
 
-/* Lista do mestre aberta: o cartão do mapa vazio fica entre a barra do *Construir* e ela, que o cobria. */
-body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)) .map-hint:not(.top) {
+/* Lista do mestre aberta: o cartão do mapa vazio e a faixa da pausa ficam entre a barra do *Construir* e ela, que cobriam. */
+body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)) :is(.map-hint:not(.top), .pause-banner) {
   left: max(calc(50% - 84px), min(50%, calc(100% - 470px)));
   max-width: min(460px, calc(100% - 312px));
 }
