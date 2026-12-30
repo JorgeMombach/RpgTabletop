@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { get, type IncomingHttpHeaders } from "node:http";
+import { request as httpRequest, type IncomingHttpHeaders } from "node:http";
 import { tmpdir } from "node:os";
 import { join as joinPath } from "node:path";
 import { after, describe, it } from "node:test";
@@ -31,15 +31,17 @@ writeFileSync(joinPath(dist, "assets/mapa.webp"), WEBP);
 const { url } = useServer({ clientDist: dist });
 after(() => rmSync(dist, { recursive: true, force: true }));
 
-/** `http.get` e não `fetch`: o `fetch` descomprime sozinho e esconde o que veio pela rede. */
-function request(path: string, headers: Record<string, string> = {}) {
+/** `http.request` e não `fetch`: o `fetch` descomprime sozinho e esconde o que veio pela rede. */
+function request(path: string, headers: Record<string, string> = {}, method = "GET") {
   return new Promise<{ status?: number; headers: IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
-    get(url() + path, { headers }, (res) => {
+    httpRequest(url() + path, { headers, method }, (res) => {
       const chunks: Buffer[] = [];
       res.on("data", (chunk: Buffer) => chunks.push(chunk));
       res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) }));
       res.on("error", reject);
-    }).on("error", reject);
+    })
+      .on("error", reject)
+      .end();
   });
 }
 
@@ -79,6 +81,19 @@ describe("front comprimido", () => {
     const again = await request("/", { ...GZIP, "if-none-match": headers.etag ?? "" });
     assert.equal(again.status, 304);
     assert.equal(again.body.length, 0);
+  });
+
+  it("HEAD e pedaço do arquivo valem para o que vai comprimido", async () => {
+    const whole = await request("/assets/index-abc.js", GZIP);
+    const head = await request("/assets/index-abc.js", GZIP, "HEAD");
+    assert.equal(head.headers["content-encoding"], "gzip");
+    assert.equal(head.headers["content-length"], String(whole.body.length));
+    assert.equal(head.body.length, 0);
+
+    const part = await request("/assets/index-abc.js", { ...GZIP, range: "bytes=0-9" });
+    assert.equal(part.status, 206);
+    assert.equal(part.headers["content-range"], `bytes 0-9/${whole.body.length}`);
+    assert.deepEqual(part.body, whole.body.subarray(0, 10));
   });
 
   it("texto sem o .gz ao lado vai como está", async () => {

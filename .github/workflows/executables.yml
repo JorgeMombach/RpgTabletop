@@ -72,6 +72,8 @@ jobs:
           done
           echo
           if ! curl -fsS http://localhost:3999/ | grep -q '<div id="root">'; then ok=0; fi
+          # o build deixou os .gz prontos (B-107)
+          if ! curl -fsS -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3999/ | grep -qi '^content-encoding: gzip'; then ok=0; fi
           if ! curl -fsS "http://localhost:3999/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'; then ok=0; fi
           cat app.log
           kill "$pid" 2>/dev/null || true

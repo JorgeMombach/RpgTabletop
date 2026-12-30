@@ -78,6 +78,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
 - **Notas:** —
 
+### B-107 — Arquivos do app comprimidos (P) · em andamento (`feat/compressao-gzip`; feito, falta a aprovação do dono)
+- **Por quê:** a primeira entrada baixava 4,1 MB sem compressão; em 10 Mbps, 3,8 s na tela de entrada.
+- **Pronto quando:** a primeira entrada baixa até 1,3 MB; quem não aceita gzip recebe o arquivo normal; nada é comprimido durante o jogo.
+- **Testes:** `server/test/static-gzip.test.ts`; em tela, roteiro em [testes/2.28.md](testes/2.28.md).
+- **Onde mexer:** `scripts/build.mjs`, `server/src/static.ts`.
+- **Notas:** o build grava um `.gz` ao lado de cada JS, CSS, HTML e SVG, e o servidor manda o pronto; o teste de fumaça da CI (Docker e executáveis) confere. Só gzip, porque o navegador não aceita brotli em `http://`. Medido: 1,3 MB na entrada; 1,4 s em 10 Mbps e 40 ms.
+
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.
 - **O que faz:** levantar terra, abrir mar, erguer serra e mudar o clima com um pincel; os rios se refazem.
