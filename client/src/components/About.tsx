@@ -60,7 +60,7 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
         </Text>
 
         <Divider label={t("about.credits")} labelPosition="left" />
-        <Table.ScrollContainer minWidth={420}>
+        <Table.ScrollContainer minWidth={280}>
           <Table verticalSpacing={4} fz="sm">
             <Table.Thead>
               <Table.Tr>

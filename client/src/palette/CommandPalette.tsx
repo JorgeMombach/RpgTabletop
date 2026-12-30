@@ -170,12 +170,12 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
                       </Text>
                     )}
                     {command.on !== undefined && (
-                      <Badge size="xs" variant={command.on ? "light" : "outline"} color={command.on ? "bronze" : "gray"}>
+                      <Badge size="xs" style={{ flex: "none" }} variant={command.on ? "light" : "outline"} color={command.on ? "bronze" : "gray"}>
                         {command.on ? t("palette.on") : t("palette.off")}
                       </Badge>
                     )}
                   </Group>
-                  <Group gap="xs" wrap="nowrap" style={{ flex: "none" }}>
+                  <Group gap="xs" wrap="nowrap" style={{ flex: "none" }} className="palette-keys">
                     <Text size="xs" c="dimmed">
                       {t(command.group)}
                     </Text>
@@ -187,7 +187,7 @@ function PaletteBody({ onClose }: { onClose: () => void }) {
           </Stack>
         )}
       </ScrollArea.Autosize>
-      <Text size="xs" c="dimmed" ta="right">
+      <Text size="xs" c="dimmed" ta="right" className="palette-keys">
         {t("palette.hint")}
       </Text>
     </Stack>

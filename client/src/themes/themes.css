@@ -11,6 +11,9 @@
   --float-bg: rgb(31 27 37 / 0.94);
   --map-bg: #17141c;
   --edge: #4a3f52;
+  /* contorno dos campos e caixas de marcar: 3:1 com a placa e com o fundo do campo */
+  --field-edge: #7a6b87;
+  --empty-bg: rgb(0 0 0 / 0.18);
   --ink: #141218;
   --sunk: rgb(20 18 24 / 0.55);
   --window-top: #342c3d;
@@ -58,6 +61,12 @@
   --plain-edge: #5d5068;
 }
 
+/* Grimório: o vermelho do texto um tom mais claro, para se ler sobre os botões e o fundo dos campos. */
+:root[data-theme="grimorio"][data-theme] {
+  --mantine-color-red-3: #e0787e;
+  --mantine-color-red-4: #d25d65;
+}
+
 /* ---------- Forja (padrão): ferro escuro, bronze gravado e brasa ---------- */
 :root[data-theme="forja"][data-theme] {
   --mantine-color-body: #0c0a09;
@@ -96,6 +105,7 @@
   --float-bg: rgb(22 17 14 / 0.95);
   --map-bg: #120f0d;
   --edge: #6d4f2e;
+  --field-edge: #856545;
   --ink: #0d0a08;
   --sunk: rgb(13 10 8 / 0.6);
   --window-top: #2e2118;
@@ -172,6 +182,7 @@
   --float-bg: rgb(9 23 43 / 0.95);
   --map-bg: #0a1524;
   --edge: #4c6484;
+  --field-edge: #557599;
   --ink: #07142a;
   --sunk: rgb(5 14 29 / 0.6);
   --window-top: #14305a;
@@ -265,6 +276,8 @@
   --float-bg: var(--tx-leather) 0 0 / 320px 320px, #3a1d16;
   --map-bg: #1e0f0a;
   --edge: #7a5636;
+  --field-edge: #7a5636;
+  --empty-bg: rgb(255 248 226 / 0.3);
   --ink: #e9dab7;
   --sunk: rgb(239 226 196 / 0.55);
   --window-top: #e6d3a8;
@@ -317,6 +330,7 @@
     .pause-banner,
     .gm-tabs-list,
     .big-screen-storey,
+    .sky-dial,
     .mantine-Modal-header
   ) {
   --mantine-color-white: #fffaf0;
@@ -345,6 +359,7 @@
   --mantine-color-player-0: #cfe3f8;
   --ink: #220f0a;
   --edge: #a3683d;
+  --field-edge: #b1764a;
   --medal-hi: #5d3225;
   --medal-lo: #2c140e;
   --gold: #f3cf6a;
@@ -376,6 +391,7 @@
     .pause-banner,
     .gm-tabs-list,
     .big-screen-storey,
+    .sky-dial,
     .mantine-Modal-header
   ) {
   --mantine-color-text: var(--mantine-color-dark-0);
@@ -397,6 +413,7 @@
   --mantine-color-gray-outline: var(--mantine-color-dark-3);
   --mantine-color-bronze-text: var(--mantine-color-bronze-4);
   --mantine-color-bronze-filled: var(--mantine-color-bronze-6);
+  --mantine-primary-color-filled: var(--mantine-color-bronze-filled);
   --mantine-color-bronze-light: color-mix(in srgb, var(--mantine-color-bronze-4) 15%, transparent);
   --mantine-color-bronze-light-hover: color-mix(in srgb, var(--mantine-color-bronze-4) 24%, transparent);
   --mantine-color-bronze-light-color: var(--mantine-color-bronze-3);
@@ -404,7 +421,7 @@
   --mantine-color-copper-light: color-mix(in srgb, var(--mantine-color-copper-4) 16%, transparent);
   --mantine-color-copper-light-hover: color-mix(in srgb, var(--mantine-color-copper-4) 26%, transparent);
   --mantine-color-copper-light-color: var(--mantine-color-copper-2);
-  --mantine-color-red-text: var(--mantine-color-red-4);
+  --mantine-color-red-text: var(--mantine-color-red-3);
   --mantine-color-red-light: color-mix(in srgb, var(--mantine-color-red-5) 18%, transparent);
   --mantine-color-red-light-hover: color-mix(in srgb, var(--mantine-color-red-5) 28%, transparent);
   --mantine-color-red-light-color: var(--mantine-color-red-2);
@@ -451,7 +468,7 @@
 }
 
 /* Ligado: a mesma cara na ferramenta do mapa, no seletor e na aba. */
-:is(.map-toolbar, .build-rail) [aria-pressed="true"],
+:is(.map-toolbar, .build-rail) :is([aria-pressed="true"], [aria-checked="true"]),
 .mantine-SegmentedControl-indicator {
   background: var(--on-bg) !important;
   color: var(--on-ink) !important;
@@ -473,9 +490,81 @@
 }
 
 /* Foco do teclado sempre à vista, na cor de destaque. */
-:focus-visible {
+:focus-visible,
+.mantine-focus-auto:focus-visible {
   outline: 2px solid var(--mantine-color-bronze-4);
   outline-offset: 2px;
+}
+
+/* Campos: contorno que se vê, com o de foco e o de erro por cima. */
+.mantine-Input-wrapper {
+  --input-asterisk-color: var(--mantine-color-red-3);
+}
+
+.mantine-Input-wrapper[data-variant="default"]:not([data-error]) {
+  --input-bd: var(--field-edge);
+}
+
+.mantine-Input-wrapper[data-variant="default"]:not([data-error]):focus-within {
+  --input-bd: var(--mantine-color-bronze-4);
+}
+
+.mantine-InputWrapper-required {
+  color: var(--mantine-color-red-3);
+}
+
+:is(.mantine-Checkbox-input, .mantine-Radio-radio):not(:checked, [data-indeterminate], :disabled, [data-error]) {
+  background-color: var(--mantine-color-dark-7);
+  border-color: var(--field-edge);
+}
+
+.mantine-Switch-track {
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+
+/* Caixa é quadrada em todo tema: com o canto redondo dos botões ela virava bolinha, que é de escolha única. */
+.mantine-Checkbox-input {
+  border-radius: min(var(--mantine-radius-default), 4px);
+}
+
+/* Explicação e erro do campo: 12 px (o Mantine daria 10 nos campos pequenos). */
+:is([class*="mantine-InputWrapper"], [class*="mantine-Checkbox"], [class*="mantine-Switch"], [class*="mantine-Radio"]):is(
+  [class*="-description"],
+  [class*="-error"]
+) {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* A linha inteira da caixa de marcar é o alvo: 24 px, com a caixa na altura da primeira linha do texto. */
+:is(.mantine-Checkbox-body, .mantine-Switch-body):has(.mantine-Checkbox-label, .mantine-Switch-label) {
+  & :is(.mantine-Checkbox-label, .mantine-Switch-label) {
+    padding-block: 4px;
+  }
+
+  & > :is(.mantine-Checkbox-inner, .mantine-Switch-track) {
+    margin-top: 4px;
+  }
+
+  & :is(.mantine-Checkbox-description, .mantine-Switch-description) {
+    margin-top: 0;
+  }
+}
+
+.mantine-SegmentedControl-root {
+  --sc-padding-xs: 4px 6px;
+}
+
+/* Só com ícone, a mesma altura dos que têm texto. */
+.mantine-SegmentedControl-label {
+  display: grid;
+  align-content: center;
+  min-height: 26px;
+}
+
+/* O primeiro campo da janela não encosta no cabeçalho. */
+.mantine-Modal-header + .mantine-Modal-body:not(.journal-body) {
+  padding-top: 12px;
 }
 
 /* Alvos de pelo menos 24 px e texto de pelo menos 12 px nas variantes pequenas do Mantine. */
@@ -487,9 +576,14 @@
   --button-height-compact-xs: 24px;
 }
 
+.mantine-Badge-root[data-variant="outline"] {
+  --badge-color: var(--mantine-color-dark-1);
+}
+
 .mantine-Badge-root {
   --badge-fz-xs: 12px;
   --badge-fz-sm: 12px;
+  --badge-fz-md: 12px;
   --badge-height-xs: 18px;
   --badge-height-sm: 20px;
 }
@@ -500,9 +594,13 @@
   min-width: 24px;
 }
 
-.col,
-.mobile-pane {
-  scrollbar-color: var(--mantine-color-dark-4) transparent;
+/* Barras de rolagem na cor do tema: nas janelas e listas, a do navegador aparecia clara no escuro (e preta no papel). */
+:root[data-theme] {
+  scrollbar-color: var(--field-edge) transparent;
+}
+
+.mantine-Modal-content {
+  scrollbar-width: thin;
 }
 
 /* Na coluna, uma moldura só (a da coluna): os painéis viram seções, sem uma caixa dentro da outra. */
@@ -653,6 +751,16 @@
 :root[data-theme="biombo"][data-theme] .init-row.current {
   background: linear-gradient(90deg, rgb(131 27 25 / 0.2), rgb(131 27 25 / 0.05));
   border-color: #831b19;
+}
+
+/* Selo sobre a linha escolhida, que já é mais escura que o papel. */
+:root[data-theme="biombo"][data-theme] .col .mantine-Badge-root {
+  --mantine-color-bronze-light-color: var(--mantine-color-bronze-0);
+}
+
+/* O grão do couro escuro suja o papel. */
+:root[data-theme="biombo"][data-theme] :is(.game-toast, .token-menu, .more-menu) {
+  --grain: none;
 }
 
 :root[data-theme="biombo"][data-theme] .mantine-Button-root {

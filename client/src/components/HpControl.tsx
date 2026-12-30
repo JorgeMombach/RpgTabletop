@@ -146,7 +146,7 @@ export function HpControl({ c }: { c: Combatant }) {
               color="gray"
               rightSection={
                 <ActionIcon
-                  size={20}
+                  size={24}
                   mr={-6}
                   variant="transparent"
                   color="gray"

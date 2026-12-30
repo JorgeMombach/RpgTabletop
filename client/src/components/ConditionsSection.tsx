@@ -59,14 +59,15 @@ export function ConditionsSection({ c, editable }: { c: CombatantView; editable:
                 // Concentração em bronze; as demais em verde-cobre (guia visual E20).
                 color={isConcentration(k.name) ? "bronze" : "copper"}
                 radius="xl"
-                size="md"
+                size="lg"
+                fz={12}
                 tt="none"
                 maw="100%"
                 pr={editable ? 2 : undefined}
                 rightSection={
                   editable && (
                     <ActionIcon
-                      size="xs"
+                      size={24}
                       variant="transparent"
                       color={isConcentration(k.name) ? "bronze" : "copper"}
                       aria-label={t("conditions.removeOf", { name: conditionLabel(k.name) })}

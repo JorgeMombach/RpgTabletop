@@ -6,10 +6,10 @@ import "@fontsource/cinzel/600.css";
 import "@fontsource/cinzel/700.css";
 import "@mantine/core/styles.css";
 import "@mantine/notifications/styles.css";
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, mergeThemeOverrides } from "@mantine/core";
 import { ModalsProvider } from "@mantine/modals";
 import { Notifications } from "@mantine/notifications";
-import { StrictMode, type ReactNode } from "react";
+import { StrictMode, useMemo, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { useT } from "./i18n";
@@ -26,6 +26,20 @@ import { installClickGuard } from "./clickGuard";
 import { installIntegerFields } from "./integerFields";
 import { installTipGuard } from "./tipGuard";
 import { installGlCounters } from "./bench/glCounters";
+
+/** O tema com o X das janelas e dos avisos nomeado no idioma atual: no Mantine ele vem sem nome para o leitor de tela. */
+function Themed({ children }: { children: ReactNode }) {
+  const label = useT()("common.close");
+  const named = useMemo(() => {
+    const defaultProps = { closeButtonProps: { "aria-label": label } };
+    return mergeThemeOverrides(theme, { components: { Modal: { defaultProps }, Notification: { defaultProps } } });
+  }, [label]);
+  return (
+    <MantineProvider theme={named} cssVariablesResolver={cssVariablesResolver} forceColorScheme="dark">
+      {children}
+    </MantineProvider>
+  );
+}
 
 /** Botões das confirmações (confirmAction) no idioma atual. */
 function Modals({ children }: { children: ReactNode }) {
@@ -56,11 +70,11 @@ installTipGuard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} forceColorScheme="dark">
+    <Themed>
       <Modals>
         <Notifications position="bottom-center" limit={4} autoClose={6000} />
         <App />
       </Modals>
-    </MantineProvider>
+    </Themed>
   </StrictMode>,
 );

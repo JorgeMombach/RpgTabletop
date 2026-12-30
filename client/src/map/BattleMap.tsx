@@ -4180,7 +4180,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
   const { areaKind, areaFeet, areaPreset } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet, areaPreset: s.areaPreset })));
   const caster = useAimOrigin(areaKind);
   return (
-    <Paper className="map-options" p="xs" shadow="md" radius="md">
+    <Paper className="map-options" p="sm" shadow="md" radius="md">
       <MGroup gap="xs" wrap="nowrap" align="flex-end">
         <SegmentedControl
           size="xs"

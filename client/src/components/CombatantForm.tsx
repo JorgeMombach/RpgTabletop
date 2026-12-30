@@ -231,7 +231,7 @@ export function CombatantForm({
           />
         </Group>
 
-        <UnstyledButton onClick={() => setShowAbilities((s) => !s)} aria-expanded={showAbilities}>
+        <UnstyledButton mih={24} onClick={() => setShowAbilities((s) => !s)} aria-expanded={showAbilities}>
           <Group gap={4}>
             <IconChevronDown size={14} className={`chevron ${showAbilities ? "" : "collapsed"}`} aria-hidden />
             <Text size="sm" fw={500}>

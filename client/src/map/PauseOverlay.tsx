@@ -116,7 +116,7 @@ export function PingOptions() {
   const t = useT();
   const pingLook = useApp((s) => s.pingLook);
   return (
-    <Paper className="map-options" p="xs" shadow="md" radius="md">
+    <Paper className="map-options" p="sm" shadow="md" radius="md">
       <Stack gap={4}>
         <Switch size="xs" checked={pingLook} onChange={(e) => setDicePrefs({ pingLook: e.currentTarget.checked })} label={t("pause.pingLook")} />
         <Text size="xs" c="dimmed">

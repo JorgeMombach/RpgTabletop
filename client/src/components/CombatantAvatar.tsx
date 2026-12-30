@@ -1,4 +1,4 @@
-import { Avatar, Box } from "@mantine/core";
+import { Avatar, Box, luminance } from "@mantine/core";
 import type { CombatantView } from "@rpg/shared";
 import { initials } from "../map/geometry";
 import { useApp } from "../store";
@@ -29,7 +29,7 @@ export function CombatantAvatar({ c, size = 36 }: { c: AvatarSource; size?: numb
           clipPath: npc ? HEX_CLIP : undefined,
           flex: "none",
         },
-        placeholder: { background: c.color, color: "#fff", fontSize: size * 0.36, fontWeight: 700 },
+        placeholder: { background: c.color, color: luminance(c.color) > 0.3 ? "#16110a" : "#fff", fontSize: Math.max(11, size * 0.38), fontWeight: 700 },
       }}
       aria-hidden
     >

@@ -87,7 +87,7 @@ export function AuraControl({ c, opened, onOpenChange }: { c: Combatant; opened?
                   component="button"
                   type="button"
                   color={col ?? c.color}
-                  size={20}
+                  size={24}
                   role="radio"
                   aria-checked={color === col}
                   aria-label={col ?? t("aura.tokenColor")}

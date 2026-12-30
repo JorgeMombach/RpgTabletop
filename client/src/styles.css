@@ -2874,7 +2874,7 @@ button[data-disabled] > .ability-cell {
   padding: 14px 12px 12px;
   border: 1px dashed color-mix(in srgb, var(--mantine-color-bronze-6) 35%, transparent);
   border-radius: 6px;
-  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--mantine-color-bronze-6) 8%, transparent), transparent 70%), rgb(0 0 0 / 0.18);
+  background: radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--mantine-color-bronze-6) 8%, transparent), transparent 70%), var(--empty-bg);
   text-align: center;
 }
 
@@ -3680,9 +3680,9 @@ button[data-disabled] > .ability-cell {
   padding: 0 4px;
   border-radius: 4px;
   background: var(--tip-ink);
-  color: #f1e6d0;
+  color: var(--tip-arrow);
   font:
-    700 11px/16px "Alegreya Sans",
+    700 12px/16px "Alegreya Sans",
     sans-serif;
   text-align: center;
 }
@@ -3837,7 +3837,7 @@ button[data-disabled] > .ability-cell {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--mantine-color-dark-3);
+  color: var(--mantine-color-dimmed);
   padding: 10px 6px 4px;
 }
 .journal-row {
@@ -4205,22 +4205,99 @@ body:has(.map-zoom) .tour-offer {
   --sw-text: #ece4d4;
 }
 
-/* Toque: alvos de 44 px no celular. */
+/*
+ * Toque: alvos de 40 a 44 px no celular, também nas janelas e menus (que ficam fora do .mobile-shell). As medidas de cada
+ * tamanho são redefinidas no próprio componente: o Mantine as declara nele, então num elemento de fora não valeriam.
+ */
 @media (hover: none) {
-  .mobile-shell {
-    --ai-size-lg: 44px;
-  }
+  html:has(.mobile-shell) {
+    & .mantine-ActionIcon-root {
+      --ai-size-sm: 40px;
+      --ai-size-md: 40px;
+      --ai-size-lg: 44px;
+    }
 
-  .mobile-shell .top-btn {
-    --button-height: 44px;
-  }
+    & .mantine-CloseButton-root {
+      --cb-size-sm: 40px;
+      --cb-size-md: 44px;
+      --cb-icon-size: 24px !important;
+    }
 
-  .mobile-pane .mantine-Button-root:not(.mantine-Button-root[data-size^="compact"]) {
-    --button-height: 44px;
-  }
+    /* Botão dentro do campo: cabe na altura dele. */
+    & .mantine-Input-section .mantine-ActionIcon-root {
+      --ai-size-sm: 36px;
+      --ai-size-md: 36px;
+    }
 
-  .mobile-pane .mantine-Input-input:not(textarea) {
-    --input-size: 44px;
-    --input-height: 44px;
+    /* A barra do mapa ficou mais alta: o que vem logo abaixo desce junto. */
+    & :is(.map-options, .map-hint.top) {
+      top: calc(74px + var(--track-h, 0px));
+    }
+
+    & .mantine-Button-root {
+      --button-height-xs: 44px;
+      --button-height-sm: 44px;
+      --button-height-compact-xs: 40px;
+      --button-height-compact-sm: 40px;
+    }
+
+    & .mantine-SegmentedControl-root {
+      --sc-padding-xs: 9px 6px;
+    }
+
+    & .mantine-SegmentedControl-label {
+      min-height: 36px;
+    }
+
+    & .mantine-Menu-item {
+      min-height: 44px;
+    }
+
+    & .mantine-Select-option,
+    & .mantine-Autocomplete-option {
+      min-height: 40px;
+    }
+
+    /* 16 px: com letra menor, o iPhone aproxima a página ao tocar no campo. */
+    & .mantine-Input-input {
+      font-size: 16px;
+    }
+
+    & .mantine-Input-wrapper {
+      --input-height-xs: 44px;
+      --input-height-sm: 44px;
+      --input-padding: 10px;
+    }
+
+    & :is(.mantine-Checkbox-body, .mantine-Switch-body):has(.mantine-Checkbox-label, .mantine-Switch-label) {
+      & :is(.mantine-Checkbox-label, .mantine-Switch-label) {
+        padding-block: 12px;
+      }
+
+      & > :is(.mantine-Checkbox-inner, .mantine-Switch-track) {
+        margin-top: 12px;
+      }
+
+      & :is(.mantine-Checkbox-description, .mantine-Switch-description) {
+        margin-top: -8px;
+      }
+    }
+
+    & .mantine-ColorSwatch-root[role="radio"] {
+      --cs-size: 36px !important;
+    }
+
+    & .panel-toggle {
+      min-height: 40px;
+    }
+
+    & .palette-row {
+      min-height: 44px;
+    }
+
+    /* Sem teclado, as teclas e a dica delas só cortavam o nome da ação. */
+    & .palette-keys {
+      display: none;
+    }
   }
 }
