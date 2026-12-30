@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DIE_SHAPES, dieShapeOf, mainDie } from "../../client/src/dieShapes";
 
-describe("ícones dos dados (B-104)", () => {
+describe("ícones dos dados (B-106)", () => {
   it("o dado de uma fórmula é o de mais faces", () => {
     assert.equal(mainDie("1d8+3"), 8);
     assert.equal(mainDie("4d6 + 1d4 + 2"), 6);

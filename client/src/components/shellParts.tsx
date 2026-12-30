@@ -200,7 +200,7 @@ export function TopBar({ state, children }: { state: ClientState; children?: Rea
                   {t("invite.title")}
                 </Menu.Item>
               )}
-              {/* Ajuda: o que se procura de vez em quando sai do topo e ganha nome (B-104). */}
+              {/* Ajuda: o que se procura de vez em quando sai do topo e ganha nome (B-106). */}
               {trailsFor(gm ? "gm" : "player").length > 0 && (
                 <Menu.Item leftSection={<IconSchool size={14} />} onClick={() => openTourList()}>
                   {t("tour.title")}

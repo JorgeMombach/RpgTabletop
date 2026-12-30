@@ -26,6 +26,7 @@ A seção da versão vira o texto da GitHub Release. Antes de criar a tag `vX.Y.
 - **Iniciativa:** cada linha mostra o retrato (ou o medalhão) e o valor dentro de um d20.
 - **Vida:** dano e cura ficam à mão; vida temporária, desfazer e vida cheia, no menu de três pontos.
 - **Dados:** quantidade, modificador e fórmula ficam em *Mais opções*. *Pedir rolagem* foi para o título do painel.
+- **Topo:** em combate, a rodada e a vez ficam só na iniciativa, sem repetir na barra do topo.
 - **Topo:** os botões mostram o nome quando há espaço. *Tutoriais*, *Atalhos de teclado* e *Sobre* foram para o menu do seu nome.
 - **Campos e caixas de marcar** com contorno que se vê em todos os temas, explicações em letra maior (12 px) e a linha inteira da caixa como alvo do clique.
 - **Celular:** botões, campos, menus e janelas com tamanho de dedo; a busca mostra o nome inteiro da ação, sem as teclas; a letra dos campos não faz mais o iPhone aproximar a página.

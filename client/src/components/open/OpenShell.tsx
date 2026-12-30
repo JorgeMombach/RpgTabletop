@@ -1,7 +1,7 @@
 import { Button } from "@mantine/core";
 import type { ClientState } from "@rpg/shared";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { allCombatants } from "../../format";
+import { allCombatants, trackShown } from "../../format";
 import { useT } from "../../i18n";
 import { BattleMap } from "../../map/BattleMap";
 import { useApp } from "../../store";
@@ -38,13 +38,15 @@ export function OpenShell({ state }: { state: ClientState }) {
   const preview = useApp((s) => (s.state?.self.role === "gm" ? s.preview : null));
   const preparing = useGmMode() === "prepare" && gm;
   const drawer = useOpenView((view) => view.drawer);
+  // A gaveta que já mostra a ordem: na tela estreita, os estandartes saem.
+  const orderInDrawer = useOpenView((view) => view.drawer === "combat" && (!gm || view.combatView === "fight"));
   const diceOpen = useOpenView((view) => view.dice);
   const selectedId = useApp((s) => s.selectedId);
   const grouped = useApp((s) => s.groupIds.length > 0);
   const sheet = grouped || (selectedId !== null && allCombatants(state).some((c) => c.id === selectedId));
   const seen = preview ?? state;
   const bar = !preparing || diceOpen;
-  const pennants = seen.battle.combat.active && !preparing;
+  const pennants = trackShown(seen) && !preparing;
 
   // Ao entrar: preparando, ou sem luta e com algo por fazer, a gaveta certa já vem aberta.
   useEffect(() => {
@@ -79,6 +81,7 @@ export function OpenShell({ state }: { state: ClientState }) {
     <div
       className="shell open"
       data-drawer={drawer ?? undefined}
+      data-order-in-drawer={orderInDrawer || undefined}
       data-pennants={pennants || undefined}
       style={
         {
@@ -109,9 +112,11 @@ export function OpenShell({ state }: { state: ClientState }) {
           </aside>
         )}
         <div className="action-slot" ref={barRef}>
-          {bar ? (
+          {/* Recolhida, continua montada: guarda a rolagem escondida, a quantidade e o que foi digitado. */}
+          <div className="action-hold" hidden={!bar}>
             <Open.ActionBar state={state} onFold={preparing ? foldDice : undefined} />
-          ) : (
+          </div>
+          {!bar && (
             <Button variant="default" leftSection={<DieIcon faces={20} size={20} />} onClick={() => useOpenView.setState({ dice: true })}>
               {t("open.dice")}
             </Button>

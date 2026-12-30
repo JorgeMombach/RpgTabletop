@@ -16,7 +16,7 @@ export function App() {
   useEffect(() => {
     document.documentElement.classList.toggle("reduce-fx", reduceFx);
   }, [reduceFx]);
-  // Tema da interface (B-104): as cores saem do CSS por este atributo. Antes da primeira pintura, para não piscar.
+  // Tema da interface (B-106): as cores saem do CSS por este atributo. Antes da primeira pintura, para não piscar.
   const theme = useApp((s) => s.theme);
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;

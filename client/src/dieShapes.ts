@@ -1,4 +1,4 @@
-/** Silhuetas dos dados (B-104), num quadro de 100 × 100: só dado, sem React. Cada faceta tem um tom: 1 = na luz, 5 = na sombra. */
+/** Silhuetas dos dados (B-106), num quadro de 100 × 100: só dado, sem React. Cada faceta tem um tom: 1 = na luz, 5 = na sombra. */
 export interface DieShape {
   /** Um contorno, ou dois no d100 (o de trás primeiro). */
   outlines: string[];

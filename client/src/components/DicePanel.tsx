@@ -242,10 +242,10 @@ const FORMULAS: { expr: string; key: MessageKey }[] = [
   { expr: "4dF", key: "dice.formulaFate" },
 ];
 
-function FormulaHelp({ onPick }: { onPick: (expr: string) => void }) {
+function FormulaHelp({ onPick, inside }: { onPick: (expr: string) => void; /** Dentro da janelinha que o abriu. */ inside: boolean }) {
   const t = useT();
   return (
-    <Menu position="bottom-end" withinPortal width={280}>
+    <Menu position="bottom-end" withinPortal={!inside} width={280}>
       <Menu.Target>
         <Tooltip label={t("dice.formulas")}>
           <ActionIcon variant="subtle" color="gray" aria-label={t("dice.formulas")}>
@@ -270,6 +270,8 @@ function FormulaHelp({ onPick }: { onPick: (expr: string) => void }) {
  * (`open/ActionBar.tsx`) mostram a mesma coisa daqui. `turnFirst`: quem está na vez ganha de quem está selecionado.
  */
 export function useDicePanel(state: ClientState, turnFirst = false) {
+  // Só a barra do mapa aberto põe os campos numa janelinha: o que abre de dentro dela fica nela, senão o clique a fecharia.
+  const floating = turnFirst;
   const t = useT();
   const gm = state.self.role === "gm";
   const { combat, rolls } = state.battle;
@@ -410,12 +412,18 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     return act("dice:roll", { ...payload, hidden: gm && hidden, secret: !gm && secret, asId: gm && asId !== AS_MASTER ? asId : undefined });
   }
 
-  function rollDie(faces: number) {
+  /** Vantagem/desvantagem só faz sentido num único d20. */
+  const dieMode = (faces: number): RollMode => (faces === 20 ? mode : "normal");
+
+  /** O que o botão do dado rola, com a quantidade e o modificador de *Mais opções*. */
+  function dieExpr(faces: number) {
     const n = Math.max(1, Math.trunc(Number(count)) || 1);
     const m = Math.trunc(Number(mod)) || 0;
-    // Vantagem/desvantagem só faz sentido num único d20.
-    const useMode = faces === 20 ? mode : "normal";
-    void roll({ expr: buildExpr(useMode === "normal" ? n : 1, faces, m), mode: useMode });
+    return buildExpr(dieMode(faces) === "normal" ? n : 1, faces, m);
+  }
+
+  function rollDie(faces: number) {
+    void roll({ expr: dieExpr(faces), mode: dieMode(faces) });
   }
 
   async function rollExpr(e: FormEvent) {
@@ -596,7 +604,7 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
                 onChange={(e) => setExpr(e.currentTarget.value)}
                 placeholder={t("dice.exprPlaceholder")}
                 aria-label={t("dice.expr")}
-                rightSection={<FormulaHelp onPick={setExpr} />}
+                rightSection={<FormulaHelp onPick={setExpr} inside={floating} />}
               />
               <Button type="submit" disabled={blocked || !expr.trim()}>
                 {t("dice.roll")}
@@ -606,14 +614,16 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
         </Collapse>
       </>
     ),
-    [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret, more, changed],
+    [t, gm, blocked, attackMod, mode, damage, crit, count, mod, expr, hidden, secret, more, changed, floating],
   );
+  // Magia com acerto já escolhida: a barra do mapa aberto a mostra como os ataques, para o dano ficar à mão.
+  const pickedSpell = quickName?.spell ? spells.find((s) => s.name === quickName.name && s.bonus !== undefined && s.damage) : undefined;
 
   const setAs = (id: string) => setAsChoice({ key: asKey, id });
   return {
     ...{ t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, mode, setMode, hidden, setHidden, secret, setSecret },
     ...{ asking, setAsking, hasPlayers, myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, critOf: crit ? quickName?.name : undefined },
-    ...{ quickAttack, quickDamage, quickSaved, rollDie, forms },
+    ...{ quickAttack, quickDamage, quickSaved, rollDie, dieExpr, changed, pickedSpell, forms },
   };
 }
 
@@ -732,7 +742,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   );
 }
 
-/** Chat e log na coluna da direita: aba própria, para não ficarem no fim do painel de dados (B-104). */
+/** Chat e log na coluna da direita: aba própria, para não ficarem no fim do painel de dados (B-106). */
 export function LogPanel({ selfId, shown }: { selfId: string; shown: boolean }) {
   const t = useT();
   const logDetached = useApp((s) => s.logDetached);

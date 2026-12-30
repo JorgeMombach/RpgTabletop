@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { ThemeId } from "./themes";
 
 /**
- * Medalhão de quem não tem retrato, desenhado no estilo do tema (B-104). A forma e a cor são as do token no mapa: aliado é
+ * Medalhão de quem não tem retrato, desenhado no estilo do tema (B-106). A forma e a cor são as do token no mapa: aliado é
  * círculo, mob é quadrado e NPC é hexágono. Tema sem medalhão próprio (Grimório) usa o avatar simples.
  */
 export interface MedalProps {

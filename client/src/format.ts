@@ -1,5 +1,5 @@
 import { type ClientState, type CombatantView, type Condition, type LogEntry, type TableRules } from "@rpg/shared";
-import { currentGroup } from "./combatants";
+import { allCombatants, currentGroup } from "./combatants";
 import { allLabels, t } from "./i18n";
 import { CONDITION_KEYS } from "./optionLabels";
 
@@ -81,4 +81,15 @@ export function conditionName(typed: string): string {
 export function fmtCondition(k: Condition): string {
   const name = conditionLabel(k.name);
   return k.rounds === null ? name : `${name} (${k.rounds})`;
+}
+
+/** Há luta com alguém à vista na ordem: a faixa da iniciativa (ou os estandartes) aparece e ocupa o topo do mapa. */
+export function trackShown(state: ClientState): boolean {
+  const { active, order } = state.battle.combat;
+  return active && allCombatants(state).some((c) => !c.hidden && order.includes(c.id));
+}
+
+/** Cor da barrinha de vida da iniciativa (faixa e estandartes). É a do mapa: não muda com o tema. */
+export function hpColor(ratio: number): string {
+  return ratio > 0.5 ? "#7fc06a" : ratio > 0.25 ? "#e0b050" : "#d0443a";
 }

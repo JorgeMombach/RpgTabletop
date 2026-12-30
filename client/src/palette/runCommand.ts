@@ -231,7 +231,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "combat.next": { when: inCombat, run: () => void act("combat:next", {}) },
   "combat.prev": { when: inCombat, run: () => void act("combat:prev", {}) },
   "combat.end": { when: inCombat, run: () => void confirmEndCombat() },
-  "combat.reroll": { when: inCombat, run: () => void confirmRerollAll(false) },
+  "combat.reroll": { when: inCombat, run: () => void confirmRerollAll() },
   "combat.rollMobs": { when: (ctx) => !inCombat(ctx), run: () => void act("init:rollMobs", {}) },
   "combat.clearFallen": { when: ({ state }) => state.battle.mobs.some(isDown), run: () => void removeFallen() },
   "combat.pass": {

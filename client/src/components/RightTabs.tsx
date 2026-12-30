@@ -7,19 +7,20 @@ import { LogPanel } from "./DicePanel";
 import { showRightTab, useRightTab } from "./rightTab";
 
 /**
- * Coluna da direita em duas abas (B-104): o que se usa na vez (o selecionado e os dados) e a conversa (chat e log). Antes
+ * Coluna da direita em duas abas (B-106): o que se usa na vez (o selecionado e os dados) e a conversa (chat e log). Antes
  * o log ficava no fim da coluna, fora da tela. As duas ficam montadas: trocar de aba não perde o que foi digitado.
  */
 export function RightTabs({ selfId, children }: { selfId: string; children: ReactNode }) {
   const t = useT();
   const tab = useRightTab((s) => s.tab);
   const selectedId = useApp((s) => s.selectedId);
+  const picks = useApp((s) => s.picks);
   const newest = useApp((s) => s.state?.log.at(-1)?.id);
 
   // Escolheu alguém no mapa: mostra ele.
   useEffect(() => {
     if (selectedId) showRightTab("sheet");
-  }, [selectedId]);
+  }, [selectedId, picks]);
 
   // Ponto na aba do log quando chega algo com ela fechada.
   const seen = useRef(newest);

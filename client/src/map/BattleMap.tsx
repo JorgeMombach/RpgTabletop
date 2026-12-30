@@ -81,7 +81,7 @@ import { presetLabel } from "../labels";
 import { gatherParty } from "./gatherParty";
 import { isGroupModifier, tokensInRect, type LassoRect } from "./groupSelection";
 import { IS_MAC, startLasso } from "./lasso";
-import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
+import { allCombatants, currentGroup, inTheDark, turnLocked, trackShown } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { tourSignal } from "../tour/runTrail";
 import { GroupMenu } from "./GroupMenu";
@@ -2848,7 +2848,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   }, [compact, readOnly, tokenWalk]);
 
   // Trilha de iniciativa no topo (L7): só no combate e com alguém visível na ordem; os avisos do topo descem.
-  const trackShown = state.battle.combat.active && state.battle.combat.order.some((id) => allCombatants(state).some((c) => c.id === id && !c.hidden));
+  const hasTrack = trackShown(state);
   // Ponteiro da ferramenta (B-11); segurando o mapa, `.grabbing` (classe posta direto, sem refazer o mapa).
   const mapCursor = toolCursor({
     tool,
@@ -2989,7 +2989,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   return (
     <div
       ref={containerRef}
-      className={`battle-map${trackShown ? " has-track" : ""}`}
+      className={`battle-map${hasTrack ? " has-track" : ""}`}
       style={{ cursor: mapCursor }}
       // Botão do meio é ping: sem a rolagem automática do navegador.
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
@@ -3730,7 +3730,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         />
       )}
       {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
-      {trackShown && !open && <InitiativeTrack state={state} width={bigScreen ? size.width / BIG_TRACK_ZOOM : size.width} onFocus={glideTo} />}
+      {hasTrack && !open && <InitiativeTrack state={state} width={bigScreen ? size.width / BIG_TRACK_ZOOM : size.width} onFocus={glideTo} />}
       {open ? (
         <>
           {!readOnly && <MapToolbar tool={tool} gm={gm} compact={false} narrow onFit={fit} onZoom={zoomFromToolbar} paused={!!state.pause} rail />}
@@ -4273,7 +4273,7 @@ const MapToolbar = memo(function MapToolbar({
   );
 });
 
-/** Zoom e enquadrar, no canto do mapa (B-104): são da vista, não ferramentas, e a barra de cima fica menor. */
+/** Zoom e enquadrar, no canto do mapa (B-106): são da vista, não ferramentas, e a barra de cima fica menor. */
 const MapZoom = memo(function MapZoom({ onZoom, onFit }: { onZoom: (factor: number) => void; onFit: () => void }) {
   const t = useT();
   const buttons = [

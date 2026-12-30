@@ -491,7 +491,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 Repaginada da interface, que parecia genérica ("feita por IA"). Decidida num brainstorm com guia visual aprovado antes do código; a referência completa está em [docs/design/guia-visual.md](docs/design/guia-visual.md).
 - **Clima** taverna/grimório, intensidade equilibrada: clima nas bordas, títulos e ícones; conteúdo limpo e legível.
 - **Paleta** Grimório sombrio: tinta e couro escuros, bronze (ação principal e destaque), verde-cobre (secundária), sangue (perigo), texto em tons de pergaminho. Cores de combatentes e texturas de efeitos não mudam.
-- **Tipografia:** Cinzel só em títulos (marca, títulos de painel e de janela); Alegreya Sans no resto (substitui a Inter). Desde o B-104 cada tema tem a sua fonte de título (ADR-31).
+- **Tipografia:** Cinzel só em títulos (marca, títulos de painel e de janela); Alegreya Sans no resto (substitui a Inter). Desde o B-106 cada tema tem a sua fonte de título (ADR-31).
 - **Componentes:** painel como "placa" de couro com cantoneiras de bronze e título em Cinzel com losango e filete; botões, selos, campos, barras de vida, condições, avisos e barras do topo e do mapa no novo estilo.
 - **Ícones:** biblioteca Tabler (embutida) no lugar de todos os emoji.
 - Mantidos: a marca do topo (agora com o d20 em bronze) e a tela de entrada.
@@ -835,6 +835,6 @@ Itens no histórico em [docs/historico/backlog-2.26.md](docs/historico/backlog-2
 - **Adiado:** as outras sobras do QA dos andares (B-103), como seguir a vez entre andares, e as do QA da sessão inteira (B-102).
 
 ### Próxima versão — Menus mais claros e temas (branch `feat/temas-e-menus`)
-- **Temas (B-104;** [docs/design/lapidacao.md](docs/design/lapidacao.md), [ADR-31](docs/adr/ADR-31-temas-por-variaveis-de-css.md)**):** Forja (padrão), Astrolábio, Biombo do mestre e Grimório, o visual do E20. A escolha é de cada aparelho; o mapa e os tokens não mudam.
-- **Disposição da tela (B-104;** [ADR-32](docs/adr/ADR-32-disposicao-da-tela.md)**):** no computador, *Colunas* (padrão) ou *Mapa aberto*, com o mapa na tela toda e os painéis por cima. Também é escolha de cada aparelho; nenhuma função existe só em uma das duas.
-- **Menus (B-104):** uma ação principal por painel e o resto em menus de três pontos; coluna da direita em duas abas; zoom no canto do mapa. Nenhuma função saiu.
+- **Temas (B-106;** [docs/design/lapidacao.md](docs/design/lapidacao.md), [ADR-31](docs/adr/ADR-31-temas-por-variaveis-de-css.md)**):** Forja (padrão), Astrolábio, Biombo do mestre e Grimório, o visual do E20. A escolha é de cada aparelho; o mapa e os tokens não mudam.
+- **Disposição da tela (B-106;** [ADR-32](docs/adr/ADR-32-disposicao-da-tela.md)**):** no computador, *Colunas* (padrão) ou *Mapa aberto*, com o mapa na tela toda e os painéis por cima. Também é escolha de cada aparelho; nenhuma função existe só em uma das duas.
+- **Menus (B-106):** uma ação principal por painel e o resto em menus de três pontos; coluna da direita em duas abas; zoom no canto do mapa. Nenhuma função saiu.

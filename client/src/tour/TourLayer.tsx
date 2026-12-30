@@ -263,7 +263,7 @@ export function TourLayer() {
   );
 }
 
-/** Botão do topo (ao lado da engrenagem) e a janela com as trilhas do papel. Some se o papel não tem trilha. */
+/** A janela com as trilhas do papel; abre pelo menu do nome, no topo. Some se o papel não tem trilha. */
 export function TourList({ gm }: { gm: boolean }) {
   const t = useT();
   const open = useTour((tour) => tour.listOpen);

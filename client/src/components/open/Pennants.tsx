@@ -1,8 +1,8 @@
-import { Tooltip } from "@mantine/core";
+import { Tooltip, UnstyledButton } from "@mantine/core";
 import { IconHourglass, IconStairs } from "@tabler/icons-react";
 import { groupName, type ClientState, type CombatantView } from "@rpg/shared";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { allCombatants, conditionLabel, fmtCondition, isDown } from "../../format";
+import { allCombatants, conditionLabel, fmtCondition, hpColor, isDown } from "../../format";
 import { useT } from "../../i18n";
 import { CONDITION_ICONS, CONDITION_OTHER } from "../../map/gameIcons";
 import { TokenCanvas } from "../../map/InitiativeTrack";
@@ -74,9 +74,9 @@ export function Pennants({ state }: { state: ClientState }) {
         ))}
       </div>
       {outside > 0 && (
-        <button type="button" className="pennant-more" onClick={() => setDrawer("combat")}>
+        <UnstyledButton className="pennant-more" onClick={() => setDrawer("combat")}>
           {t("open.outsideCount", { n: outside })}
-        </button>
+        </UnstyledButton>
       )}
     </nav>
   );
@@ -111,8 +111,7 @@ function Pennant({ members, current, delayed }: { members: CombatantView[]; curr
 
   return (
     <Tooltip label={tip}>
-      <button
-        type="button"
+      <UnstyledButton
         className={`pennant${current ? " current" : ""}${selected ? " selected" : ""}${down ? " down" : ""}`}
         style={{ "--cloth": head.color } as CSSProperties}
         aria-label={tip}
@@ -132,7 +131,7 @@ function Pennant({ members, current, delayed }: { members: CombatantView[]; curr
           {ratio !== null && (
             <>
               <span className="init-chip-hp" aria-hidden>
-                <i style={{ width: `${ratio * 100}%`, background: ratio > 0.5 ? "#7fc06a" : ratio > 0.25 ? "#e0b050" : "#d0443a" }} />
+                <i style={{ width: `${ratio * 100}%`, background: hpColor(ratio) }} />
               </span>
               <span className="pennant-hp">
                 <b>{hp}</b>/{max}
@@ -152,7 +151,7 @@ function Pennant({ members, current, delayed }: { members: CombatantView[]; curr
             </svg>
           ))}
         </span>
-      </button>
+      </UnstyledButton>
     </Tooltip>
   );
 }

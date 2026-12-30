@@ -33,7 +33,7 @@ import { HazardWarnings } from "./HazardWarnings";
 export function InitiativePanel({ state, inDrawer = false }: { state: ClientState; inDrawer?: boolean }) {
   const t = useT();
   const selectedId = useApp((s) => s.selectedId);
-  const [grouped, setGrouped] = useState(false);
+  const grouped = useApp((s) => s.initGrouped);
   const gm = state.self.role === "gm";
   const { combat } = state.battle;
 
@@ -89,7 +89,7 @@ export function InitiativePanel({ state, inDrawer = false }: { state: ClientStat
               >
                 {t("init.next")}
               </Button>
-              <CombatMenu state={state} grouped={grouped} />
+              <CombatMenu state={state} />
             </>
           ) : (
             <>
@@ -119,7 +119,9 @@ export function InitiativePanel({ state, inDrawer = false }: { state: ClientStat
           {t("mobs.clearFallen", { n: fallen })}
         </Button>
       )}
-      {gm && !combat.active && inField > 0 && <Checkbox checked={grouped} onChange={(e) => setGrouped(e.currentTarget.checked)} label={t("init.grouped")} />}
+      {gm && !combat.active && inField > 0 && (
+        <Checkbox checked={grouped} onChange={(e) => useApp.setState({ initGrouped: e.currentTarget.checked })} label={t("init.grouped")} />
+      )}
 
       {order.length === 0 ? (
         <EmptyState icon={IconSwords} title={t("empty.init")} text={gm ? t("init.emptyGm") : t("init.emptyPlayer")} />
@@ -177,7 +179,7 @@ export function InitiativePanel({ state, inDrawer = false }: { state: ClientStat
 }
 
 /** O que se usa de vez em quando no combate, ao lado do *Próximo turno*: um botão só, em vez de quatro iguais. */
-export function CombatMenu({ state, grouped = false }: { state: ClientState; grouped?: boolean }) {
+export function CombatMenu({ state }: { state: ClientState }) {
   const t = useT();
   const later = delayTargets(state);
   return (
@@ -208,7 +210,7 @@ export function CombatMenu({ state, grouped = false }: { state: ClientState; gro
             </Menu.Sub.Dropdown>
           </Menu.Sub>
         )}
-        <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rerollTip")} onClick={() => void confirmRerollAll(grouped)}>
+        <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rerollTip")} onClick={() => void confirmRerollAll()}>
           {t("init.reroll")}
         </Menu.Item>
         <Menu.Divider />
@@ -373,7 +375,7 @@ function InitRow(props: {
           </Tooltip>
         )}
 
-        {/* Rolar de novo e mudar a ordem: um botão só, com o mouse em cima ou a linha escolhida (B-32, B-104). */}
+        {/* Rolar de novo e mudar a ordem: um botão só, com o mouse em cima ou a linha escolhida (B-32, B-106). */}
         {gm && editable && (
           <span className="row-actions" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
             <Menu position="bottom-end" withinPortal>

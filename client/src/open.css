@@ -78,6 +78,11 @@
   transform: none;
 }
 
+/* O convite do tutorial usa o canto das últimas linhas do log: elas esperam. */
+.shell.open .map-area:has(.tour-offer) .last-lines {
+  display: none;
+}
+
 /* Avisos rápidos: acima da barra, nunca em cima dos ataques e dos dados. */
 :root:has(.shell.open) .mantine-Notifications-root[data-position^="bottom"] {
   bottom: var(--open-foot, 16px);
@@ -582,6 +587,11 @@
   pointer-events: auto;
 }
 
+.action-hold {
+  flex: 0 1 1280px;
+  min-width: 0;
+}
+
 .action-bar {
   box-sizing: border-box;
   width: 100%;
@@ -845,12 +855,12 @@
     font-size: 14px;
   }
 
-  /* a gaveta aberta não deixa lugar para a fila: a ordem já está nela */
-  .shell.open[data-drawer] .pennants {
+  /* a gaveta com a ordem dispensa a fila, que aqui teria pouco lugar */
+  .shell.open[data-order-in-drawer] .pennants {
     display: none;
   }
 
-  .shell.open[data-drawer]:is([data-pennants], .open) .battle-map {
+  .shell.open[data-order-in-drawer]:is([data-pennants], .open) .battle-map {
     --fit-top: 16px;
     --track-h: -50px;
   }

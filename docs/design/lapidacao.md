@@ -1,6 +1,6 @@
 # Lapidação da interface: auditoria e plano
 
-Auditoria de UX/UI e de desempenho da 2.26.0, feita em 2026-12-29, e o plano para deixar o app com acabamento profissional. **Escolhidos pelo dono e feitos em 2026-12-29 (B-104):** Forja (padrão), Astrolábio e Biombo do mestre, com o Grimório de hoje como quarta opção, e os menus novos em todos. Feltro, Cartógrafo e Cripta ficaram de fora. O desenho está em [lapidacao-teste.html](lapidacao-teste.html): seis temas e o app de hoje, com protótipo que responde a turno, seleção e dados.
+Auditoria de UX/UI e de desempenho da 2.26.0, feita em 2026-12-29, e o plano para deixar o app com acabamento profissional. **Escolhidos por jpprestes1 e feitos em 2026-12-29 (B-106), à espera da aprovação do dono:** Forja (padrão), Astrolábio e Biombo do mestre, com o Grimório de hoje como quarta opção, e os menus novos em todos. Feltro, Cartógrafo e Cripta ficaram de fora. O desenho está em [lapidacao-teste.html](lapidacao-teste.html): seis temas e o app de hoje, com protótipo que responde a turno, seleção e dados.
 
 **Pedido:** manter a essência e o conceito (Grimório sombrio), podendo redesenhar; manter todas as funções; seguir boas práticas de UX/UI; procurar ganho de desempenho.
 
@@ -101,7 +101,7 @@ Gravidade: **alta** = atrapalha toda sessão; **média** = atrapalha às vezes o
 
 ## Temas (falta escolher)
 
-Recusados pelo dono em 2026-12-29: a primeira proposta (genérica, só limpava os painéis) e o *Códice púrpura* (não gostou do tema). Na mesma conversa ele abriu a porta para **vários temas**. A página tem seis:
+Recusados por jpprestes1 em 2026-12-29: a primeira proposta (genérica, só limpava os painéis) e o *Códice púrpura* (não gostou do tema). Na mesma conversa surgiu a ideia de **vários temas**. A página tem seis:
 
 | Tema | Material | Marca própria | Cuidado |
 |---|---|---|---|
@@ -118,7 +118,7 @@ Recusados pelo dono em 2026-12-29: a primeira proposta (genérica, só limpava o
 
 ### Mapa aberto (2026-12-30, no app como opção)
 
-O dono achou os temas prontos ainda parecidos com a versão anterior: o esqueleto da tela não mudou. O protótipo [mapa-aberto-teste.html](mapa-aberto-teste.html) (um arquivo só, abre com dois cliques) mostra a outra disposição na Forja, com a lista única:
+Com os temas prontos, o app ainda parecia a versão anterior: o esqueleto da tela não mudou. O protótipo [mapa-aberto-teste.html](mapa-aberto-teste.html) (um arquivo só, abre com dois cliques) mostra a outra disposição na Forja, com a lista única:
 
 - **Em cima, a ordem:** estandartes na cor do token, com vida e condições; quem está na vez tem o maior.
 - **Embaixo, quem age:** ataques, dados, o que já gastou e *Próximo turno*. Selecionar um alvo não troca quem rola.
@@ -127,7 +127,7 @@ O dono achou os temas prontos ainda parecidos com a versão anterior: o esquelet
 
 Mapa livre no protótipo, medido por amostra de pontos: 71% da área do app sem ficha e 60% com ela em 1440 × 900; 58% e 39% em 1024 × 640. O botão *Onde foi parar* tem a tabela das funções.
 
-**No app (2026-12-30):** o dono escolheu a opção em *Configurações*, com as colunas como padrão ([ADR-32](../adr/ADR-32-disposicao-da-tela.md)). O que mudou em relação ao protótipo: os andares ficaram no botão do canto; *Combate* do mestre tem *Luta* e *Elenco*; as três últimas linhas do log aparecem em cima da barra; cada tema corta o estandarte de um jeito (ponta na Forja, redondo no Astrolábio, rabo de andorinha no Biombo, losango no Grimório). O celular continua com a tela dele. Fotos: [antes e depois](previas/lapidacao/mapa-aberto-antes-depois.png) e [os quatro temas, a gaveta, o Preparar e o jogador](previas/lapidacao/mapa-aberto-app.png).
+**No app (2026-12-30):** entrou como opção em *Configurações*, com as colunas como padrão; falta o dono aprovar ([ADR-32](../adr/ADR-32-disposicao-da-tela.md)). O que mudou em relação ao protótipo: os andares ficaram no botão do canto; *Combate* do mestre tem *Luta* e *Elenco*; as três últimas linhas do log aparecem em cima da barra; cada tema corta o estandarte de um jeito (ponta na Forja, redondo no Astrolábio, rabo de andorinha no Biombo, losango no Grimório). O celular continua com a tela dele. Fotos: [antes e depois](previas/lapidacao/mapa-aberto-antes-depois.png) e [os quatro temas, a gaveta, o Preparar e o jogador](previas/lapidacao/mapa-aberto-app.png).
 
 ### Como os vários temas funcionariam
 

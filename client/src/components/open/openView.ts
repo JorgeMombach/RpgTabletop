@@ -1,15 +1,14 @@
 import { create } from "zustand";
 import { isMobileLayoutNow } from "../../layout";
 import { useApp } from "../../store";
-import { GM_TABS, PANEL_HOMES, type GmTab } from "../gmLayout";
+import { GM_TABS, type GmTab } from "../gmLayout";
+import { drawerOf, type Drawer } from "./drawers";
 
 /*
  * Mapa aberto (ADR-32): o que está à vista por cima do mapa. Fora dos componentes, para a busca Ctrl+K, os avisos e os
  * tutoriais abrirem a gaveta do painel que procuram.
  */
 
-/** Gavetas: as abas do mestre, *Grupo* (só o jogador) e a conversa. */
-export type Drawer = GmTab | "party" | "chat";
 /** *Combate* do mestre: a ordem de quem luta, ou o elenco (criar, esconder, descansar). */
 export type CombatView = "fight" | "cast";
 
@@ -31,14 +30,6 @@ export function inOpenLayout(): boolean {
 }
 
 const CAST_PANELS = ["mobs", "npcs", "allies"];
-
-/** Em que gaveta mora o painel. */
-function drawerOf(anchor: string, gm: boolean, now: Drawer | null): Drawer | null {
-  if (anchor === "log") return "chat";
-  if (!gm) return anchor === "allies" || anchor === "players" ? "party" : anchor === "initiative" || anchor === "effects" ? "combat" : null;
-  const homes = PANEL_HOMES[anchor] ?? [];
-  return (homes.find((home) => home.tab === now) ?? homes[0])?.tab ?? null;
-}
 
 /** Abre a gaveta do painel (ou a barra dos dados). Fora do mapa aberto, nada. */
 export function openDrawerOf(anchor: string) {

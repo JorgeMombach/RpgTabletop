@@ -1,5 +1,5 @@
 /*
- * Temas da interface (B-104, ADR-31). Um tema é um conjunto de valores, escolhido pelo `data-theme` do <html>
+ * Temas da interface (B-106, ADR-31). Um tema é um conjunto de valores, escolhido pelo `data-theme` do <html>
  * (`themes.ts`): os componentes e o `styles.css` só leem as variáveis e nunca perguntam qual tema está ligado.
  * O que está em `:root` é o Grimório (o visual de sempre); os outros trocam o que for diferente. O mapa e os tokens
  * não mudam com o tema.

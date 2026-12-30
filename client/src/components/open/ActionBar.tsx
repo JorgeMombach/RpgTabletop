@@ -13,7 +13,7 @@ import {
   IconSwords,
 } from "@tabler/icons-react";
 import { DICE, elementFor, type ClientState, type RollMode } from "@rpg/shared";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { act } from "../../actions";
 import { mainDie } from "../../dieShapes";
 import { currentGroup, fmtMod } from "../../format";
@@ -75,6 +75,7 @@ export function ActionBar({ state, onFold }: { state: ClientState; /** No *Prepa
               {t(who ? "open.noAttacks" : gm ? "open.nobody" : "open.noCharacter")}
             </Text>
           )}
+          {dice.pickedSpell && <AttackCard key={dice.pickedSpell.id} item={dice.pickedSpell} dice={dice} spell />}
           {(spells.length > 0 || savedRolls.length > 0) && who && (
             <Stack gap={4} justify="center" className="action-picks">
               {spells.length > 0 && (
@@ -172,14 +173,19 @@ function Who({ state, dice }: { state: ClientState; dice: Dice }) {
 }
 
 /** Um ataque: acerto de um lado, dano do outro. Sem um deles, a outra metade ocupa tudo. */
-function AttackCard({ item, dice }: { item: QuickItem; dice: Dice }) {
+function AttackCard({ item, dice, spell = false }: { item: QuickItem; dice: Dice; spell?: boolean }) {
   const { t, blocked, critOf } = dice;
-  const heals = elementFor({ name: item.name, element: item.element, spell: false }) === "cura";
+  const heals = elementFor({ name: item.name, element: item.element, spell }) === "cura";
   const crit = critOf === item.name;
+  // A magia escolhida entra no fim da fila, que rola quando não cabe: vem à vista inteira, com o dano.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (spell) card.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [spell]);
   return (
-    <div className="action-attack" data-crit={crit || undefined}>
+    <div ref={card} className="action-attack" data-crit={crit || undefined}>
       <span className="action-attack-name" title={item.name}>
-        <IconSword size={14} aria-hidden />
+        {spell ? <IconSparkles size={14} aria-hidden /> : <IconSword size={14} aria-hidden />}
         <span>{item.name}</span>
       </span>
       <span className="action-halves">
@@ -187,7 +193,7 @@ function AttackCard({ item, dice }: { item: QuickItem; dice: Dice }) {
           <UnstyledButton
             disabled={blocked}
             aria-label={`${t("dice.attackRoll", { name: item.name })} ${fmtMod(item.bonus)}`}
-            onClick={() => void dice.quickAttack(item, false)}
+            onClick={() => void dice.quickAttack(item, spell)}
           >
             <DieIcon faces={20} size={26} />
             <span>
@@ -200,7 +206,7 @@ function AttackCard({ item, dice }: { item: QuickItem; dice: Dice }) {
           <UnstyledButton
             disabled={blocked}
             aria-label={`${t(heals ? "open.heal" : "open.damage")}, ${item.name}: ${item.damage}`}
-            onClick={() => void dice.quickDamage(item, false)}
+            onClick={() => void dice.quickDamage(item, spell)}
           >
             {heals ? <IconHeartPlus size={24} /> : <DieIcon faces={mainDie(item.damage) ?? 6} size={26} />}
             <span>
@@ -216,9 +222,11 @@ function AttackCard({ item, dice }: { item: QuickItem; dice: Dice }) {
 
 /** Dados soltos, vantagem, mira, quem vê; o resto dos campos, num clique. */
 function Loose({ dice }: { dice: Dice }) {
-  const { t, gm, blocked, mode, setMode, hidden, setHidden, secret, setSecret, forms } = dice;
+  const { t, gm, blocked, mode, setMode, hidden, setHidden, secret, setSecret, forms, changed } = dice;
   const [more, setMore] = useState(false);
   const covered = gm ? hidden : secret;
+  // Quantidade e modificador valem para os dados daqui mesmo com a janelinha fechada: o botão e cada dado dizem.
+  const moreTip = changed ? t("dice.moreOn", { what: changed }) : t("open.moreRolls");
   const eyeTip = gm ? t(hidden ? "open.hiddenOn" : "open.hiddenOff") : t("dice.secretTip");
   return (
     <div className="action-loose">
@@ -245,8 +253,15 @@ function Loose({ dice }: { dice: Dice }) {
         <AimButton />
         <Popover opened={more} onChange={setMore} position="top-end" shadow="md" withinPortal trapFocus width={320}>
           <Popover.Target>
-            <Tooltip label={t("open.moreRolls")} disabled={more}>
-              <ActionIcon variant="default" size={30} aria-label={t("open.moreRolls")} aria-expanded={more} onClick={() => setMore(!more)}>
+            <Tooltip label={moreTip} disabled={more}>
+              <ActionIcon
+                variant={changed ? "filled" : "default"}
+                color="bronze"
+                size={30}
+                aria-label={moreTip}
+                aria-expanded={more}
+                onClick={() => setMore(!more)}
+              >
                 <IconDots size={16} />
               </ActionIcon>
             </Tooltip>
@@ -272,14 +287,17 @@ function Loose({ dice }: { dice: Dice }) {
         </Popover>
       </Group>
       <div className="action-dice">
-        {DICE.map((faces) => (
-          <Tooltip key={faces} label={t("dice.rollDie", { expr: `d${faces}` })}>
-            <UnstyledButton className="action-die" disabled={blocked} onClick={() => dice.rollDie(faces)} aria-label={t("dice.rollDie", { expr: `d${faces}` })}>
-              <DieIcon faces={faces} size={28} />
-              <span aria-hidden>d{faces}</span>
-            </UnstyledButton>
-          </Tooltip>
-        ))}
+        {DICE.map((faces) => {
+          const tip = t("dice.rollDie", { expr: changed ? dice.dieExpr(faces) : `d${faces}` });
+          return (
+            <Tooltip key={faces} label={tip}>
+              <UnstyledButton className="action-die" disabled={blocked} onClick={() => dice.rollDie(faces)} aria-label={tip}>
+                <DieIcon faces={faces} size={28} />
+                <span aria-hidden>d{faces}</span>
+              </UnstyledButton>
+            </Tooltip>
+          );
+        })}
       </div>
       <MarkedAreaHint />
     </div>

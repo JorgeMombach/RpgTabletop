@@ -177,9 +177,9 @@ export async function confirmEndCombat() {
 }
 
 /** Zera e rola a iniciativa de novo depois de confirmar (painel Iniciativa e busca Ctrl+K). */
-export async function confirmRerollAll(grouped: boolean) {
+export async function confirmRerollAll() {
   const ok = await confirmAction({ title: t("init.rerollTitle"), message: t("init.rerollMessage"), confirmLabel: t("init.rerollConfirm") });
-  if (ok) void act("init:rerollAll", { grouped });
+  if (ok) void act("init:rerollAll", { grouped: useApp.getState().initGrouped });
 }
 
 /**

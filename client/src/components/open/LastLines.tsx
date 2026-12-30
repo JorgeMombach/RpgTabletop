@@ -1,3 +1,4 @@
+import { UnstyledButton } from "@mantine/core";
 import { naturalD20 } from "@rpg/shared";
 import { rollerName } from "../../format";
 import { logLabel, logText, useT } from "../../i18n";
@@ -19,7 +20,7 @@ export function LastLines() {
   const last = log.slice(-LINES);
   if (away || last.length === 0) return null;
   return (
-    <button type="button" className="last-lines" aria-label={t("open.lastLines")} onClick={() => setDrawer("chat")}>
+    <UnstyledButton className="last-lines" aria-label={t("open.lastLines")} onClick={() => setDrawer("chat")}>
       {last.map((entry) => {
         const { roll } = entry;
         // Os dados ainda caem na tela, ou é uma rolagem às cegas: o resultado não aparece aqui antes da hora.
@@ -33,6 +34,6 @@ export function LastLines() {
           </span>
         );
       })}
-    </button>
+    </UnstyledButton>
   );
 }

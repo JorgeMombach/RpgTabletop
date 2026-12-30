@@ -6,7 +6,7 @@ import { CombatantAvatar } from "../components/CombatantAvatar";
 import { groupsOf } from "../components/InitiativePanel";
 import { TurnClock } from "../components/TurnClock";
 import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
-import { allCombatants, isDown } from "../format";
+import { allCombatants, hpColor, isDown } from "../format";
 import { useT } from "../i18n";
 import { StoreyTag } from "../components/StoreyTag";
 import { storeyAway } from "./storeys/storeyList";
@@ -157,7 +157,7 @@ function TrackBlock({
           )}
           {ratio !== null && (
             <span className="init-chip-hp">
-              <i style={{ width: `${ratio * 100}%`, background: ratio > 0.5 ? "#7fc06a" : ratio > 0.25 ? "#e0b050" : "#d0443a" }} />
+              <i style={{ width: `${ratio * 100}%`, background: hpColor(ratio) }} />
             </span>
           )}
           {current && <span className="init-chip-plate">{name}</span>}

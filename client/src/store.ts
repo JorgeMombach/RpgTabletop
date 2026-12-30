@@ -86,7 +86,7 @@ type DicePrefs = {
   pingLook: boolean;
   showFps: boolean;
   mapQuality: MapQuality;
-  /** Tema da interface (B-104). */
+  /** Tema da interface (B-106). */
   theme: ThemeId;
   /** Colunas dos lados, ou o mapa na tela toda (ADR-32). */
   screenLayout: ScreenLayout;
@@ -188,6 +188,10 @@ export interface AppStore extends DicePrefs {
    * coerentes é o próprio store (abaixo do `create`).
    */
   groupIds: string[];
+  /** Conta cada escolha: clicar de novo em quem já está escolhido também traz a ficha à vista. */
+  picks: number;
+  /** Uma rolagem de iniciativa por template: vale nas duas disposições da tela e em *Iniciativa de novo*. */
+  initGrouped: boolean;
   /**
    * Mira do ataque (B-30), só neste navegador: os alvos escolhidos (valem para as rolagens seguintes de ataque e dano)
    * e se o próximo clique num token mira em vez de selecionar.
@@ -367,6 +371,8 @@ export const useApp = create<AppStore>(() => ({
   fogBrush: 3,
   selectedId: null,
   groupIds: NO_GROUP,
+  picks: 0,
+  initGrouped: false,
   aimIds: [],
   aimEffectId: null,
   aiming: false,
@@ -477,7 +483,7 @@ useApp.subscribe((app, before) => {
 
 /** Seleciona um só (ou ninguém): desfaz o grupo. */
 export function select(id: string | null) {
-  useApp.setState({ selectedId: id, groupIds: NO_GROUP });
+  useApp.setState((s) => ({ selectedId: id, groupIds: NO_GROUP, picks: s.picks + 1 }));
 }
 
 /** Aplica uma mudança no grupo; devolve se mudou algo. */

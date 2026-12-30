@@ -1,4 +1,4 @@
-import { ActionIcon, Group, Indicator, SegmentedControl, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Group, Indicator, SegmentedControl, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconMessage, IconSwords, IconUsers, IconX } from "@tabler/icons-react";
 import type { ClientState, Combatant } from "@rpg/shared";
 import { useRef, type ReactNode } from "react";
@@ -17,7 +17,8 @@ import { HideToggle } from "../MobsPanel";
 import { Panel } from "../Panel";
 import { PlayersPanel } from "../PlayersPanel";
 import { SetupCard } from "../SetupCard";
-import { isGmTab, setDrawer, useOpenView, type Drawer } from "./openView";
+import type { Drawer } from "./drawers";
+import { isGmTab, setDrawer, useOpenView } from "./openView";
 
 const DRAWER_INFO: Record<Drawer, { label: MessageKey; icon: typeof IconSwords }> = {
   ...TAB_INFO,
@@ -51,12 +52,12 @@ export function OpenNav({ gm }: { gm: boolean }) {
         const dot = (id === "chat" && news) || (id === "combat" && gm && turnDot);
         return (
           <Tooltip key={id} label={t(label)}>
-            <button type="button" className="open-tab" aria-label={t(label)} aria-expanded={drawer === id} data-drawer={id} onClick={() => toggleDrawer(id)}>
+            <UnstyledButton className="open-tab" aria-label={t(label)} aria-expanded={drawer === id} data-drawer={id} onClick={() => toggleDrawer(id)}>
               <Indicator disabled={!dot} size={7} offset={2} color="bronze">
                 <Icon size={18} />
               </Indicator>
               <span>{t(label)}</span>
-            </button>
+            </UnstyledButton>
           </Tooltip>
         );
       })}
