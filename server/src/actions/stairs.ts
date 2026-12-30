@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import {
   geometryOf,
   isOnStair,
+  stairEndCell,
   LIMITS,
   STAIR_EXITS,
   STAIR_MATERIALS,
@@ -109,7 +110,7 @@ function wayBack(stair: Stair, link: StairLink, storey: Storey): Omit<Stair, "id
     id: "",
     points: stair.shape === "spiral" ? stair.points : [...stair.points].reverse(),
     exit: stair.exit === "down" ? "up" : "down",
-    link: { storeyId: storey.id, pos: geometry.cellAt(stair.points[0]), ...(link.open && { open: true as const }) },
+    link: { storeyId: storey.id, pos: stairEndCell(stair, "foot", storey.map.grid), ...(link.open && { open: true as const }) },
   };
   if (isOnStair(back, link.pos, undefined, storey.map.grid)) return back;
   const [foot] = back.points;

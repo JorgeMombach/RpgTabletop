@@ -5,7 +5,7 @@ import { entryStorey, isUnderground, onStorey, openStoreys, setIndoor, storeyByI
 import { fail, requireInt } from "../validate";
 import { cancelCount } from "./chests";
 import { requireGm } from "./combatants";
-import { copyName, freshStorey } from "./sceneFiles";
+import { copyName, freshStorey, sameName } from "./sceneFiles";
 import { blankLike } from "./scenes";
 import type { HandlerMap } from "./types";
 
@@ -66,7 +66,10 @@ export const storeyHandlers: HandlerMap = {
   "storey:rename": (store, player, payload) => {
     requireGm(player);
     const storey = findStorey(store, payload?.id);
-    storey.name = storeyName(payload.name);
+    const name = storeyName(payload.name);
+    // Sessão antiga pode ter nomes iguais: ela abre assim, e só o nome novo é que não repete.
+    if (store.game.battle.storeys.some((other) => other !== storey && sameName(other.name, name))) fail("Já existe um andar com esse nome.");
+    storey.name = name;
   },
 
   "storey:move": (store, player, payload) => {

@@ -1899,6 +1899,8 @@ export const es: Partial<Messages> = {
   "stair.standing": "{name} está en la escalera.",
   "stair.goUp": "Subir: {storey}",
   "stair.goDown": "Bajar: {storey}",
+  "stair.stepToGoUp": "Para subir al piso {storey}, pon a tu personaje en la escalera.",
+  "stair.stepToGoDown": "Para bajar al piso {storey}, pon a tu personaje en la escalera.",
   "stair.undoTip": "Deshace lo último que hiciste con escaleras (Ctrl+Z)",
   "stair.remove": "Borrar escalera",
   "stair.hintPath":

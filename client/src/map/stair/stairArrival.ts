@@ -1,4 +1,4 @@
-import { geometryOf, type GridPos, type StairView } from "@rpg/shared";
+import { stairEndCell, type GridPos, type StairView } from "@rpg/shared";
 import { create } from "zustand";
 import { act } from "../../actions";
 import { setTool, useApp } from "../../store";
@@ -20,9 +20,8 @@ export const useStairArrival = create<{ arrival: StairArrival | null }>(() => ({
 export async function linkStair(stair: StairView, target: { id: string; up: boolean } | null) {
   if (!target) return void act("stair:link", { id: stair.id, to: null });
   const map = useApp.getState().state?.battle.map;
-  const end = stair.points.at(-1);
-  if (!map || !end) return;
-  const result = await act("stair:link", { id: stair.id, to: { storeyId: target.id, pos: geometryOf(map.grid).cellAt(end) } });
+  if (!map) return;
+  const result = await act("stair:link", { id: stair.id, to: { storeyId: target.id, pos: stairEndCell(stair, "top", map.grid) } });
   const exit = exitToward(stair.exit, target.up);
   if (result.ok && exit !== stair.exit) await updateStair(stair, { exit });
 }

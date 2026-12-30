@@ -34,7 +34,7 @@ import { requirePointsInFrame } from "./frameRule";
 import { settleSpots } from "./groups";
 import { gridPosOf } from "./map";
 import { requireOffWall } from "./props";
-import { copyName, freshPieces } from "./sceneFiles";
+import { copyName, freshPieces, sameName } from "./sceneFiles";
 import type { HandlerMap } from "./types";
 import { onStorey, putAt, storeyOf } from "../storey";
 
@@ -47,8 +47,6 @@ function kitName(raw: unknown): string {
   const name = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim().slice(0, LIMITS.kitName) : "";
   return name || fail("Dê um nome ao conjunto.");
 }
-
-const sameName = (first: string, second: string) => first.toLocaleLowerCase("pt-BR") === second.toLocaleLowerCase("pt-BR");
 
 function requireFreeName(store: Store, name: string, current?: SceneKit) {
   if (store.game.kits.some((kit) => kit !== current && sameName(kit.name, name))) fail("Já existe um conjunto chamado {name}.", { name });

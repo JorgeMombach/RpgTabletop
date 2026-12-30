@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   LIMITS,
+  stairEndCell,
   type ActionName,
   type ActionPayloads,
   type ActionResult,
@@ -311,6 +312,86 @@ describe("ligar a escada", () => {
     await done(ana, "stair:use", { id: stairs, combatantId: thorin });
     await done(ana, "stair:use", { id: again, combatantId: thorin });
     assert.equal(piece(thorin).storeyId, hall);
+  });
+
+  it("ponta em cima da linha do grid, ou caracol: uma volta só, no mesmo lugar da primeira", async () => {
+    const { gm, hall, cellar } = await tavern();
+    const drawings: Omit<Stair, "id">[] = [
+      {
+        ...STAIRS,
+        shape: "ladder",
+        material: "wood",
+        points: [
+          { x: 12.5, y: 5 },
+          { x: 12.5, y: 7 },
+        ],
+      },
+      {
+        ...STAIRS,
+        shape: "ladder",
+        material: "wood",
+        points: [
+          { x: 14.5, y: 7 },
+          { x: 14.5, y: 5 },
+        ],
+      },
+      {
+        ...STAIRS,
+        shape: "ladder",
+        material: "wood",
+        points: [
+          { x: 16.5, y: 5.1 },
+          { x: 16.5, y: 7.1 },
+        ],
+      },
+      {
+        ...STAIRS,
+        points: [
+          { x: 18, y: 5.5 },
+          { x: 21, y: 5.5 },
+        ],
+      },
+      {
+        ...STAIRS,
+        shape: "spiral",
+        points: [
+          { x: 23.5, y: 5.5 },
+          { x: 24, y: 5.5 },
+        ],
+      },
+      {
+        ...STAIRS,
+        shape: "spiral",
+        width: 2,
+        points: [
+          { x: 27, y: 6 },
+          { x: 28, y: 6 },
+        ],
+      },
+    ];
+    for (const drawing of drawings) {
+      const label = JSON.stringify(drawing.points);
+      const [id] = await done(gm, "stair:add", drawing);
+      const drawn = storeyAt(hall).stairs.find((stair) => stair.id === id) ?? assert.fail(label);
+      await done(gm, "stair:link", { id, to: { storeyId: cellar, pos: stairEndCell(drawn, "top", undefined) } });
+      const [back] = await done(gm, "stair:linkBack", { id });
+      await refused(gm, "stair:linkBack", { id }, "Essa escada já tem a de volta.");
+      const made = storeyAt(cellar).stairs.find((stair) => stair.id === back) ?? assert.fail(label);
+      const order = (points: Stair["points"]) => [...points].sort((first, second) => first.x - second.x || first.y - second.y);
+      assert.deepEqual(order(made.points), order(drawing.points), label);
+      await refused(gm, "stair:linkBack", { id: back }, "Essa escada já tem a de volta.");
+    }
+    // ligada antes desta correção, com a chegada fora da escada: ainda assim, uma volta só
+    const [old] = await done(gm, "stair:add", {
+      ...drawings[0],
+      points: [
+        { x: 30.5, y: 5 },
+        { x: 30.5, y: 7 },
+      ],
+    });
+    await done(gm, "stair:link", { id: old, to: { storeyId: cellar, pos: { col: 30, row: 7 } } });
+    await done(gm, "stair:linkBack", { id: old });
+    await refused(gm, "stair:linkBack", { id: old }, "Essa escada já tem a de volta.");
   });
 
   it("o mestre sabe se há escada de volta, e liberar ou fechar vale para as duas", async () => {

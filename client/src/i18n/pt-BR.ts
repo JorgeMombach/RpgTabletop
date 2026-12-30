@@ -1890,6 +1890,8 @@ export const ptBR = {
   "stair.standing": "{name} está na escada.",
   "stair.goUp": "Subir: {storey}",
   "stair.goDown": "Descer: {storey}",
+  "stair.stepToGoUp": "Para subir ao andar {storey}, ponha seu personagem na escada.",
+  "stair.stepToGoDown": "Para descer ao andar {storey}, ponha seu personagem na escada.",
   "stair.undoTip": "Desfaz o último que você fez com escadas (Ctrl+Z)",
   "stair.remove": "Apagar escada",
   "stair.hintPath":

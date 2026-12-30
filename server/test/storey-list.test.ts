@@ -5,6 +5,7 @@ import {
   alignedTo,
   bornUnderground,
   exitToward,
+  farStairAt,
   onStairsNow,
   ownRows,
   storeyAway,
@@ -197,6 +198,41 @@ describe("seletor de andares", () => {
     await done(ana, "stair:use", { id: stairs, combatantId: mia });
     assert.deepEqual([button(), storeyAway(seen(), who("Thorin")), storeyAway(seen(), who("Lia"))], [undefined, "Térreo", undefined]);
     assert.notEqual(seen().battle.storeyId, hall);
+  });
+
+  it("clicar de longe só responde na escada liberada, à vista, e a quem tem personagem ali fora dela", async () => {
+    const { gm, state, hall, cellar } = await tavern();
+    const ana = await client("10.88.7.2");
+    await join(ana, "Ana");
+    const { store } = ctx.server;
+    const seat = [...store.players.values()].find(({ name }) => name === "Ana") ?? assert.fail();
+    const middle = { x: 12, y: 10.5 };
+    const answer = (point = middle) => farStairAt(viewFor(store, seat, { port: 0, addresses: [], gmKey: "" }), point);
+    const [mia] = await done(ana, "ally:create", { name: "Mia", hpMax: 9, dexMod: 0 });
+    const points = [
+      { x: 10.5, y: 10.5 },
+      { x: 13.5, y: 10.5 },
+    ];
+    const [stairs] = await done(gm, "stair:add", { shape: "path", points, width: 1, material: "stone", exit: "down" });
+    await done(gm, "token:move", { id: mia, pos: { col: 11, row: 14 } });
+    assert.equal(answer(), undefined, "só desenho");
+    await done(gm, "stair:link", { id: stairs, to: { storeyId: cellar, pos: { col: 13, row: 10 } } });
+    assert.equal(answer(), undefined, "não liberada: igual ao desenho");
+    await done(gm, "stair:link", { id: stairs, open: true });
+    const way = { name: "Porão", up: false };
+    assert.deepEqual([answer(), answer({ x: 12, y: 13 }), farStairAt(state(), middle)], [way, undefined, undefined]);
+    // coberta pela névoa, calada; revelada, já vista ou à vista, responde
+    await done(gm, "fog:set", { enabled: true });
+    assert.equal(answer(), undefined, "embaixo da névoa");
+    await done(gm, "fog:vision", { enabled: true });
+    assert.deepEqual(answer(), way, "à vista da Mia");
+    await done(gm, "fog:vision", { enabled: false });
+    assert.equal(answer(), undefined, "visão desligada, de novo coberta");
+    await done(gm, "fog:set", { enabled: false });
+    await done(gm, "token:move", { id: mia, pos: { col: 11, row: 10 } });
+    assert.equal(answer(), undefined, "em cima dela, já há o botão");
+    await done(gm, "token:move", { id: mia, pos: null });
+    assert.deepEqual([answer(), store.game.battle.storeys.at(-1)?.id], [undefined, hall], "sem personagem no mapa");
   });
 
   it("com aliados em dois andares, o jogador alterna só entre esses; com um só, nada aparece", async () => {

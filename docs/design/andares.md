@@ -290,7 +290,9 @@ Aprovado pelo dono em 2026-12-29, para a 2.27, em três fases. O arquivo de sess
    - Quem levou é marcado no servidor (`store.taken`, em `changeStorey`) e sai uma vez, no envio seguinte, pelo evento `storey:taken`. Por não depender de comparar estados na tela, trocar de cena e reconectar não disparam nada. Quem estava fora da mesa não recebe o aviso ao voltar.
    - Vale também para o invocado e para quando o mestre usa a escada pelo jogador *(minha)*. Vários da mesma pessoa saem num aviso só.
    - O *Olhem aqui* diz o personagem e a pessoa: *Mia (Ana)*.
-3. **Escada, nomes e fechamento.** Clicar de longe numa escada liberada diz que é preciso pisar (na não liberada, nada, para não entregar que ela leva a algum lugar); recusa do nome repetido; três idiomas, roteiro e o circuito `andares` do QA de novo.
+3. **Escada, nomes e fechamento. Feita (2026-12-29).** Clicar de longe numa escada liberada diz que é preciso pisar (na não liberada, nada, para não entregar que ela leva a algum lugar); recusa do nome repetido; três idiomas, roteiro e o circuito `andares` do QA de novo.
+   - `farStairAt` (`storeyList.ts`) decide se há o que dizer. Cala também a escada embaixo da névoa, a que já dá o botão e quem não tem personagem no andar *(minha)*. O mestre não recebe o aviso.
+   - Nome igual conta sem diferenciar maiúsculas *(minha)*. Só o renomear recusa: criar e duplicar já escolhem um nome livre.
 
 ### Versão
 

@@ -176,7 +176,7 @@ import { scatter } from "./scatter";
 import { toast } from "../notify";
 import { GmWallGuide } from "./GmWallGuide";
 import { StoreyGhost } from "./storeys/StoreyGhost";
-import { weatherInside } from "./storeys/storeyList";
+import { farStairAt, weatherInside } from "./storeys/storeyList";
 import { StoreyPicker } from "./storeys/StoreyPicker";
 import { StoreySwitch } from "./storeys/StoreySwitch";
 import { openingAt } from "./openingAt";
@@ -1045,6 +1045,21 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     }
     if (hit) toggleAimEffect(hit);
     else useApp.setState({ aiming: false });
+  }
+
+  /** Clique ou toque simples no chão vazio (arrastar o mapa não dispara o clique). */
+  function pickFloor() {
+    closeSkyClock();
+    const world = worldPointer();
+    // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
+    if (useApp.getState().aiming) aimAt(world);
+    else {
+      select(null);
+      const way = world && !readOnly && farStairAt(state, toCellUnits(world, grid));
+      if (way) toast({ kind: "info", text: t(way.up ? "stair.stepToGoUp" : "stair.stepToGoDown", { storey: way.name }), mark: "far-stair" });
+    }
+    pickMarker(null);
+    pickZone(null);
   }
 
   function worldPointer(): Point | null {
@@ -2921,24 +2936,11 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
             // O clique que fecha um laço (ou um Ctrl + clique no chão) não solta o grupo.
             if (lasso.current.pressed) return;
             if (e.target === e.target.getStage() && tool === "move" && !clickTaken && !pinged.current) {
-              // Clique simples no chão vazio (arrastar o mapa não dispara o clique) também fecha o relógio do céu.
-              closeSkyClock();
-              // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
-              if (useApp.getState().aiming) aimAt(worldPointer());
-              else select(null);
-              pickMarker(null);
-              pickZone(null);
+              pickFloor();
             }
           }}
           onTap={(e) => {
-            if (e.target === e.target.getStage() && tool === "move" && !clickTaken && !pinged.current) {
-              closeSkyClock();
-              // Com a mira ligada, clicar numa área mira nela e fora dela sai da mira; senão, desmarca o token.
-              if (useApp.getState().aiming) aimAt(worldPointer());
-              else select(null);
-              pickMarker(null);
-              pickZone(null);
-            }
+            if (e.target === e.target.getStage() && tool === "move" && !clickTaken && !pinged.current) pickFloor();
           }}
         >
           <Layer listening={false}>

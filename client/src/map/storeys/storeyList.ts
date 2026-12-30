@@ -1,4 +1,16 @@
-import { isOnStair, type ClientState, type CombatantView, type StairExit, type StairWay, type WeatherState } from "@rpg/shared";
+import {
+  geometryOf,
+  inRows,
+  isOnStair,
+  isRevealed,
+  stairAt,
+  type ClientState,
+  type CombatantView,
+  type LightPoint,
+  type StairExit,
+  type StairWay,
+  type WeatherState,
+} from "@rpg/shared";
 import { allCombatants, currentGroup } from "../../combatants";
 
 /** Um andar na lista do mestre (B-88), com quem está nele. */
@@ -117,6 +129,22 @@ export function waysFrom({ battle }: ClientState, { pos, size }: CombatantView):
 export function onStairsNow(state: ClientState, selectedId: string | null): CombatantView | undefined {
   const standing = state.allies.filter((ally) => ally.ownerId === state.self.id && waysFrom(state, ally).length > 0);
   return standing.find(({ id }) => id === selectedId) ?? standing.find(({ summonerId }) => !summonerId) ?? standing[0];
+}
+
+/**
+ * A escada liberada em que o jogador clicou de longe (B-103), para dizer que é preciso pisar nela. A que não leva a lugar
+ * nenhum *para ele*, a coberta pela névoa e a que já dá o botão ficam caladas: o clique não pode contar o que ele não sabe.
+ */
+export function farStairAt(state: ClientState, point: LightPoint): StairWay | undefined {
+  const { self, allies, battle } = state;
+  const stair = self.role === "player" ? stairAt(battle.stairs, point) : null;
+  if (!stair?.way) return undefined;
+  const { col, row } = geometryOf(battle.map.grid).cellAt(point);
+  const { fog, sight } = battle;
+  if (!isRevealed(fog, col, row) && !(fog.vision && (inRows(sight, col, row) || inRows(fog.explored, col, row)))) return undefined;
+  const mine = allies.filter(({ ownerId, pos }) => ownerId === self.id && pos);
+  if (mine.length === 0 || mine.some((ally) => waysFrom(state, ally).some(({ id }) => id === stair.id))) return undefined;
+  return stair.way;
 }
 
 /** O desenho da escada acompanha o destino: a que leva para baixo desce. Encostar num piso alto já é subir. */

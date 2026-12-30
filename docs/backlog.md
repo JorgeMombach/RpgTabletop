@@ -65,7 +65,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/components/BestiaryPanel.tsx` (`BestiaryModal`) para o bug; os outros, conforme a escolha.
 - **Notas:** —
 
-### B-103 — Sobras do QA dos andares (M) · em andamento (feat/ajustes-2.27)
+### B-103 — Sobras do QA dos andares (M) · feito, na branch feat/ajustes-2.27
 - **Por quê:** o QA com o grupo dividido ([relatório](testes/qa/2026-12-29-andares.md)) fechou sem trava nem vazamento, e os 7 bugs já foram corrigidos. Sobraram caminhos longos ou pouco claros.
 - **Para escolher:**
   - **Fazer um porão:** *Criar embaixo* no menu do andar, contorno do andar de cima para alinhar, e o mestre enxergar melhor num *Lugar fechado* enquanto desenha. É o maior dos achados. **Feito (v2.26.0)**, fase 6 em [design/andares.md](design/andares.md).
@@ -76,7 +76,20 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** as três fases do [desenho](design/andares.md#sobras-do-qa-b-103) feitas, com foto de antes e depois.
 - **Testes:** os de cada fase; no fim, repetir o circuito `andares` do QA.
 - **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `server/src/storeyCast.ts`.
-- **Notas:** plano aprovado pelo dono em 2026-12-29, com as quatro recomendações. **Fases 1 e 2 feitas** (seguir a vez; avisos). Falta a 3 (escada de longe, nomes repetidos e fechamento). Fora do item: o QA também se perdeu para abrir o telão.
+- **Notas:** plano aprovado pelo dono em 2026-12-29, com as quatro recomendações. **As três fases feitas** (seguir a vez; avisos; escada de longe e nomes repetidos). O [QA de novo](testes/qa/2026-12-29-andares-2.md) achou 3 bugs, já corrigidos: `stairEndCell` (`shared/src/stair.ts`) dá a casa de cada ponta, e `SceneFade` (`client/src/map/ground/sceneFade.ts`) só termina a troca de luz com ela desenhada. O resto foi para o B-104. Fora do item: o QA também se perdeu para abrir o telão.
+
+### B-104 — Sobras do segundo QA dos andares (M) · ideia (o dono escolhe o que entra)
+- **Por quê:** o [segundo QA](testes/qa/2026-12-29-andares-2.md) fechou sem trava nem vazamento, mas ainda se perdeu nestes pontos.
+- **Para escolher:**
+  - **Levar sem escada:** avisar que a pessoa caiu fora das paredes, ou deixar clicar onde pôr.
+  - **Ligar a escada:** *Sobe* e *Desce* já sugerirem o andar vizinho; o painel não cobrir a escada.
+  - **Ctrl+K:** *Ver como jogador*, e o andar atual com "você está aqui".
+  - **Mirar:** dizer que a mira não vale entre andares.
+  - **Pequenos:** clicar em alguém da lista *Sem iniciativa* escolher; duplo clique para renomear o andar; aviso de nome cortado; aviso do rodapé por cima do menu do andar; porão mais claro para o mestre fora do *Construir*.
+- **Pronto quando:** o que o dono escolher, com foto de antes e depois.
+- **Testes:** os de cada ponto.
+- **Onde mexer:** `client/src/map/storeys/`, `client/src/map/stair/`, `client/src/palette/commandList.ts`.
+- **Notas:** —
 
 ### B-75 — Pincel do mundo: mudar as terras do mapa gerado (G) · ideia (falta desenho)
 - **Por quê (dono, 2026-12-23):** fase 5 do desenho do B-36 ([design/mundo.md](design/mundo.md)), separada dele. Hoje o mestre edita nomes, lugares e marcadores, mas a terra sai do gerador e só muda gerando outro mundo.

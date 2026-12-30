@@ -266,6 +266,7 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
   "Desenho não encontrado.": ["Drawing not found.", "Dibujo no encontrado."],
   "Diga o que rolar (ex.: Resistência DES).": ["Say what to roll (e.g.: DEX save).", "Di qué tirar (ej.: Salvación DES)."],
   "Digite uma rolagem, ex.: 1d20+5.": ["Type a roll, e.g.: 1d20+5.", "Escribe una tirada, ej.: 1d20+5."],
+  "Já existe um andar com esse nome.": ["There is already a storey with that name.", "Ya existe un piso con ese nombre."],
   "Dê um nome ao andar.": ["Give the storey a name.", "Ponle un nombre al piso."],
   "Andar não encontrado.": ["Storey not found.", "Piso no encontrado."],
   "Limite de {n} andares por cena.": ["Limit of {n} storeys per scene.", "Límite de {n} pisos por escena."],
