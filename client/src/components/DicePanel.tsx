@@ -19,7 +19,7 @@ import {
   Tooltip,
   UnstyledButton,
 } from "@mantine/core";
-import { IconChevronDown, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import { IconChevronDown, IconHeartPlus, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
 import {
   DICE,
   LIMITS,
@@ -205,28 +205,65 @@ function RollStats({ item }: { item: QuickItem }) {
 /** Até quantos ataques viram botão; com mais, a lista com busca aparece junto. */
 const ATTACK_BUTTONS = 4;
 
-/** Ataques da ficha à vista: um clique rola, sem abrir lista. */
-function AttackButtons({ items, blocked, onPick }: { items: QuickItem[]; blocked: boolean; onPick: (item: QuickItem) => void }) {
-  const t = useT();
+/** O que `useDicePanel` devolve: a coluna e a barra do mapa aberto rolam pelo mesmo caminho. */
+export type Dice = ReturnType<typeof useDicePanel>;
+
+/** Um ataque em dois botões: acerto e dano (ou cura). `compact`: numa linha só, sem os nomes; o crítico sempre se diz. */
+export function AttackHalves({ item, dice, spell = false, compact = false }: { item: QuickItem; dice: Dice; spell?: boolean; compact?: boolean }) {
+  const { t, blocked, critOf } = dice;
+  const heals = elementFor({ name: item.name, element: item.element, spell }) === "cura";
+  const crit = critOf === item.name;
+  const size = compact ? 18 : 26;
+  const damageLabel = t(heals ? "open.heal" : "open.damage");
+  const damageTitle = `${damageLabel}, ${item.name}: ${item.damage}`;
+  const hitTitle = item.bonus === undefined ? "" : `${t("dice.attackRoll", { name: item.name })} ${fmtMod(item.bonus)}`;
   return (
-    <Stack gap={4}>
-      {items.map((item) => (
-        <UnstyledButton
-          key={item.id}
-          className="attack-btn"
-          disabled={blocked && quickRollOf(item) !== null}
-          aria-label={t("dice.attackRoll", { name: item.name })}
-          onClick={() => onPick(item)}
-        >
-          <IconSword size={16} aria-hidden />
-          {/* nome comprido: o que rola desce para a linha de baixo, em vez de cortar o nome */}
-          <Text span size="sm" fw={700} truncate title={item.name} style={{ flex: "1 1 auto", minWidth: 0, maxWidth: "calc(100% - 24px)" }}>
-            {item.name}
-          </Text>
-          <RollStats item={item} />
+    <span className="action-halves" data-compact={compact || undefined}>
+      {item.bonus !== undefined && (
+        <UnstyledButton disabled={blocked} aria-label={hitTitle} title={compact ? hitTitle : undefined} onClick={() => void dice.quickAttack(item, spell)}>
+          <DieIcon faces={20} size={size} />
+          <span>
+            {!compact && <small>{t("open.hit")}</small>}
+            {fmtMod(item.bonus)}
+          </span>
         </UnstyledButton>
-      ))}
-    </Stack>
+      )}
+      {item.damage && (
+        <UnstyledButton
+          disabled={blocked}
+          aria-label={damageTitle}
+          title={compact ? damageTitle : undefined}
+          onClick={() => void dice.quickDamage(item, spell)}
+        >
+          {heals ? <IconHeartPlus size={size - 2} /> : <DieIcon faces={mainDie(item.damage) ?? 6} size={size} />}
+          <span>
+            {(!compact || crit) && <small>{crit ? t("dice.crit") : damageLabel}</small>}
+            {item.damage}
+          </span>
+        </UnstyledButton>
+      )}
+    </span>
+  );
+}
+
+/** Um ataque da ficha à vista na coluna: o nome ou o acerto rolam o ataque; o dano tem botão próprio. */
+function AttackRow({ item, dice, spell = false }: { item: QuickItem; dice: Dice; spell?: boolean }) {
+  const { t, blocked, critOf } = dice;
+  const Icon = spell ? IconSparkles : IconSword;
+  return (
+    <div className="attack-row" data-crit={critOf === item.name || undefined}>
+      <UnstyledButton
+        className="attack-btn"
+        disabled={blocked && quickRollOf(item) !== null}
+        aria-label={t("dice.attackRoll", { name: item.name })}
+        title={item.name}
+        onClick={() => void dice.quickAttack(item, spell)}
+      >
+        <Icon size={16} aria-hidden />
+        <span>{item.name}</span>
+      </UnstyledButton>
+      <AttackHalves item={item} dice={dice} spell={spell} compact />
+    </div>
   );
 }
 
@@ -651,8 +688,9 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
 
 /** `inline` = tela de celular (E23): o log fica sempre no painel, sem janela flutuante. */
 export function DicePanel({ state, inline = false }: { state: ClientState; inline?: boolean }) {
-  const { t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, asking, setAsking, hasPlayers, ...dice } = useDicePanel(state);
-  const { myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, quickAttack, quickSaved, forms } = dice;
+  const dice = useDicePanel(state);
+  const { t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, asking, setAsking, hasPlayers } = dice;
+  const { myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, quickAttack, quickSaved, pickedSpell, forms } = dice;
   return (
     <Panel
       title={t("dice.title")}
@@ -713,7 +751,11 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       {who && quick.length > 0 && (
         <>
           <SectionTitle>{t("dice.quickAttacks", { name: who.name })}</SectionTitle>
-          <AttackButtons items={quick.slice(0, ATTACK_BUTTONS)} blocked={blocked} onPick={(a) => void quickAttack(a, false)} />
+          <Stack gap={4}>
+            {quick.slice(0, ATTACK_BUTTONS).map((item) => (
+              <AttackRow key={item.id} item={item} dice={dice} />
+            ))}
+          </Stack>
         </>
       )}
       {who && quick.length > ATTACK_BUTTONS && (
@@ -737,6 +779,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           onPick={(s) => void quickAttack(s, true)}
         />
       )}
+      {who && pickedSpell && <AttackRow item={pickedSpell} dice={dice} spell />}
 
       {who && savedRolls.length > 0 && (
         <QuickPick

@@ -29,6 +29,7 @@ import "./phone";
 import { cssVariablesResolver, theme } from "./theme";
 import { installClickGuard } from "./clickGuard";
 import { installIntegerFields } from "./integerFields";
+import { watchMenuEscape } from "./menuEscape";
 import { installTipGuard } from "./tipGuard";
 import { installGlCounters } from "./bench/glCounters";
 
@@ -75,6 +76,7 @@ document.title = APP_IDENTITY.name;
 installIntegerFields();
 installClickGuard();
 installTipGuard();
+watchMenuEscape(window, (selector) => document.querySelector(selector));
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

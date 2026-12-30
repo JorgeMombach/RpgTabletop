@@ -57,13 +57,25 @@ export function OpenShell({ state }: { state: ClientState }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- só ao montar
   }, []);
 
+  // Os avisos rápidos moram fora desta tela: o espaço entre os painéis vai para a raiz.
+  const [left, right] = [RAIL + (drawer ? DRAWER + GAP : 0), sheet ? SHEET + GAP * 2 : 0];
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--toast-left", `${left}px`);
+    root.style.setProperty("--toast-right", `${right}px`);
+    return () => {
+      root.style.removeProperty("--toast-left");
+      root.style.removeProperty("--toast-right");
+    };
+  }, [left, right]);
+
   // A altura da barra muda com o que ela mostra (avisos, magias): o que fica acima dela lê daqui.
   const barRef = useRef<HTMLDivElement>(null);
   const [foot, setFoot] = useState(112);
   useLayoutEffect(() => {
     const el = barRef.current;
     if (!el) return;
-    // Os avisos rápidos moram fora desta tela: a altura vai também para a raiz.
+    // Para os avisos, também na raiz.
     const root = document.documentElement.style;
     const observer = new ResizeObserver(() => {
       const height = el.offsetHeight + GAP * 2;
@@ -83,6 +95,7 @@ export function OpenShell({ state }: { state: ClientState }) {
       data-drawer={drawer ?? undefined}
       data-order-in-drawer={orderInDrawer || undefined}
       data-pennants={pennants || undefined}
+      data-both-sides={(drawer && sheet) || undefined}
       style={
         {
           minWidth: LAYOUT.appMinWidth,
@@ -90,8 +103,8 @@ export function OpenShell({ state }: { state: ClientState }) {
           "--drawer-w": `${DRAWER}px`,
           "--sheet-w": `${SHEET}px`,
           "--rail-w": `${RAIL}px`,
-          "--open-left": `${RAIL + (drawer ? DRAWER + GAP : 0)}px`,
-          "--open-right": `${sheet ? SHEET + GAP * 2 : 0}px`,
+          "--open-left": `${left}px`,
+          "--open-right": `${right}px`,
           "--foot": `${foot}px`,
         } as CSSProperties
       }

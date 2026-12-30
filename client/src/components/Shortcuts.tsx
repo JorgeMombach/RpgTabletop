@@ -1,3 +1,4 @@
+import { closesMenu } from "../menuEscape";
 import { Badge, Group, Kbd, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
 import { IconKeyboard } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
@@ -25,6 +26,7 @@ const ARROW_WIDGET =
  * focada que já as usa (B-65): sem isso, mexer na largura da coluna pelo teclado também andava o token escolhido.
  */
 export function typingOrDialog(e: KeyboardEvent): boolean {
+  if (closesMenu(e)) return true;
   const el = e.target instanceof HTMLElement ? e.target : null;
   if (isTextField(el)) return true;
   if (e.key.startsWith("Arrow") && (e.defaultPrevented || el?.closest(ARROW_WIDGET))) return true;
@@ -41,7 +43,7 @@ const isTextField = (el: Element | null) =>
   (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el instanceof HTMLInputElement && !CLICK_INPUTS.has(el.type)));
 /** Esc para o mapa: não vale com uma janela ou lista aberta, que se fecha com ele. */
 export const escapesMap = (e: KeyboardEvent) =>
-  e.key === "Escape" && !dialogOpen() && !(e.target instanceof Element && e.target.getAttribute("data-mantine-stop-propagation") === "true");
+  e.key === "Escape" && !closesMenu(e) && !dialogOpen() && !(e.target instanceof Element && e.target.getAttribute("data-mantine-stop-propagation") === "true");
 const dialogOpen = () => !!document.querySelector(".mantine-Modal-content, .token-menu");
 
 /**

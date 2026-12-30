@@ -10,7 +10,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 - **Temas:** *Configurações*, *Este dispositivo*, *Tema*. São quatro: **Forja** (ferro, bronze e brasa), **Astrolábio** (noite azul e latão), **Biombo do mestre** (papel e couro, claro) e **Grimório** (o visual de sempre). Cada um escolhe o seu, e o mapa e os tokens não mudam. O app abre na Forja.
 - Quem não tem retrato ganha um medalhão no estilo do tema, na cor e na forma do token.
-- Ataques da ficha com um botão cada no painel *Dados*: um clique rola.
+- Ataques da ficha à vista no painel *Dados*, com um botão para o acerto e outro para o dano: um clique rola.
 - **Cada dado com a sua forma** (d4, d6, d8, d10, d12, d20 e d100), na cor do tema: nos dados livres, nos botões de ataque e dano, na iniciativa e no log, onde o número que saiu aparece na face.
 - **Mapa aberto:** *Configurações*, *Este dispositivo*, *Disposição da tela*. O mapa ocupa a tela toda; a iniciativa vira estandartes no topo; a barra de baixo tem os ataques, os dados e as ações de quem está na vez; a ficha abre quando você escolhe alguém, e os outros painéis abrem pelas abas do topo. Vale para o mestre e para o jogador no computador. As *Colunas* continuam sendo o padrão.
 
@@ -36,6 +36,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ### Corrigido
 
+- Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
 - A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
 
 ## [2.27.0] - 2026-12-29

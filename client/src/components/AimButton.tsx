@@ -86,10 +86,10 @@ export function AimButton() {
       </Tooltip>
       {label && (
         <>
-          <Text size="xs" c="dimmed" truncate title={names.join(", ")} style={{ minWidth: 0 }}>
+          <Text className="aim-name" size="xs" c="dimmed" truncate title={names.join(", ")} style={{ minWidth: 0 }}>
             {label}
           </Text>
-          <Tooltip label={t("aim.clear")}>
+          <Tooltip label={`${t("aim.clear")}: ${names.join(", ")}`} multiline maw={260}>
             <ActionIcon variant="subtle" color="gray" size="sm" onClick={clearAim} aria-label={t("aim.clear")}>
               <IconX size={14} />
             </ActionIcon>

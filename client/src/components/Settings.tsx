@@ -16,7 +16,7 @@ import {
 } from "@mantine/core";
 import { IconGauge, IconSettings } from "@tabler/icons-react";
 import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { act } from "../actions";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
@@ -72,7 +72,8 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
   const t = useT();
   const gm = state.self.role === "gm";
   const asked = useSettingsOpen((s) => s.tab);
-  const [tab, setTab] = useState<SettingsTab>(gm ? (asked ?? "table") : "device");
+  // A parte escolhida fica na store: trocar a disposição da tela monta a janela de novo, e ela tem que voltar no mesmo lugar.
+  const tab: SettingsTab = gm ? (asked ?? "table") : "device";
   return (
     <Stack gap="md">
       {gm && (
@@ -84,7 +85,7 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
             { value: "ai", label: t("settings.ai") },
           ]}
           value={tab}
-          onChange={(v) => setTab(v as SettingsTab)}
+          onChange={(v) => useSettingsOpen.setState({ tab: v as SettingsTab })}
           aria-label={t("settings.title")}
         />
       )}

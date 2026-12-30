@@ -85,7 +85,20 @@
 
 /* Avisos rápidos: acima da barra, nunca em cima dos ataques e dos dados. */
 :root:has(.shell.open) .mantine-Notifications-root[data-position^="bottom"] {
+  --clear-right: calc(var(--toast-right, 0px) + var(--picker-w, 0px));
   bottom: var(--open-foot, 16px);
+  left: var(--toast-left, 0px);
+  right: var(--clear-right);
+  width: min(440px, calc(100vw - var(--toast-left, 0px) - var(--clear-right) - 16px));
+  max-width: none;
+  margin-inline: auto;
+  transform: none;
+}
+
+/* Painel dos dois lados: ao lado da lista de andares não cabe, o aviso fica acima dela. */
+:root:has(.shell.open[data-both-sides]) .mantine-Notifications-root[data-position^="bottom"] {
+  --clear-right: var(--toast-right, 0px);
+  bottom: calc(var(--open-foot, 16px) + var(--picker-h, 0px) + 8px);
 }
 
 /* ---------- Abas da barra do topo ---------- */
@@ -683,6 +696,52 @@
   scrollbar-width: thin;
 }
 
+/* Dois ou mais cartões: um por linha, duas linhas por coluna. */
+.action-attacks[data-dense] {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(2, minmax(34px, auto));
+  grid-auto-columns: minmax(min(168px, 100%), 1fr);
+  gap: 5px 8px;
+  align-content: center;
+}
+
+.action-attacks[data-dense] .action-attack {
+  flex-direction: row;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.action-attacks[data-dense] .action-attack-name {
+  flex: 1 1 0;
+  min-width: 0;
+  border-bottom: 0;
+  font-size: 14px;
+}
+
+.action-pick {
+  align-self: center;
+  min-width: 0;
+}
+
+.action-spell > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.action-spell input {
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.action-spell input::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
 .action-empty {
   align-self: center;
 }
@@ -745,6 +804,21 @@
   border-left: 1px solid var(--mantine-color-dark-4);
 }
 
+/* Numa linha só: na barra com mais de um cartão e na coluna. */
+.action-halves[data-compact] {
+  flex: none;
+}
+
+.action-halves[data-compact] > button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 7px;
+  gap: 4px;
+  border-left: 1px solid var(--mantine-color-dark-4);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 .action-halves small {
   display: block;
   font-size: 12px;
@@ -752,6 +826,7 @@
   color: var(--mantine-color-dark-1);
 }
 
+.attack-row[data-crit] button:last-child small,
 .action-attack[data-crit] button:last-child small {
   color: var(--gold);
   font-weight: 700;
@@ -765,10 +840,6 @@
 .action-die:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-.action-picks {
-  flex: 0 0 170px;
 }
 
 .action-loose {
@@ -810,6 +881,17 @@
   font-size: 16px;
 }
 
+/* O lugar é dos ataques: quem está na mira aparece no estandarte e no mapa, e na dica do ×. */
+@media (max-width: 1500px) {
+  .action-loose .aim-name {
+    display: none;
+  }
+
+  .action-row .action-halves[data-compact] > button {
+    padding: 0 5px;
+  }
+}
+
 /* Janela no limite: tudo continua na barra, mais junto. */
 @media (max-width: 1240px) {
   .action-row {
@@ -846,7 +928,11 @@
     flex-basis: 126px;
   }
 
-  .action-halves > button > :first-child:not(:only-child) {
+  .action-attacks[data-dense] {
+    min-width: 168px;
+  }
+
+  .action-row .action-halves > button > :first-child:not(:only-child) {
     display: none;
   }
 

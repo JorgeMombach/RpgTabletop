@@ -5,30 +5,41 @@ import {
   IconDots,
   IconEye,
   IconEyeOff,
-  IconHeartPlus,
+  IconKeyboard,
   IconPlayerTrackNext,
   IconShieldHalf,
   IconSparkles,
   IconSword,
   IconSwords,
 } from "@tabler/icons-react";
-import { DICE, elementFor, type ClientState, type RollMode } from "@rpg/shared";
-import { useEffect, useRef, useState } from "react";
+import { DICE, type ClientState, type RollMode } from "@rpg/shared";
+import { useEffect, useRef, useState, type ReactNode, type WheelEvent } from "react";
 import { act } from "../../actions";
-import { mainDie } from "../../dieShapes";
-import { currentGroup, fmtMod } from "../../format";
+import { currentGroup } from "../../format";
 import { useT } from "../../i18n";
 import { AimButton, MarkedAreaHint } from "../AimButton";
 import { CombatantAvatar } from "../CombatantAvatar";
-import { AS_MASTER, MODES, OutsideControl, OutsideLock, QuickPick, RequestControl, TurnLock, useDicePanel, type QuickItem } from "../DicePanel";
+import {
+  AS_MASTER,
+  MODES,
+  OutsideControl,
+  OutsideLock,
+  QuickPick,
+  RequestControl,
+  TurnLock,
+  useDicePanel,
+  AttackHalves,
+  type Dice,
+  type QuickItem,
+} from "../DicePanel";
 import { DieIcon } from "../DieIcon";
 import { CombatMenu } from "../InitiativePanel";
 import { JoinFightBanner } from "../JoinFightBanner";
 import { releaseMouseFocus } from "../releaseMouseFocus";
 import { PassTurn, TurnChips } from "../TurnControls";
-import { setDrawer } from "./openView";
-
-type Dice = ReturnType<typeof useDicePanel>;
+import { openGmPanel } from "../gmMode";
+import { fightComing, fightStep, owedInitiative } from "./fightStep";
+import { openDrawerOf, useOpenView } from "./openView";
 
 /**
  * Barra de quem age (mapa aberto, ADR-32): quem rola, o que já gastou, os ataques com acerto e dano num clique, os dados e
@@ -40,6 +51,9 @@ export function ActionBar({ state, onFold }: { state: ClientState; /** No *Prepa
   const { t, gm, combat, outside, quick, who, waiting, blocked, spells, savedRolls } = dice;
   const acting = currentGroup(state);
   const mine = acting.find((c) => gm || c.ownerId === state.self.id);
+  // Mais de um cartão: cada um numa linha, dois por coluna. Um ataque só fica grande, com os nomes de cada lado.
+  const dense = quick.length + (who ? Number(spells.length > 0) + Number(savedRolls.length > 0) : 0) > 1;
+  const { pickedSpell } = dice;
   const locked = !gm && combat.active && (!dice.myTurn || dice.requested);
 
   return (
@@ -67,40 +81,40 @@ export function ActionBar({ state, onFold }: { state: ClientState; /** No *Prepa
             <TurnChips state={state} current={mine} />
           </div>
         )}
-        <div className="action-attacks">
+        <div className="action-attacks" data-dense={dense || undefined} onWheel={scrollSideways}>
           {quick.map((item) => (
-            <AttackCard key={item.id} item={item} dice={dice} />
+            <AttackCard key={item.id} item={item} dice={dice} compact={dense} />
           ))}
           {quick.length === 0 && (
             <Text size="sm" c="dimmed" className="action-empty">
               {t(who ? "open.noAttacks" : gm ? "open.nobody" : "open.noCharacter")}
             </Text>
           )}
-          {dice.pickedSpell && <AttackCard key={dice.pickedSpell.id} item={dice.pickedSpell} dice={dice} spell />}
-          {(spells.length > 0 || savedRolls.length > 0) && who && (
-            <Stack gap={4} justify="center" className="action-picks">
-              {spells.length > 0 && (
-                <QuickPick
-                  label={null}
-                  placeholder={t("dice.pickSpell")}
-                  icon={<IconSparkles size={14} />}
-                  items={spells}
-                  blocked={blocked}
-                  onPick={(spell) => void dice.quickAttack(spell, true)}
-                />
-              )}
-              {savedRolls.length > 0 && (
-                <QuickPick
-                  label={null}
-                  placeholder={t("dice.pickRoll")}
-                  icon={<DieIcon faces={20} size={16} />}
-                  items={savedRolls}
-                  blocked={blocked}
-                  allRoll
-                  onPick={dice.quickSaved}
-                />
-              )}
-            </Stack>
+          {who && spells.length > 0 && (
+            <SpellCard key={pickedSpell?.id ?? "none"} picked={pickedSpell} dice={dice}>
+              <QuickPick
+                label={null}
+                // A escolhida fica no próprio campo, que serve para trocar; ao lado, o acerto e o dano dela.
+                placeholder={pickedSpell?.name ?? t("dice.pickSpell")}
+                icon={<IconSparkles size={14} />}
+                items={spells}
+                blocked={blocked}
+                onPick={(spell) => void dice.quickAttack(spell, true)}
+              />
+            </SpellCard>
+          )}
+          {who && savedRolls.length > 0 && (
+            <div className="action-pick">
+              <QuickPick
+                label={null}
+                placeholder={t("dice.pickRoll")}
+                icon={<DieIcon faces={20} size={16} />}
+                items={savedRolls}
+                blocked={blocked}
+                allRoll
+                onPick={dice.quickSaved}
+              />
+            </div>
           )}
         </div>
         <Loose dice={dice} />
@@ -173,50 +187,41 @@ function Who({ state, dice }: { state: ClientState; dice: Dice }) {
   );
 }
 
+/** Fila maior que a barra: a roda do mouse anda para o lado. */
+function scrollSideways(event: WheelEvent<HTMLElement>) {
+  if (!event.deltaX) event.currentTarget.scrollLeft += event.deltaY;
+}
+
 /** Um ataque: acerto de um lado, dano do outro. Sem um deles, a outra metade ocupa tudo. */
-function AttackCard({ item, dice, spell = false }: { item: QuickItem; dice: Dice; spell?: boolean }) {
-  const { t, blocked, critOf } = dice;
-  const heals = elementFor({ name: item.name, element: item.element, spell }) === "cura";
-  const crit = critOf === item.name;
-  // A magia escolhida entra no fim da fila, que rola quando não cabe: vem à vista inteira, com o dano.
-  const card = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (spell) card.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [spell]);
+function AttackCard({ item, dice, compact }: { item: QuickItem; dice: Dice; compact: boolean }) {
   return (
-    <div ref={card} className="action-attack" data-crit={crit || undefined}>
+    <div className="action-attack" data-crit={dice.critOf === item.name || undefined}>
       <span className="action-attack-name" title={item.name}>
-        {spell ? <IconSparkles size={14} aria-hidden /> : <IconSword size={14} aria-hidden />}
+        <IconSword size={14} aria-hidden />
         <span>{item.name}</span>
       </span>
-      <span className="action-halves">
-        {item.bonus !== undefined && (
-          <UnstyledButton
-            disabled={blocked}
-            aria-label={`${t("dice.attackRoll", { name: item.name })} ${fmtMod(item.bonus)}`}
-            onClick={() => void dice.quickAttack(item, spell)}
-          >
-            <DieIcon faces={20} size={26} />
-            <span>
-              <small>{t("open.hit")}</small>
-              {fmtMod(item.bonus)}
-            </span>
-          </UnstyledButton>
-        )}
-        {item.damage && (
-          <UnstyledButton
-            disabled={blocked}
-            aria-label={`${t(heals ? "open.heal" : "open.damage")}, ${item.name}: ${item.damage}`}
-            onClick={() => void dice.quickDamage(item, spell)}
-          >
-            {heals ? <IconHeartPlus size={24} /> : <DieIcon faces={mainDie(item.damage) ?? 6} size={26} />}
-            <span>
-              <small>{crit ? t("dice.crit") : t(heals ? "open.heal" : "open.damage")}</small>
-              {item.damage}
-            </span>
-          </UnstyledButton>
-        )}
-      </span>
+      <AttackHalves item={item} dice={dice} compact={compact} />
+    </div>
+  );
+}
+
+/** As magias numa placa: o campo para escolher e, escolhida uma que acerta e causa dano, os dois botões dela. */
+function SpellCard({ picked, dice, children }: { picked: QuickItem | undefined; dice: Dice; children: ReactNode }) {
+  // Com muitos ataques ela fica no fim da fila: escolhida, vem à vista inteira.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (picked) card.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [picked]);
+  if (!picked)
+    return (
+      <div ref={card} className="action-pick">
+        {children}
+      </div>
+    );
+  return (
+    <div ref={card} className="action-attack action-spell" data-crit={dice.critOf === picked.name || undefined} title={picked.name}>
+      {children}
+      <AttackHalves item={picked} dice={dice} spell compact />
     </div>
   );
 }
@@ -310,21 +315,56 @@ function Loose({ dice }: { dice: Dice }) {
 function TurnEnd({ state, mine }: { state: ClientState; mine: boolean }) {
   const t = useT();
   const { combat } = state.battle;
-  if (state.self.role !== "gm") return mine ? <div className="action-end">{<PassTurn state={state} />}</div> : null;
-  if (!combat.active)
+  const orderShown = useOpenView((view) => view.drawer === "combat" && view.combatView === "fight");
+  if (state.self.role !== "gm") return mine ? <div className="action-end">{<PassTurn state={state} />}</div> : <RollInitiative state={state} />;
+  if (!combat.active) {
+    const starts = fightStep(combat.order, orderShown) === "start";
     return (
       <div className="action-end">
-        <Button size="md" leftSection={<IconSwords size={18} />} onClick={() => setDrawer("combat")}>
-          {t(combat.order.length > 0 ? "open.initiative" : "open.setUp")}
+        <Button size="md" leftSection={<IconSwords size={18} />} onClick={() => (starts ? void act("combat:start", {}) : openGmPanel("initiative"))}>
+          {starts
+            ? combat.round > 0
+              ? t("init.resume", { round: combat.round })
+              : t("init.start")
+            : t(combat.order.length > 0 ? "open.initiative" : "open.setUp")}
         </Button>
       </div>
     );
+  }
   return (
     <div className="action-end">
       <Button data-tour="combat-next" size="md" rightSection={<IconPlayerTrackNext size={18} />} onClick={() => act("combat:next", {})}>
         {t("init.next")}
       </Button>
       <CombatMenu state={state} />
+    </div>
+  );
+}
+
+/** O jogador sem iniciativa rola daqui; com a luta sendo montada, em destaque. Dado físico: o painel *Combate* tem o campo. */
+function RollInitiative({ state }: { state: ClientState }) {
+  const t = useT();
+  const owed = owedInitiative(state);
+  if (owed.length === 0) return null;
+  const rollAll = async () => {
+    for (const { id } of owed) await act("init:roll", { id });
+  };
+  return (
+    <div className="action-end">
+      <Button
+        size="md"
+        variant={fightComing(state.battle) ? "filled" : "default"}
+        leftSection={<DieIcon faces={20} size={20} />}
+        title={owed.map(({ name }) => name).join(", ")}
+        onClick={() => void rollAll()}
+      >
+        {t("joinFight.rollInit")}
+      </Button>
+      <Tooltip label={t("open.typeInitiative")}>
+        <ActionIcon variant="default" size={36} aria-label={t("open.typeInitiative")} onClick={() => openDrawerOf("initiative")}>
+          <IconKeyboard size={18} />
+        </ActionIcon>
+      </Tooltip>
     </div>
   );
 }

@@ -104,7 +104,14 @@ export function InitiativePanel({ state, inDrawer = false }: { state: ClientStat
                   {t("init.rollMobs")}
                 </Button>
               </Tooltip>
-              <Button data-tour="combat-start" style={{ flex: "1 1 120px" }} disabled={order.length === 0} onClick={() => act("combat:start", {})}>
+              <Button
+                // na gaveta, a principal é a da barra
+                variant={inDrawer ? "default" : undefined}
+                data-tour="combat-start"
+                style={{ flex: "1 1 120px" }}
+                disabled={order.length === 0}
+                onClick={() => act("combat:start", {})}
+              >
                 {combat.round > 0 ? t("init.resume", { round: combat.round }) : t("init.start")}
               </Button>
             </>

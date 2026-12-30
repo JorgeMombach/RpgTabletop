@@ -1581,6 +1581,7 @@ export const en: Partial<Messages> = {
   "open.noAttacks": "No attacks on the sheet",
   "open.setUp": "Set up the fight",
   "open.initiative": "Initiative",
+  "open.typeInitiative": "Type the value of a physical die",
   "open.lastLines": "Latest from chat and log: open",
   "open.hiddenOn": "Only you see what you roll",
   "open.hiddenOff": "Everyone sees what you roll",

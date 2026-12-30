@@ -4250,18 +4250,35 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
 }
 
 /* Ataques da ficha: um clique rola. */
-.attack-btn {
+.attack-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 34px;
-  padding: 4px 10px;
   border: 1px solid var(--mantine-color-dark-4);
   border-radius: var(--mantine-radius-sm);
   background: var(--mantine-color-dark-7);
-  color: var(--mantine-color-text);
+}
+
+.attack-row[data-crit] {
+  border-color: var(--gold);
+}
+
+.attack-btn {
+  flex: 1 1 100px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 700;
+}
+
+.attack-btn > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .attack-btn > svg,
@@ -4555,7 +4572,7 @@ body:not(:has(.mobile-shell)) .mantine-Notifications-root[data-position="bottom-
 }
 
 .attack-btn:not(:disabled):hover {
-  border-color: var(--mantine-color-bronze-4);
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 20%, transparent);
 }
 
 .attack-btn:not(:disabled):active {

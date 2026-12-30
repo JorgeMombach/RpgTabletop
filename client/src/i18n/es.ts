@@ -1592,6 +1592,7 @@ export const es: Partial<Messages> = {
   "open.noAttacks": "Sin ataques en la ficha",
   "open.setUp": "Preparar el combate",
   "open.initiative": "Iniciativa",
+  "open.typeInitiative": "Escribir el valor del dado físico",
   "open.lastLines": "Lo último del chat y registro: abrir",
   "open.hiddenOn": "Solo tú ves lo que tiras",
   "open.hiddenOff": "Todos ven lo que tiras",

@@ -1581,6 +1581,7 @@ export const ptBR = {
   "open.noAttacks": "Sem ataques na ficha",
   "open.setUp": "Montar a luta",
   "open.initiative": "Iniciativa",
+  "open.typeInitiative": "Digitar o valor do dado físico",
   "open.lastLines": "Últimas do chat e log: abrir",
   "open.hiddenOn": "Só você vê o que rolar",
   "open.hiddenOff": "Todos veem o que você rolar",
