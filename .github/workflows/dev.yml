@@ -27,7 +27,7 @@ jobs:
     with:
       dev: true
       targets: ${{ inputs.sistema == 'todos' && '["win-x64","linux-x64","macos-arm64"]' || format('["{0}"]', inputs.sistema) }}
-      retention-days: 14
+      retention-days: 7
 
   docker:
     name: Imagem Docker dev
@@ -90,4 +90,4 @@ jobs:
       url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Onde baixar
-        run: echo "App DEV de \`$GITHUB_REF_NAME\` em **Artifacts**, no fim desta página, por 14 dias." >> "$GITHUB_STEP_SUMMARY"
+        run: echo "App DEV de \`$GITHUB_REF_NAME\` em **Artifacts**, no fim desta página, por 7 dias." >> "$GITHUB_STEP_SUMMARY"
