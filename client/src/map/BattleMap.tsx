@@ -2979,7 +2979,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           <MText size="sm" c="bronze.4" ta="center">
             {t(compact ? "place.tap" : "place.click", { name: placingNext.name })}
             {placingLeft > 1 && ` ${t("place.left", { n: placingLeft })}`}
-            {placingFrom?.pos ? ` ${t("place.ruler", { name: placingFrom.name })}` : ""} {!compact && t("place.esc")}
+            {placingFrom?.pos ? ` ${t("place.ruler", { name: placingFrom.name })}` : ""} {!compact && t(placingLeft > 1 ? "place.esc" : "place.escOne")}
           </MText>
           {compact && (
             <MGroup justify="center" mt={6}>

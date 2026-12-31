@@ -31,6 +31,9 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Campos e caixas de marcar** com contorno que se vê em todos os temas, explicações em letra maior (12 px) e a linha inteira da caixa como alvo do clique.
 - **Celular:** botões, campos, menus e janelas com tamanho de dedo; a busca mostra o nome inteiro da ação, sem as teclas; a letra dos campos não faz mais o iPhone aproximar a página.
 - Barras de rolagem das janelas na cor do tema, e o botão de fechar das janelas e avisos com nome para o leitor de tela.
+- **Criar personagem, mestre:** o passo *Convidar jogadores* e o painel *Convidar* têm *Ou crie você um personagem*, que abre o cadastro.
+- **Colocar no mapa:** o aviso de personagem criado traz *Colocar no mapa* ao lado de *Pôr ataques*, e quem está fora do mapa tem o botão à vista em *Selecionado* e na ficha, não mais dentro de *Mais*. O clique seguinte no mapa diz onde a pessoa aparece.
+- Nas listas, *fora do mapa* ganhou uma linha própria e não é mais cortado.
 - **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
 - Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
 

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { BIG_SCREEN_QUERY } from "../bigscreen/bigScreenMode";
 import { openBigScreen } from "../bigscreen/openBigScreen";
 import { CAN_POP_OUT } from "../logWindow";
+import { NewAllyLink } from "./NewAllyLink";
 import { Panel } from "./Panel";
 import { useT } from "../i18n";
 import { tourSignal } from "../tour/runTrail";
@@ -138,6 +139,7 @@ export function InvitePanel({ host }: { host: HostInfo }) {
           ))}
         </Stack>
       )}
+      <NewAllyLink />
       <Accordion variant="contained" chevronPosition="left">
         <Accordion.Item value="bigScreen">
           <Accordion.Control icon={<IconDeviceTv size={16} />}>
