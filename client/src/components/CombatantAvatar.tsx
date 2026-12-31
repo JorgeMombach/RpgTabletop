@@ -1,14 +1,18 @@
-import { Avatar, Box } from "@mantine/core";
+import { Avatar, Box, luminance } from "@mantine/core";
 import type { CombatantView } from "@rpg/shared";
 import { initials } from "../map/geometry";
+import { useApp } from "../store";
+import { MEDALS } from "../themes/medals";
 
 /** Hexágono de ponta para cima (NPC), o mesmo formato do token no mapa. */
 export const HEX_CLIP = "polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%)";
 
 type AvatarSource = Pick<CombatantView, "name" | "color" | "avatar" | "type">;
 
-/** Avatar do combatente (imagem ou iniciais) com o anel na cor do token. */
+/** Avatar do combatente com o anel na cor do token: a imagem ou, sem ela, o medalhão do tema (no Grimório, as iniciais). */
 export function CombatantAvatar({ c, size = 36 }: { c: AvatarSource; size?: number }) {
+  const Medal = useApp((s) => MEDALS[s.theme]);
+  if (Medal && !c.avatar) return <Medal kind={c.type} color={c.color} letters={initials(c.name)} name={c.name} size={size} />;
   const npc = c.type === "npc";
   const avatar = (
     <Avatar
@@ -25,7 +29,7 @@ export function CombatantAvatar({ c, size = 36 }: { c: AvatarSource; size?: numb
           clipPath: npc ? HEX_CLIP : undefined,
           flex: "none",
         },
-        placeholder: { background: c.color, color: "#fff", fontSize: size * 0.36, fontWeight: 700 },
+        placeholder: { background: c.color, color: luminance(c.color) > 0.3 ? "#16110a" : "#fff", fontSize: Math.max(11, size * 0.38), fontWeight: 700 },
       }}
       aria-hidden
     >

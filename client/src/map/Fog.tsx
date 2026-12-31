@@ -201,7 +201,7 @@ export function FogOptions({ fog, onRevealMap }: { fog: FogState; onRevealMap: (
   }
 
   return (
-    <Paper className="map-options" p="xs" shadow="md" radius="md">
+    <Paper className="map-options" p="sm" shadow="md" radius="md">
       <Group gap="xs" wrap="wrap" align="center">
         <Checkbox size="xs" label={t("fog.enabled")} checked={fog.enabled} onChange={(e) => void act("fog:set", { enabled: e.currentTarget.checked })} />
         <Tooltip label={t("fog.visionTip")} multiline w={280}>

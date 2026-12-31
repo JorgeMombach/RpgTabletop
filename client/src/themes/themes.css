@@ -1,0 +1,1020 @@
+/*
+ * Temas da interface (B-106, ADR-33). Um tema é um conjunto de valores, escolhido pelo `data-theme` do <html>
+ * (`themes.ts`): os componentes e o `styles.css` só leem as variáveis e nunca perguntam qual tema está ligado.
+ * O que está em `:root` é o Grimório (o visual de sempre); os outros trocam o que for diferente. O mapa e os tokens
+ * não mudam com o tema.
+ */
+
+:root {
+  /* letra dos títulos; os algarismos alinhados valem para o app todo (a Alegreya os traz com subida e descida) */
+  --heading-font: "Cinzel", "Alegreya Sans", serif;
+  font-variant-numeric: lining-nums;
+  /* dados (DieIcon.tsx) */
+  --die: #57466a;
+  --die-edge: #e8d4ab;
+  --die-ink: #fff;
+  /* barras do topo e de baixo, e o que flutua sobre o mapa */
+  --bar-bg: #1a161f;
+  --float-bg: rgb(31 27 37 / 0.94);
+  --map-bg: #17141c;
+  --edge: #4a3f52;
+  /* contorno dos campos e caixas de marcar: 3:1 com a placa e com o fundo do campo */
+  --field-edge: #7a6b87;
+  --empty-bg: rgb(0 0 0 / 0.18);
+  --ink: #141218;
+  --sunk: rgb(20 18 24 / 0.55);
+  --window-top: #342c3d;
+  /* medalhões de ícone (passos, estados vazios, avisos, menu do token) */
+  --medal-hi: #3a3142;
+  --medal-lo: #1a161f;
+  /* quadradinhos do catálogo de objetos */
+  --tile: #40374a;
+  --tile-hover: #55495f;
+  --tile-on: #4a3b29;
+  --gold: #f3cf6a;
+  --fumble-bg: linear-gradient(#211a1e, #1a1418);
+  --fumble-chip: #3a2b30;
+  /* placa de ouro com o nome de quem está na vez */
+  --plate-bg: linear-gradient(#f6dc8e, #d9ac4c);
+  --plate-edge: #8a6420;
+  --plate-ink: #2a1d05;
+  /* dicas */
+  --tip-bg: linear-gradient(#f1e6d0, #e2d2b0);
+  --tip-ink: #2b1f12;
+  --tip-title: #4a3417;
+  --tip-edge: #8a6a3e;
+  --tip-arrow: #ebdcbf;
+  /* painel */
+  --panel-texture: linear-gradient(rgb(255 240 210 / 0.035), transparent 40%), var(--blotch), var(--grain);
+  --panel-texture-size: auto, 400px 400px, 160px 160px;
+  --panel-shadow:
+    inset 0 0 0 3px var(--mantine-color-dark-6), inset 0 0 0 4px color-mix(in srgb, var(--mantine-color-bronze-6) 22%, transparent),
+    inset 0 0 24px rgb(0 0 0 / 0.35), 0 2px 10px rgb(0 0 0 / 0.45);
+  --column-bg:
+    radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--mantine-color-bronze-6) 7%, transparent), transparent 55%), var(--grain) 0 0 / 160px 160px,
+    var(--mantine-color-body);
+  --title-size: 13px;
+  --title-weight: 700;
+  --title-case: uppercase;
+  --title-spacing: 0.1em;
+  --caps-size: 12px;
+  /* aba escolhida das colunas: a luz que sobe da linha e a marca no meio */
+  --tab-glow: rgb(216 180 122 / 0.22);
+  --tab-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M11 1L21 11 11 21 1 11Z' fill='%23d8b47a' stroke='%236e5331' stroke-width='2'/%3E%3C/svg%3E");
+  --caps-spacing: 0.08em;
+  /* botão principal, e o que está ligado (ferramenta ativa, modo, aba) */
+  --primary-bg: linear-gradient(#bd9860, #9c7843);
+  --primary-ink: #16110a;
+  --primary-edge: var(--mantine-color-bronze-4);
+  --on-bg: var(--mantine-color-bronze-6);
+  --on-ink: #16110a;
+  --plain-bg: #2b2433;
+  --plain-hover: #352d3f;
+  --plain-edge: #5d5068;
+}
+
+/* Grimório: o vermelho do texto um tom mais claro, para se ler sobre os botões e o fundo dos campos. */
+:root[data-theme="grimorio"][data-theme] {
+  --mantine-color-red-3: #e0787e;
+  --mantine-color-red-4: #d25d65;
+}
+
+/* ---------- Forja (padrão): ferro escuro, bronze gravado e brasa ---------- */
+:root[data-theme="forja"][data-theme] {
+  --heading-font: "Grenze Gotisch", "Alegreya Sans", serif;
+  --tab-glow: rgb(226 104 44 / 0.42);
+  --tab-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M11 1L21 11 11 21 1 11Z' fill='%23e2682c' stroke='%23f3cf8f' stroke-width='2'/%3E%3C/svg%3E");
+  --die: #8a4a1d;
+  --die-edge: #f3cf8f;
+  --mantine-color-body: #0c0a09;
+  --mantine-color-dark-0: #f0e6d6;
+  --mantine-color-dark-1: #dccfbb;
+  --mantine-color-dark-2: #bfae97;
+  --mantine-color-dark-3: #92806a;
+  --mantine-color-dark-4: #4a392a;
+  --mantine-color-dark-5: #2b211a;
+  --mantine-color-dark-6: #1a1512;
+  --mantine-color-dark-7: #0d0a08;
+  --mantine-color-dark-8: #0c0a09;
+  --mantine-color-dark-9: #080605;
+  --mantine-color-bronze-0: #fff6e2;
+  --mantine-color-bronze-1: #fde8c0;
+  --mantine-color-bronze-2: #f7d598;
+  --mantine-color-bronze-3: #eec47f;
+  --mantine-color-bronze-4: #e2b46c;
+  --mantine-color-bronze-5: #cf9b52;
+  --mantine-color-bronze-6: #b67b35;
+  --mantine-color-bronze-7: #935c22;
+  --mantine-color-bronze-8: #6d441b;
+  --mantine-color-bronze-9: #472b11;
+  --mantine-color-red-2: #ffb79f;
+  --mantine-color-red-3: #ff9d7c;
+  --mantine-color-red-4: #ff8e6b;
+  --mantine-color-red-5: #ec6b42;
+  --mantine-color-red-6: #b9411f;
+  --mantine-color-red-7: #973317;
+  --mantine-radius-xs: 1px;
+  --mantine-radius-sm: 2px;
+  --mantine-radius-md: 2px;
+  --mantine-radius-lg: 3px;
+  --mantine-radius-default: 2px;
+  --bar-bg: linear-gradient(#1b1410, #120e0c);
+  --float-bg: rgb(22 17 14 / 0.95);
+  --map-bg: #120f0d;
+  --edge: #6d4f2e;
+  --field-edge: #856545;
+  --ink: #0d0a08;
+  --sunk: rgb(13 10 8 / 0.6);
+  --window-top: #2e2118;
+  --medal-hi: #4a3423;
+  --medal-lo: #1a120c;
+  --tile: #42352a;
+  --tile-hover: #58473a;
+  --tile-on: #6a3a1c;
+  --fumble-bg: linear-gradient(#241511, #17100d);
+  --fumble-chip: #40241b;
+  --tip-bg: linear-gradient(#2c2119, #1d1510);
+  --tip-ink: #f0e6d6;
+  --tip-title: #f0c57e;
+  --tip-edge: #a87839;
+  --tip-arrow: #251b14;
+  --panel-texture: linear-gradient(rgb(255 190 120 / 0.05), transparent 220px), var(--tx-iron);
+  --panel-texture-size: auto, 320px 320px;
+  --panel-shadow: inset 0 0 0 1px #0a0705, inset 0 0 0 2px rgb(201 149 78 / 0.28), 0 6px 18px rgb(0 0 0 / 0.55);
+  --column-bg: linear-gradient(rgb(255 150 70 / 0.05), transparent 260px), var(--tx-iron) 0 0 / 320px 320px, #1a1512;
+  --title-size: 21px;
+  --caps-size: 17px;
+  --caps-spacing: 0.01em;
+  --title-weight: 600;
+  --title-case: none;
+  --title-spacing: 0.01em;
+  --primary-bg: linear-gradient(#f0c57e, #b67b35 55%, #935c22);
+  --primary-ink: #1c0f04;
+  --primary-edge: #f3cf8f;
+  --on-bg: linear-gradient(#7d3014, #55200e);
+  --on-ink: #ffe2b8;
+  --plain-bg: linear-gradient(#2c211a, #211812);
+  --plain-hover: linear-gradient(#3a2b20, #2c2018);
+  --plain-edge: #7a5c3b;
+}
+
+/* ---------- Astrolábio: noite azul, latão polido e carta celeste ---------- */
+:root[data-theme="astrolabio"][data-theme] {
+  --heading-font: "Marcellus SC", "Alegreya Sans", serif;
+  --tab-glow: rgb(120 175 235 / 0.3);
+  --tab-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0C10.8 6.5 13.5 9.2 20 10 13.5 10.8 10.8 13.5 10 20 9.2 13.5 6.5 10.8 0 10 6.5 9.2 9.2 6.5 10 0Z' fill='%23f7e6c2'/%3E%3C/svg%3E");
+  --die: #245084;
+  --die-edge: #f0d9a8;
+  --mantine-color-body: #071120;
+  --mantine-color-dark-0: #edf3fb;
+  --mantine-color-dark-1: #ccdaea;
+  --mantine-color-dark-2: #a9bdd6;
+  --mantine-color-dark-3: #7891ae;
+  --mantine-color-dark-4: #29425f;
+  --mantine-color-dark-5: #17304f;
+  --mantine-color-dark-6: #0c1c33;
+  --mantine-color-dark-7: #07142a;
+  --mantine-color-dark-8: #071120;
+  --mantine-color-dark-9: #040b16;
+  --mantine-color-bronze-0: #fffaf0;
+  --mantine-color-bronze-1: #fbf0d6;
+  --mantine-color-bronze-2: #f5e2ba;
+  --mantine-color-bronze-3: #efd6a4;
+  --mantine-color-bronze-4: #e8c98d;
+  --mantine-color-bronze-5: #d0b077;
+  --mantine-color-bronze-6: #b09159;
+  --mantine-color-bronze-7: #8d7a57;
+  --mantine-color-bronze-8: #5f5540;
+  --mantine-color-bronze-9: #3a3529;
+  --mantine-color-copper-2: #bfe2f5;
+  --mantine-color-copper-3: #a3d5ef;
+  --mantine-color-copper-4: #86c5e8;
+  --mantine-color-copper-5: #5da8d3;
+  --mantine-color-copper-6: #3a83ae;
+  --mantine-color-copper-7: #25607f;
+  --mantine-color-red-2: #ffc4ba;
+  --mantine-color-red-3: #ffb1a5;
+  --mantine-color-red-4: #ffa79a;
+  --mantine-color-red-5: #ee7564;
+  --mantine-color-red-6: #bd4a3c;
+  --mantine-color-red-7: #96382d;
+  --mantine-radius-xs: 4px;
+  --mantine-radius-sm: 8px;
+  --mantine-radius-md: 12px;
+  --mantine-radius-lg: 14px;
+  --mantine-radius-default: 8px;
+  --bar-bg: linear-gradient(#0b1b32, #081426);
+  --float-bg: rgb(9 23 43 / 0.95);
+  --map-bg: #0a1524;
+  --edge: #4c6484;
+  --field-edge: #557599;
+  --ink: #07142a;
+  --sunk: rgb(5 14 29 / 0.6);
+  --window-top: #14305a;
+  --medal-hi: #1c4471;
+  --medal-lo: #081528;
+  --tile: #2a4161;
+  --tile-hover: #38547b;
+  --tile-on: #4a4a4a;
+  --gold: #f5d98a;
+  --fumble-bg: linear-gradient(#1d1a30, #0f1526);
+  --fumble-chip: #3b2338;
+  --tip-bg: linear-gradient(#17345b, #102645);
+  --tip-ink: #edf3fb;
+  --tip-title: #e8c98d;
+  --tip-edge: #8d7a57;
+  --tip-arrow: #142d50;
+  --panel-texture: none;
+  --panel-texture-size: auto;
+  --panel-shadow: 0 0 0 1px rgb(141 122 87 / 0.45), 0 8px 18px rgb(0 0 0 / 0.5);
+  --column-bg: var(--tx-sky) bottom right / 420px 840px, #0c1c33;
+  --title-size: 18px;
+  --caps-size: 15px;
+  --caps-spacing: 0.02em;
+  --title-weight: 400;
+  --title-case: none;
+  --title-spacing: 0.02em;
+  --primary-bg: linear-gradient(#f3dcae, #d9b673);
+  --primary-ink: #0c1c33;
+  --primary-edge: #f7e6c2;
+  --on-bg: #1f416b;
+  --on-ink: #ffffff;
+  --plain-bg: #122a49;
+  --plain-hover: #1b3a61;
+  --plain-edge: #4c6c91;
+}
+
+/* ---------- Biombo do mestre: papel, couro costurado e capitular iluminada ---------- */
+:root[data-theme="biombo"][data-theme] {
+  --heading-font: "Almendra", "Alegreya Sans", serif;
+  --die: #8d1f1d;
+  --die-edge: #4d0f0e;
+  --die-ink: #fff4dc;
+  --mantine-color-body: #2a120d;
+  --mantine-color-white: #fffaf0;
+  --mantine-color-bright: #2a1710;
+  --mantine-color-dark-0: #2a1710;
+  --mantine-color-dark-1: #40271a;
+  --mantine-color-dark-2: #563620;
+  --mantine-color-dark-3: #7a5636;
+  --mantine-color-dark-4: #ab9160;
+  --mantine-color-dark-5: #c9b17f;
+  --mantine-color-dark-6: #d8c296;
+  --mantine-color-dark-7: #e9dab7;
+  --mantine-color-dark-8: #cdb583;
+  --mantine-color-dark-9: #bfa570;
+  --mantine-color-bronze-0: #4d0f0e;
+  --mantine-color-bronze-1: #5c1211;
+  --mantine-color-bronze-2: #6b1514;
+  --mantine-color-bronze-3: #771817;
+  --mantine-color-bronze-4: #831b19;
+  --mantine-color-bronze-5: #8d1f1d;
+  --mantine-color-bronze-6: #8d1f1d;
+  --mantine-color-bronze-7: #6f1716;
+  --mantine-color-bronze-8: #7a5636;
+  --mantine-color-bronze-9: #4d0f0e;
+  --mantine-color-copper-0: #102c1f;
+  --mantine-color-copper-2: #17402c;
+  --mantine-color-copper-3: #1c4a34;
+  --mantine-color-copper-4: #205038;
+  --mantine-color-copper-5: #24583f;
+  --mantine-color-copper-6: #24583f;
+  --mantine-color-copper-7: #1a4230;
+  --mantine-color-red-0: #5c1211;
+  --mantine-color-red-2: #6b1514;
+  --mantine-color-red-3: #7d1a18;
+  --mantine-color-red-4: #8d1f1d;
+  --mantine-color-red-5: #9a2522;
+  --mantine-color-red-6: #a02c26;
+  --mantine-color-red-7: #7d1a18;
+  --mantine-color-player-0: #14355f;
+  --mantine-color-player-3: #1a4480;
+  --mantine-color-player-4: #1f4f94;
+  --mantine-color-player-5: #1f4f94;
+  --mantine-color-yellow-0: #5b3d00;
+  --mantine-color-yellow-3: #664600;
+  --mantine-color-yellow-4: #664600;
+  --mantine-color-gray-0: #40271a;
+  --mantine-color-gray-3: #40271a;
+  --mantine-color-gray-4: #563620;
+  --mantine-color-gray-5: #6b4a2c;
+  --mantine-radius-xs: 0;
+  --mantine-radius-sm: 0;
+  --mantine-radius-md: 0;
+  --mantine-radius-lg: 0;
+  --mantine-radius-default: 0;
+  --bar-bg: var(--tx-leather) 0 0 / 320px 320px, #3a1d16;
+  --float-bg: var(--tx-leather) 0 0 / 320px 320px, #3a1d16;
+  --map-bg: #1e0f0a;
+  --edge: #7a5636;
+  --field-edge: #7a5636;
+  --empty-bg: rgb(255 248 226 / 0.3);
+  --ink: #e9dab7;
+  --sunk: rgb(239 226 196 / 0.55);
+  --window-top: #e6d3a8;
+  --medal-hi: #f0e3c2;
+  --medal-lo: #c9ae78;
+  --tile: #c7ae7b;
+  --tile-hover: #b89c66;
+  --tile-on: #e0b863;
+  --gold: #7a4b00;
+  --fumble-bg: linear-gradient(#dcbfa0, #cda98a);
+  --fumble-chip: #c49a7c;
+  --tip-bg: linear-gradient(#46241b, #361912);
+  --tip-ink: #f6ead0;
+  --tip-title: #e6bd6d;
+  --tip-edge: #a3683d;
+  --tip-arrow: #3e1f17;
+  --panel-texture: var(--tx-paper);
+  --panel-texture-size: 320px 320px;
+  --panel-shadow: inset 0 0 0 1px rgb(255 248 226 / 0.35), 0 2px 8px rgb(0 0 0 / 0.55);
+  --column-bg: var(--tx-leather) 0 0 / 320px 320px, #2a120d;
+  --title-size: 19px;
+  --caps-size: 16px;
+  --caps-spacing: 0;
+  --title-case: none;
+  --title-spacing: 0;
+  --primary-bg: linear-gradient(#9d2522, #7f1a18);
+  --primary-ink: #fff1de;
+  --primary-edge: #5c1211;
+  --on-bg: #e6bd6d;
+  --on-ink: #26110b;
+  --plain-bg: #e6d5ae;
+  --plain-hover: #f0e3c2;
+  --plain-edge: #7a5636;
+}
+
+/* No Biombo, o que não é papel é couro: ali o texto é claro. Em outros temas, estes lugares não mudam de cor. */
+:root[data-theme="biombo"][data-theme]
+  :is(
+    .topbar,
+    .mobile-head,
+    .mobile-tabs,
+    .map-toolbar,
+    .map-zoom,
+    .map-options,
+    .map-hint,
+    .map-fps,
+    .build-rail,
+    .storey-picker,
+    .storeys,
+    .col-resizer,
+    .init-track,
+    .map-rail,
+    .pennant-round,
+    .pennant-more,
+    .open-drawer-head,
+    .pause-banner,
+    .gm-tabs-list,
+    .big-screen-storey,
+    .sky-dial,
+    .mantine-Modal-header
+  ) {
+  --mantine-color-white: #fffaf0;
+  --mantine-color-bright: #f0e1c5;
+  --mantine-color-dark-0: #f0e1c5;
+  --mantine-color-dark-1: #e3d0ac;
+  --mantine-color-dark-2: #d3bb92;
+  --mantine-color-dark-3: #b1916a;
+  --mantine-color-dark-4: #6e4232;
+  --mantine-color-dark-5: #552d22;
+  --mantine-color-dark-6: #3a1d16;
+  --mantine-color-dark-7: #220f0a;
+  --mantine-color-bronze-2: #f6dca4;
+  --mantine-color-bronze-3: #efcd87;
+  --mantine-color-bronze-4: #e6bd6d;
+  --mantine-color-bronze-5: #d6a955;
+  --mantine-color-bronze-6: #a3683d;
+  --mantine-color-red-3: #ff9d8a;
+  --mantine-color-red-4: #ff9d8a;
+  --mantine-color-gray-0: #f0e1c5;
+  --mantine-color-gray-3: #f0e1c5;
+  --mantine-color-gray-4: #e3d0ac;
+  --mantine-color-gray-5: #d3bb92;
+  --mantine-color-yellow-0: #ffe39a;
+  --mantine-color-yellow-4: #ffd76a;
+  --mantine-color-player-0: #cfe3f8;
+  --ink: #220f0a;
+  --edge: #a3683d;
+  --field-edge: #b1764a;
+  --medal-hi: #5d3225;
+  --medal-lo: #2c140e;
+  --gold: #f3cf6a;
+  --plain-bg: #4a251b;
+  --plain-hover: #5d3225;
+  --plain-edge: #a3683d;
+}
+
+/*
+ * As cores que o Mantine deriva das de cima (texto, apagado, botão claro…). Ele calcula na raiz, então o que troca as de
+ * cima dentro de uma área precisa refazer a conta ali: por isso a lista vale para a raiz e para o couro do Biombo.
+ */
+:root[data-theme][data-theme],
+:root[data-theme="biombo"][data-theme]
+  :is(
+    .topbar,
+    .mobile-head,
+    .mobile-tabs,
+    .map-toolbar,
+    .map-zoom,
+    .map-options,
+    .map-hint,
+    .map-fps,
+    .build-rail,
+    .storey-picker,
+    .storeys,
+    .col-resizer,
+    .init-track,
+    .map-rail,
+    .pennant-round,
+    .pennant-more,
+    .open-drawer-head,
+    .pause-banner,
+    .gm-tabs-list,
+    .big-screen-storey,
+    .sky-dial,
+    .mantine-Modal-header
+  ) {
+  --mantine-color-text: var(--mantine-color-dark-0);
+  --mantine-color-dimmed: var(--mantine-color-dark-2);
+  --mantine-color-placeholder: var(--mantine-color-dark-2);
+  --mantine-color-anchor: var(--mantine-color-bronze-4);
+  --mantine-color-error: var(--mantine-color-red-4);
+  --mantine-color-default: var(--mantine-color-dark-6);
+  --mantine-color-default-hover: var(--mantine-color-dark-5);
+  --mantine-color-default-color: var(--mantine-color-dark-0);
+  --mantine-color-default-border: var(--mantine-color-dark-4);
+  --mantine-color-disabled: color-mix(in srgb, var(--mantine-color-dark-4) 45%, transparent);
+  --mantine-color-disabled-color: var(--mantine-color-dark-3);
+  --mantine-color-disabled-border: var(--mantine-color-dark-4);
+  --mantine-color-gray-text: var(--mantine-color-dark-1);
+  --mantine-color-gray-light: color-mix(in srgb, var(--mantine-color-dark-2) 16%, transparent);
+  --mantine-color-gray-light-hover: color-mix(in srgb, var(--mantine-color-dark-2) 26%, transparent);
+  --mantine-color-gray-light-color: var(--mantine-color-dark-1);
+  --mantine-color-gray-outline: var(--mantine-color-dark-3);
+  --mantine-color-bronze-text: var(--mantine-color-bronze-4);
+  --mantine-color-bronze-filled: var(--mantine-color-bronze-6);
+  --mantine-primary-color-filled: var(--mantine-color-bronze-filled);
+  --mantine-color-bronze-light: color-mix(in srgb, var(--mantine-color-bronze-4) 15%, transparent);
+  --mantine-color-bronze-light-hover: color-mix(in srgb, var(--mantine-color-bronze-4) 24%, transparent);
+  --mantine-color-bronze-light-color: var(--mantine-color-bronze-3);
+  --mantine-color-bronze-outline: var(--mantine-color-bronze-4);
+  --mantine-color-copper-light: color-mix(in srgb, var(--mantine-color-copper-4) 16%, transparent);
+  --mantine-color-copper-light-hover: color-mix(in srgb, var(--mantine-color-copper-4) 26%, transparent);
+  --mantine-color-copper-light-color: var(--mantine-color-copper-2);
+  --mantine-color-red-text: var(--mantine-color-red-3);
+  --mantine-color-red-light: color-mix(in srgb, var(--mantine-color-red-5) 18%, transparent);
+  --mantine-color-red-light-hover: color-mix(in srgb, var(--mantine-color-red-5) 28%, transparent);
+  --mantine-color-red-light-color: var(--mantine-color-red-2);
+  --mantine-color-player-light: color-mix(in srgb, var(--mantine-color-player-4) 16%, transparent);
+  --mantine-color-player-light-color: var(--mantine-color-player-0);
+  --mantine-color-yellow-light: color-mix(in srgb, var(--mantine-color-yellow-4) 16%, transparent);
+  --mantine-color-yellow-light-color: var(--mantine-color-yellow-0);
+  color: var(--mantine-color-text);
+}
+
+/* ---------- O que todos os temas dividem ---------- */
+
+.mantine-Paper-root,
+.mantine-Menu-dropdown,
+.mantine-Popover-dropdown,
+.mantine-Modal-content {
+  color: var(--mantine-color-text);
+}
+
+.panel-title {
+  font-size: var(--title-size) !important;
+  font-weight: var(--title-weight) !important;
+  text-transform: var(--title-case);
+  letter-spacing: var(--title-spacing);
+}
+
+/* Botão principal: um por área. */
+.btn-primary:not(:disabled):not([data-disabled]) {
+  background-image: var(--primary-bg) !important;
+  color: var(--primary-ink);
+}
+
+.mantine-Button-root[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  background: var(--plain-bg);
+}
+
+.mantine-Button-root[data-variant="default"]:not(:disabled):not([data-disabled]):hover {
+  background: var(--plain-hover);
+}
+
+.mantine-ActionIcon-root[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  background: var(--plain-bg);
+  border-color: var(--plain-edge);
+}
+
+/* Sem poder usar: só o contorno, em vez de um bloco cinza que chama mais que o botão que funciona. */
+.mantine-Button-root:is(:disabled, [data-disabled]):not([data-variant="light"], [data-variant="subtle"]) {
+  background: transparent;
+  border: 1px solid var(--mantine-color-dark-4);
+}
+
+.mantine-ActionIcon-root[data-variant="default"]:is(:disabled, [data-disabled]) {
+  background: transparent;
+  border-color: var(--mantine-color-dark-4);
+}
+
+/* Ligado: a mesma cara na ferramenta do mapa, no seletor e na aba. */
+:is(.map-toolbar, .build-rail) :is([aria-pressed="true"], [aria-checked="true"]),
+.mantine-SegmentedControl-indicator {
+  background: var(--on-bg) !important;
+  color: var(--on-ink) !important;
+}
+
+.mantine-SegmentedControl-label[data-active],
+.mantine-SegmentedControl-label[data-active]:hover {
+  color: var(--on-ink) !important;
+}
+
+.mantine-SegmentedControl-root {
+  background: var(--mantine-color-dark-7);
+}
+
+/* Foco do teclado sempre à vista, na cor de destaque. */
+:focus-visible,
+.mantine-focus-auto:focus-visible {
+  outline: 2px solid var(--mantine-color-bronze-4);
+  outline-offset: 2px;
+}
+
+/* Campos: contorno que se vê, com o de foco e o de erro por cima. */
+.mantine-Input-wrapper {
+  --input-asterisk-color: var(--mantine-color-red-3);
+}
+
+.mantine-Input-wrapper[data-variant="default"]:not([data-error]) {
+  --input-bd: var(--field-edge);
+}
+
+.mantine-Input-wrapper[data-variant="default"]:not([data-error]):focus-within {
+  --input-bd: var(--mantine-color-bronze-4);
+}
+
+.mantine-InputWrapper-required {
+  color: var(--mantine-color-red-3);
+}
+
+:is(.mantine-Checkbox-input, .mantine-Radio-radio):not(:checked, [data-indeterminate], :disabled, [data-error]) {
+  background-color: var(--mantine-color-dark-7);
+  border-color: var(--field-edge);
+}
+
+.mantine-Switch-track {
+  box-shadow: inset 0 0 0 1px var(--field-edge);
+}
+
+/* Caixa é quadrada em todo tema: com o canto redondo dos botões ela virava bolinha, que é de escolha única. */
+.mantine-Checkbox-input {
+  border-radius: min(var(--mantine-radius-default), 4px);
+}
+
+/* Explicação e erro do campo: 12 px (o Mantine daria 10 nos campos pequenos). */
+:is([class*="mantine-InputWrapper"], [class*="mantine-Checkbox"], [class*="mantine-Switch"], [class*="mantine-Radio"]):is(
+  [class*="-description"],
+  [class*="-error"]
+) {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+/* A linha inteira da caixa de marcar é o alvo: 24 px, com a caixa na altura da primeira linha do texto. */
+:is(.mantine-Checkbox-body, .mantine-Switch-body):has(.mantine-Checkbox-label, .mantine-Switch-label) {
+  & :is(.mantine-Checkbox-label, .mantine-Switch-label) {
+    padding-block: 4px;
+  }
+
+  & > :is(.mantine-Checkbox-inner, .mantine-Switch-track) {
+    margin-top: 4px;
+  }
+
+  & :is(.mantine-Checkbox-description, .mantine-Switch-description) {
+    margin-top: 0;
+  }
+}
+
+.mantine-SegmentedControl-root {
+  --sc-padding-xs: 4px 6px;
+}
+
+/* Só com ícone, a mesma altura dos que têm texto. */
+.mantine-SegmentedControl-label {
+  display: grid;
+  align-content: center;
+  min-height: 26px;
+}
+
+/* O primeiro campo da janela não encosta no cabeçalho. */
+.mantine-Modal-header + .mantine-Modal-body:not(.journal-body) {
+  padding-top: 12px;
+}
+
+/* Alvos de pelo menos 24 px e texto de pelo menos 12 px nas variantes pequenas do Mantine. */
+.mantine-ActionIcon-root {
+  --ai-size-sm: 24px;
+}
+
+.mantine-Button-root {
+  --button-height-compact-xs: 24px;
+}
+
+.mantine-Badge-root[data-variant="outline"] {
+  --badge-color: var(--mantine-color-dark-1);
+}
+
+.mantine-Badge-root {
+  --badge-fz-xs: 12px;
+  --badge-fz-sm: 12px;
+  --badge-fz-md: 12px;
+  --badge-height-xs: 18px;
+  --badge-height-sm: 20px;
+}
+
+.panel-toggle,
+.hp-value {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+/* Barras de rolagem na cor do tema: nas janelas e listas, a do navegador aparecia clara no escuro (e preta no papel). */
+:root[data-theme] {
+  scrollbar-color: var(--field-edge) transparent;
+}
+
+.mantine-Modal-content {
+  scrollbar-width: thin;
+}
+
+/* Na coluna, uma moldura só (a da coluna): os painéis viram seções, sem uma caixa dentro da outra. */
+.col .plaque-rivets {
+  display: none;
+}
+
+/* ---------- Peças próprias de cada tema ---------- */
+
+/* Forja: a moldura gravada fica em volta da coluna inteira, e o botão principal tem as pontas talhadas. */
+:root[data-theme="forja"][data-theme] .col:not(.collapsed) {
+  border: 12px solid transparent;
+  border-image: var(--tx-frame) 28 / 14px;
+  background-origin: border-box;
+  background-clip: border-box;
+  padding: 0 4px 8px;
+}
+
+:root[data-theme="forja"][data-theme] .gm-tabs-list {
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+:root:is([data-theme="forja"], [data-theme="astrolabio"]) .col .plaque {
+  border-width: 0 0 1px;
+  border-color: var(--mantine-color-dark-4);
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+  padding: 12px 8px 14px;
+}
+
+:root:is([data-theme="forja"], [data-theme="astrolabio"], [data-theme="biombo"]) :is(.plaque-diamond, .plaque-rivets),
+:root:is([data-theme="forja"], [data-theme="astrolabio"]) .col .plaque::before,
+:root:is([data-theme="forja"], [data-theme="astrolabio"]) .col .plaque::after {
+  display: none;
+}
+
+:root:is([data-theme="forja"], [data-theme="astrolabio"]) .col .plaque.highlighted {
+  background: linear-gradient(color-mix(in srgb, var(--mantine-color-bronze-4) 12%, transparent), transparent 120px) !important;
+}
+
+:root[data-theme="forja"][data-theme] .btn-primary {
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 9px 100%, 0 50%);
+  padding-inline: 15px;
+  border: 0;
+}
+
+/* Lingote: luz em cima, sombra embaixo e um filete gravado por dentro. */
+:root[data-theme="forja"][data-theme] .btn-primary:not(:disabled):not([data-disabled]) {
+  background-image:
+    linear-gradient(rgb(90 48 12 / 0.55), rgb(90 48 12 / 0.55)), linear-gradient(rgb(90 48 12 / 0.55), rgb(90 48 12 / 0.55)),
+    linear-gradient(#ffe3a6 0 1px, transparent 1px calc(100% - 2px), #5f3710 calc(100% - 2px)), var(--primary-bg) !important;
+  background-size:
+    calc(100% - 26px) 1px,
+    calc(100% - 26px) 1px,
+    auto,
+    auto;
+  background-position:
+    center 3px,
+    center calc(100% - 4px),
+    0 0,
+    0 0;
+  background-repeat: no-repeat;
+  text-shadow: 0 1px 0 rgb(255 228 170 / 0.55);
+}
+
+:root[data-theme="forja"][data-theme] .btn-primary:is(:disabled, [data-disabled]) {
+  background: color-mix(in srgb, var(--mantine-color-dark-4) 50%, transparent);
+  box-shadow: none;
+}
+
+/* Secundário: placa de ferro de cantos cortados, com o sulco gravado por dentro. */
+:root[data-theme="forja"][data-theme] :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  border-color: transparent;
+  border-image: var(--tx-plate) 9 fill / 9px;
+  background: none;
+  box-shadow: none;
+}
+
+:root[data-theme="forja"][data-theme]
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]):is(:hover, [aria-expanded="true"]) {
+  border-image-source: var(--tx-plate-hover);
+}
+
+/* O recorte come o contorno de foco: aqui ele vai por dentro. */
+:root[data-theme="forja"][data-theme] .btn-primary:focus-visible {
+  outline: 2px solid #1c0f04;
+  outline-offset: -5px;
+}
+
+:root[data-theme="forja"][data-theme] .init-row.current {
+  background: linear-gradient(90deg, rgb(214 92 40 / 0.34), rgb(214 92 40 / 0.06));
+  border-color: #a8562c;
+}
+
+:root[data-theme="forja"][data-theme] .init-track::before,
+:root[data-theme="forja"][data-theme] .init-track::after {
+  display: none;
+}
+
+:root[data-theme="forja"][data-theme] .map-area {
+  box-shadow: inset 0 0 0 1px #4a392a;
+}
+
+:root[data-theme="forja"][data-theme] :is(.map-toolbar, .map-zoom, .map-rail, .action-bar, .pennant-round, .pennant-more, .init-track, .storeys, .build-rail) {
+  border-color: #6d4f2e !important;
+  box-shadow:
+    inset 0 0 0 2px #0d0a08,
+    inset 0 0 0 3px rgb(201 149 78 / 0.4),
+    0 6px 14px rgb(0 0 0 / 0.5);
+}
+
+/* Astrolábio: pílulas, filete de latão na borda das colunas e barras de canto redondo. */
+:root[data-theme="astrolabio"][data-theme] .mantine-Button-root {
+  --button-radius: 20px;
+}
+
+/* Latão polido: anel fino por dentro, como a borda graduada de um instrumento. */
+:root[data-theme="astrolabio"][data-theme] .btn-primary:not(:disabled):not([data-disabled]) {
+  box-shadow:
+    inset 0 0 0 2px rgb(255 246 220 / 0.55),
+    inset 0 0 0 3px rgb(110 82 34 / 0.55),
+    0 2px 6px rgb(0 0 0 / 0.45);
+}
+
+:root[data-theme="astrolabio"][data-theme] .btn-primary:not([data-size^="compact"]):not(:disabled):not([data-disabled]) {
+  padding-inline: 24px;
+}
+
+/* uma estrela de quatro pontas em cada lado */
+:root[data-theme="astrolabio"][data-theme] .btn-primary:not([data-size^="compact"]):not(:disabled):not([data-disabled]) .mantine-Button-inner {
+  background:
+    var(--tx-star) left center / 9px 9px no-repeat,
+    var(--tx-star) right center / 9px 9px no-repeat;
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
+
+:root[data-theme="astrolabio"][data-theme] :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  border-color: #8d7a57;
+  background: linear-gradient(#1a3a62, #0f2542);
+  box-shadow: inset 0 1px 0 rgb(207 226 250 / 0.22);
+}
+
+:root[data-theme="astrolabio"][data-theme]
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]):is(:hover, [aria-expanded="true"]) {
+  border-color: #e8c98d;
+  background: linear-gradient(#23497a, #163156);
+}
+
+:root[data-theme="astrolabio"][data-theme] .col.left {
+  border-right: 1px solid #8d7a57;
+}
+
+:root[data-theme="astrolabio"][data-theme] .col.right {
+  border-left: 1px solid #8d7a57;
+}
+
+:root[data-theme="astrolabio"][data-theme] .gm-tabs-list {
+  background: #0c1c33;
+}
+
+:root[data-theme="astrolabio"][data-theme] .gm-tabs-list .mantine-Tabs-tab[data-active]::after {
+  bottom: -8px;
+  width: 17px;
+  height: 17px;
+}
+
+:root[data-theme="astrolabio"][data-theme]
+  :is(.map-toolbar, .map-zoom, .map-rail, .action-bar, .pennant-round, .pennant-more, .init-track, .storeys, .build-rail) {
+  --paper-radius: 14px;
+  border-radius: 14px;
+  border-color: #8d7a57 !important;
+}
+
+:root[data-theme="astrolabio"][data-theme] :is(.init-track, .plaque)::before,
+:root[data-theme="astrolabio"][data-theme] :is(.init-track, .plaque)::after {
+  display: none;
+}
+
+:root[data-theme="astrolabio"][data-theme] .init-row.current {
+  background: linear-gradient(90deg, rgb(120 175 235 / 0.26), rgb(120 175 235 / 0.05));
+  border-color: #7d95b3;
+}
+
+/* Biombo: barra de couro com costura, papel solto sobre o couro e a pena no fim de cada título. */
+:root[data-theme="biombo"][data-theme] .topbar {
+  border-bottom: 4px solid #1d0c08;
+  box-shadow:
+    inset 0 -3px 0 #3a1d16,
+    inset 0 -4px 0 #a3683d;
+}
+
+:root[data-theme="biombo"][data-theme] .col-resizer {
+  background: #1d0c08;
+}
+
+:root[data-theme="biombo"][data-theme] .plaque {
+  border: 0;
+}
+
+:root[data-theme="biombo"][data-theme] :is(.plaque, .init-track)::before,
+:root[data-theme="biombo"][data-theme] :is(.plaque, .init-track)::after {
+  display: none;
+}
+
+:root[data-theme="biombo"][data-theme] .plaque-rule {
+  height: 16px;
+  background: var(--tx-flourish) right center / 80px 16px no-repeat;
+  opacity: 0.75;
+}
+
+:root[data-theme="biombo"][data-theme] :is(.gm-tabs-list, .mantine-Modal-header) {
+  background: var(--float-bg);
+}
+
+/* A aba escolhida é a orelha de uma folha: o mesmo papel dos painéis, saindo da linha para cima. */
+:root[data-theme="biombo"][data-theme] .gm-tabs-list {
+  padding-top: 6px;
+}
+
+:root[data-theme="biombo"][data-theme] .gm-tabs-list::before {
+  height: 4px;
+  inset-inline: 0;
+  background: #dcc89c;
+}
+
+:root[data-theme="biombo"][data-theme] .gm-tabs-list .mantine-Tabs-tab[data-active] {
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(#efe1bd, #dcc89c);
+  box-shadow: inset 0 1px 0 #fbf2da;
+  color: #7a1716;
+}
+
+:root[data-theme="biombo"][data-theme] .gm-tabs-list .mantine-Tabs-tab[data-active]::after {
+  display: none;
+}
+
+:root[data-theme="biombo"][data-theme]
+  :is(.map-toolbar, .map-zoom, .map-rail, .pennant-round, .pennant-more, .init-track, .storeys, .build-rail, .map-options, .map-hint) {
+  outline: 1px dashed #a3683d;
+  outline-offset: -5px;
+  border-color: #1d0c08 !important;
+}
+
+:root[data-theme="biombo"][data-theme] .init-row.current {
+  background: linear-gradient(90deg, rgb(131 27 25 / 0.2), rgb(131 27 25 / 0.05));
+  border-color: #831b19;
+}
+
+/* Selo sobre a linha escolhida, que já é mais escura que o papel. */
+:root[data-theme="biombo"][data-theme] .col .mantine-Badge-root {
+  --mantine-color-bronze-light-color: var(--mantine-color-bronze-0);
+}
+
+/* Aviso é um bilhete de papel, também quando fica solto sobre o couro (celular). */
+:root[data-theme="biombo"][data-theme] .mantine-Alert-root {
+  background: color-mix(in srgb, var(--mantine-color-bronze-4) 10%, #efe1bd);
+}
+
+:root[data-theme="biombo"][data-theme] .mantine-Alert-message {
+  color: var(--mantine-color-text);
+}
+
+/* O grão do couro escuro suja o papel. */
+:root[data-theme="biombo"][data-theme] :is(.game-toast, .token-menu, .more-menu) {
+  --grain: none;
+}
+
+:root[data-theme="biombo"][data-theme] .mantine-Button-root {
+  box-shadow: none;
+}
+
+/* Couro tingido com filete a ouro, como a capa de um livro. */
+:root[data-theme="biombo"][data-theme] .btn-primary:not(:disabled):not([data-disabled]) {
+  border-color: #4d0f0e;
+  box-shadow:
+    inset 0 0 0 2px #7f1a18,
+    inset 0 0 0 3px #d9ad58,
+    0 2px 4px rgb(60 20 8 / 0.45);
+}
+
+/* Etiqueta de papel: moldura de tinta dupla. */
+:root[data-theme="biombo"][data-theme] .plaque :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]) {
+  background: linear-gradient(#f4e8c9, #e2cfa3);
+  box-shadow:
+    inset 0 0 0 2px #efe1bd,
+    inset 0 0 0 3px rgb(122 86 54 / 0.4),
+    0 1px 2px rgb(60 30 10 / 0.35);
+}
+
+:root[data-theme="biombo"][data-theme]
+  .plaque
+  :is(.mantine-Button-root, .mantine-ActionIcon-root)[data-variant="default"]:not(:disabled):not([data-disabled]):is(:hover, [aria-expanded="true"]) {
+  border-color: #831b19;
+  box-shadow:
+    inset 0 0 0 2px #fbf2da,
+    inset 0 0 0 3px rgb(131 27 25 / 0.55),
+    0 1px 2px rgb(60 30 10 / 0.35);
+}
+
+:root[data-theme="biombo"][data-theme] .crow:hover,
+:root[data-theme="biombo"][data-theme] .init-row:hover {
+  background: rgb(255 248 226 / 0.4);
+}
+
+/* ---------- Celular: os mesmos painéis, sem moldura de coluna ---------- */
+.mobile-shell {
+  background: var(--mantine-color-body);
+}
+
+/* ---------- Mapa aberto (ADR-32): estandartes e placas em cada tema ---------- */
+
+/* Forja: ferro batido nas placas; brasa no pano da vez. */
+:root[data-theme="forja"][data-theme] .shell.open {
+  --cloth-edge: #a87a3f;
+  --cloth-now: linear-gradient(#f3cf8f, #e2682c);
+  --cloth-base: #120b07;
+  --cloth-glow: rgb(255 122 40 / 0.75);
+}
+
+:root[data-theme="forja"][data-theme] :is(.map-rail, .action-bar) {
+  background: var(--column-bg) !important;
+}
+
+/* Astrolábio: bandeira de ponta redonda, como o fundo de um instrumento; luz de estrela na vez. */
+:root[data-theme="astrolabio"][data-theme] .shell.open {
+  --cloth-cut: inset(0 round 0 0 50% 50% / 0 0 26px 26px);
+  --cloth-edge: #8d7a57;
+  --cloth-now: linear-gradient(#f7e6c2, #b9945a);
+  --cloth-base: #06101f;
+  --cloth-glow: rgb(150 200 255 / 0.6);
+}
+
+:root[data-theme="astrolabio"][data-theme] :is(.pennant-round, .pennant-more) {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* Biombo: fitas de marcar página, cortadas em rabo de andorinha. */
+:root[data-theme="biombo"][data-theme] .shell.open {
+  --bar-trim: 4px;
+  --cloth-cut: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 15px), 0 100%);
+  --cloth-edge: #dcc89c;
+  --cloth-now: linear-gradient(#fbf2da, #d9b25e);
+  --cloth-base: #21100b;
+  --cloth-glow: rgb(255 226 160 / 0.4);
+}
+
+/* A barra de quem age é uma tira de papel presa no couro. */
+:root[data-theme="biombo"][data-theme] .action-bar {
+  border: 0 !important;
+  background: var(--panel-texture), var(--mantine-color-dark-6) !important;
+  background-size: var(--panel-texture-size) !important;
+  box-shadow:
+    0 0 0 4px #3a1d16,
+    0 0 0 5px #a3683d,
+    0 8px 20px rgb(0 0 0 / 0.55);
+}
+
+:root[data-theme="biombo"][data-theme] .action-attack {
+  background: rgb(255 248 226 / 0.45);
+}
+
+/* Grimório: losango comprido, com o roxo por baixo. */
+:root[data-theme="grimorio"][data-theme] .shell.open {
+  --cloth-cut: polygon(0 0, 100% 0, 100% calc(100% - 24px), 50% 100%, 0 calc(100% - 24px));
+  --cloth-base: #17121d;
+  --cloth-glow: rgb(178 130 230 / 0.5);
+}

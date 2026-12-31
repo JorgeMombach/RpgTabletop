@@ -4,6 +4,7 @@ import {
   Button,
   Checkbox,
   Code,
+  Collapse,
   Divider,
   Group,
   Menu,
@@ -16,8 +17,9 @@ import {
   Text,
   TextInput,
   Tooltip,
+  UnstyledButton,
 } from "@mantine/core";
-import { IconDice5, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
+import { IconChevronDown, IconHeartPlus, IconHelpCircle, IconMessage, IconSparkles, IconSword, IconWindowMaximize } from "@tabler/icons-react";
 import {
   DICE,
   LIMITS,
@@ -37,20 +39,22 @@ import { act } from "../actions";
 import { useT, type MessageKey } from "../i18n";
 import { bringLogBack, CAN_POP_OUT, popOutLog } from "../logWindow";
 import { allCombatants, fmtMod, playerLabel } from "../format";
+import { goToLog } from "../logSight";
 import { useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
+import { mainDie } from "../dieShapes";
 import { LiveRollLog } from "./RollLog";
-import { goToLog } from "../logSight";
 import { releaseMouseFocus } from "./releaseMouseFocus";
 import { ChatBar } from "./ChatBar";
+import { DieIcon } from "./DieIcon";
 import { AimButton, MarkedAreaHint } from "./AimButton";
 import { aimFields, healAimFields, keepAimFor } from "../aim";
 import { buildExpr, quickRollOf } from "../quickRoll";
 
-const MODES: { value: RollMode; label: MessageKey }[] = [
+export const MODES: { value: RollMode; label: MessageKey }[] = [
   { value: "normal", label: "dice.normal" },
   { value: "adv", label: "dice.adv" },
   { value: "dis", label: "dice.dis" },
@@ -60,7 +64,7 @@ const MODES: { value: RollMode; label: MessageKey }[] = [
 const Log = { ChatBar: memo(ChatBar), LiveRollLog: memo(LiveRollLog) };
 
 const ATTACK_KEY = "rpg.attack";
-const AS_MASTER = "__mestre";
+export const AS_MASTER = "__mestre";
 
 /** Crítico: dobra só a quantidade de dados ("2d6+3" → "4d6+3"). O modificador não muda. */
 export function doubleDice(expr: string): string {
@@ -115,13 +119,13 @@ interface PickedAttack {
 const damageSource = (source: AimSource | undefined): AimSource => (source && elementFor(source) !== "cura" ? source : { spell: source?.spell ?? false });
 
 /** Ataque salvo ou magia: o que o painel Dados sabe rolar. */
-type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element">;
+export type QuickItem = Pick<SavedAttack, "id" | "name" | "bonus" | "damage" | "element">;
 
 /**
  * Escolher na lista (com busca) um ataque ou uma magia de quem rola. Funciona como botão: a escolha rola (ou
  * prepara o dano) e o campo volta vazio. Com as rolagens travadas, o que rola de cara fica apagado na lista.
  */
-function QuickPick({
+export function QuickPick({
   label,
   placeholder,
   icon,
@@ -132,7 +136,7 @@ function QuickPick({
   hint,
 }: {
   /** Linha abaixo do nome do campo. */ hint?: string;
-  label: string;
+  /** `null`: só o texto do campo vazio (barra do mapa aberto). */ label: string | null;
   placeholder: string;
   icon: ReactNode;
   items: QuickItem[];
@@ -142,10 +146,10 @@ function QuickPick({
 }) {
   const t = useT();
   const [search, setSearch] = useState("");
-  const stats = (i: QuickItem) => [i.bonus !== undefined ? fmtMod(i.bonus) : null, i.damage].filter(Boolean).join(" · ");
   return (
     <Select
       label={label}
+      aria-label={label ?? placeholder}
       placeholder={placeholder}
       description={hint}
       leftSection={icon}
@@ -164,9 +168,7 @@ function QuickPick({
             <Text size="sm" truncate title={item.name}>
               {item.name}
             </Text>
-            <Text size="xs" c="dimmed" style={{ flex: "none" }}>
-              {stats(item)}
-            </Text>
+            <RollStats item={item} />
           </Group>
         );
       }}
@@ -180,6 +182,91 @@ function QuickPick({
   );
 }
 
+/** O que o ataque rola, com o dado de cada parte: o d20 do acerto e o do dano. */
+function RollStats({ item }: { item: QuickItem }) {
+  return (
+    <span className="roll-stats">
+      {item.bonus !== undefined && (
+        <span>
+          <DieIcon faces={20} size={18} />
+          {fmtMod(item.bonus)}
+        </span>
+      )}
+      {item.damage && (
+        <span>
+          <DieIcon faces={mainDie(item.damage) ?? 6} size={18} />
+          {item.damage}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Até quantos ataques viram botão; com mais, a lista com busca aparece junto. */
+const ATTACK_BUTTONS = 4;
+
+/** O que `useDicePanel` devolve: a coluna e a barra do mapa aberto rolam pelo mesmo caminho. */
+export type Dice = ReturnType<typeof useDicePanel>;
+
+/** Um ataque em dois botões: acerto e dano (ou cura). `compact`: numa linha só, sem os nomes; o crítico sempre se diz. */
+export function AttackHalves({ item, dice, spell = false, compact = false }: { item: QuickItem; dice: Dice; spell?: boolean; compact?: boolean }) {
+  const { t, blocked, critOf } = dice;
+  const heals = elementFor({ name: item.name, element: item.element, spell }) === "cura";
+  const crit = critOf === item.name;
+  const size = compact ? 18 : 26;
+  const damageLabel = t(heals ? "open.heal" : "open.damage");
+  const damageTitle = `${damageLabel}, ${item.name}: ${item.damage}`;
+  const hitTitle = item.bonus === undefined ? "" : `${t("dice.attackRoll", { name: item.name })} ${fmtMod(item.bonus)}`;
+  return (
+    <span className="action-halves" data-compact={compact || undefined}>
+      {item.bonus !== undefined && (
+        <UnstyledButton disabled={blocked} aria-label={hitTitle} title={compact ? hitTitle : undefined} onClick={() => void dice.quickAttack(item, spell)}>
+          <DieIcon faces={20} size={size} />
+          <span>
+            {!compact && <small>{t("open.hit")}</small>}
+            {fmtMod(item.bonus)}
+          </span>
+        </UnstyledButton>
+      )}
+      {item.damage && (
+        <UnstyledButton
+          disabled={blocked}
+          aria-label={damageTitle}
+          title={compact ? damageTitle : undefined}
+          onClick={() => void dice.quickDamage(item, spell)}
+        >
+          {heals ? <IconHeartPlus size={size - 2} /> : <DieIcon faces={mainDie(item.damage) ?? 6} size={size} />}
+          <span>
+            {(!compact || crit) && <small>{crit ? t("dice.crit") : damageLabel}</small>}
+            {item.damage}
+          </span>
+        </UnstyledButton>
+      )}
+    </span>
+  );
+}
+
+/** Um ataque da ficha à vista na coluna: o nome ou o acerto rolam o ataque; o dano tem botão próprio. */
+function AttackRow({ item, dice, spell = false }: { item: QuickItem; dice: Dice; spell?: boolean }) {
+  const { t, blocked, critOf } = dice;
+  const Icon = spell ? IconSparkles : IconSword;
+  return (
+    <div className="attack-row" data-crit={critOf === item.name || undefined}>
+      <UnstyledButton
+        className="attack-btn"
+        disabled={blocked && quickRollOf(item) !== null}
+        aria-label={t("dice.attackRoll", { name: item.name })}
+        title={item.name}
+        onClick={() => void dice.quickAttack(item, spell)}
+      >
+        <Icon size={16} aria-hidden />
+        <span>{item.name}</span>
+      </UnstyledButton>
+      <AttackHalves item={item} dice={dice} spell={spell} compact />
+    </div>
+  );
+}
+
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <Text size="xs" fw={600} tt="uppercase" c="dimmed" style={{ letterSpacing: "0.04em" }}>
@@ -188,7 +275,6 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** `inline` = tela de celular (E23): o log fica sempre no painel, sem janela flutuante. */
 /** Fórmulas de outros sistemas (Passo 5): exemplos prontos; clicar põe no campo. */
 const FORMULAS: { expr: string; key: MessageKey }[] = [
   { expr: "2d20kh1", key: "dice.formulaKh" },
@@ -199,10 +285,10 @@ const FORMULAS: { expr: string; key: MessageKey }[] = [
   { expr: "4dF", key: "dice.formulaFate" },
 ];
 
-function FormulaHelp({ onPick }: { onPick: (expr: string) => void }) {
+function FormulaHelp({ onPick, inside }: { onPick: (expr: string) => void; /** Dentro da janelinha que o abriu. */ inside: boolean }) {
   const t = useT();
   return (
-    <Menu position="bottom-end" withinPortal width={280}>
+    <Menu position="bottom-end" withinPortal={!inside} width={280}>
       <Menu.Target>
         <Tooltip label={t("dice.formulas")}>
           <ActionIcon variant="subtle" color="gray" aria-label={t("dice.formulas")}>
@@ -222,10 +308,14 @@ function FormulaHelp({ onPick }: { onPick: (expr: string) => void }) {
   );
 }
 
-export function DicePanel({ state, inline = false }: { state: ClientState; inline?: boolean }) {
+/**
+ * Tudo o que rola: quem rola, os ataques, os campos e a trava. A coluna (`DicePanel`) e a barra do mapa aberto
+ * (`open/ActionBar.tsx`) mostram a mesma coisa daqui. `turnFirst`: quem está na vez ganha de quem está selecionado.
+ */
+export function useDicePanel(state: ClientState, turnFirst = false) {
+  // Só a barra do mapa aberto põe os campos numa janelinha: o que abre de dentro dela fica nela, senão o clique a fecharia.
+  const floating = turnFirst;
   const t = useT();
-  const logDetached = useApp((s) => s.logDetached) && !inline;
-  const logOut = useApp((s) => s.logOut);
   const gm = state.self.role === "gm";
   const { combat, rolls } = state.battle;
   const saved = useState(readAttack)[0];
@@ -238,6 +328,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   // O que o campo rola, no botão e no Enter (B-102): dano ou cura. Volta a dano depois de rolar.
   const [heals, setHeals] = useState(saved.heals ?? false);
   const [crit, setCrit] = useState(false);
+  const [more, setMore] = useState(false);
+  const [asking, setAsking] = useState(false);
   // Mestre rola atrás do escudo por padrão (SPEC E16); desmarca para mostrar.
   const [hidden, setHidden] = useState(gm);
   // Jogador: rolagem às cegas, só o mestre vê o resultado (Passo 6).
@@ -248,17 +340,21 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   // (B-30) vem dele também: o elemento escolhido na ficha e se é magia.
   const [quickName, setQuickName] = useState<PickedAttack | null>(null);
   // Escolha manual do "rolar como" vale até a seleção ou o turno mudar.
-  const asKey = `${combat.turn}:${selectedId ?? ""}`;
+  const asKey = turnFirst && combat.active ? String(combat.turn) : `${combat.turn}:${selectedId ?? ""}`;
   const [asChoice, setAsChoice] = useState<{ key: string; id: string } | null>(null);
 
   const current = combat.active ? allCombatants(state).find((c) => c.id === combat.order[combat.turnIndex]) : undefined;
   const side = gm ? gmSide(state) : [];
   // "Rolar como" (E26): o combatente selecionado do lado do mestre; senão, o da vez; senão, Mestre.
-  const defaultAs = side.find((c) => c.id === selectedId)?.id ?? (current && side.some((c) => c.id === current.id) ? current.id : AS_MASTER);
+  const picked = side.find((c) => c.id === selectedId)?.id;
+  const onTurn = side.find((c) => c.id === current?.id)?.id;
+  const defaultAs = (turnFirst ? (onTurn ?? picked) : (picked ?? onTurn)) ?? AS_MASTER;
   const asId = asChoice && asChoice.key === asKey && (asChoice.id === AS_MASTER || side.some((c) => c.id === asChoice.id)) ? asChoice.id : defaultAs;
 
   // O selecionado ganha de quem está na vez (E26); como confundia, o painel diz de quem é a vez e troca num clique (B-84).
   const turnOf = current && current.id !== asId && side.some((c) => c.id === current.id) ? current : undefined;
+
+  const hasPlayers = state.players.some((p) => p.role === "player");
 
   // Trava por turno: o servidor também recusa; aqui só desabilita e explica.
   const me = state.self.id;
@@ -330,6 +426,21 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
   }
 
+  /** O dano (ou a cura) de um ataque da lista, sem passar pelo campo; depois de um 20 natural dele, já dobrado. */
+  async function quickDamage(a: QuickItem, spell: boolean) {
+    if (!a.damage) return;
+    const source = { name: a.name, element: a.element, spell };
+    const cures = elementFor(source) === "cura";
+    const doubled = !cures && crit && quickName?.name === a.name;
+    const res = cures
+      ? await roll({ expr: a.damage, kind: "heal", name: a.name, ...healTargets(source) })
+      : await roll({ expr: doubled ? doubleDice(a.damage) : a.damage, kind: "damage", crit: doubled, name: a.name, ...aimFields(state, who, source) });
+    if (!res.ok) return;
+    setCrit(false);
+    setDamage("");
+    chooseKind(false);
+  }
+
   /** Alvos de uma cura (B-67): os da mira; sem mira, quem rola (o mestre como Mestre, sem ninguém, fica sem alvo). */
   function healTargets(source: AimSource) {
     return who ? healAimFields(state, who, source) : aimFields(state, who, { ...source, element: "cura" });
@@ -339,12 +450,18 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
     return act("dice:roll", { ...payload, hidden: gm && hidden, secret: !gm && secret, asId: gm && asId !== AS_MASTER ? asId : undefined });
   }
 
-  function rollDie(faces: number) {
+  /** Vantagem/desvantagem só faz sentido num único d20. */
+  const dieMode = (faces: number): RollMode => (faces === 20 ? mode : "normal");
+
+  /** O que o botão do dado rola, com a quantidade e o modificador de *Mais opções*. */
+  function dieExpr(faces: number) {
     const n = Math.max(1, Math.trunc(Number(count)) || 1);
     const m = Math.trunc(Number(mod)) || 0;
-    // Vantagem/desvantagem só faz sentido num único d20.
-    const useMode = faces === 20 ? mode : "normal";
-    void roll({ expr: buildExpr(useMode === "normal" ? n : 1, faces, m), mode: useMode });
+    return buildExpr(dieMode(faces) === "normal" ? n : 1, faces, m);
+  }
+
+  function rollDie(faces: number) {
+    void roll({ expr: dieExpr(faces), mode: dieMode(faces) });
   }
 
   async function rollExpr(e: FormEvent) {
@@ -397,6 +514,9 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
   // Os formulários (ataque, dano, dados livres) não mudam com a vida, o log ou a vez de ninguém: redesenhavam a cada
   // envio do servidor (~10 ms no build numa cena pesada, B-70). Ficam guardados enquanto o que mostram não muda; as
   // ações leem as funções mais novas (com o estado atual) pela referência.
+  // Quantidade e modificador valem para os dados soltos mesmo com as opções recolhidas: o botão diz o que está mudado.
+  const dice = Math.trunc(Number(count)) || 1;
+  const changed = [dice > 1 ? t("dice.moreCount", { n: dice }) : null, Number(mod) ? fmtMod(Math.trunc(Number(mod))) : null].filter(Boolean).join(", ");
   const latest = useRef({ rollAttack, rollDamage, rollDie, rollExpr, chooseKind });
   latest.current = { rollAttack, rollDamage, rollDie, rollExpr, chooseKind };
   const forms = useMemo(
@@ -409,20 +529,20 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
         <Group component="form" gap="xs" wrap="nowrap" align="flex-end" onSubmit={(e) => void latest.current.rollAttack(e)}>
           <Tooltip label={t("dice.attackBonusTip")}>
             <NumberInput
-              w={96}
+              w={84}
               leftSection={
-                <Text size="xs" c="dimmed">
-                  d20 +
-                </Text>
+                <Group gap={4} wrap="nowrap" c="dimmed">
+                  <DieIcon faces={20} size={20} />+
+                </Group>
               }
-              leftSectionWidth={40}
+              leftSectionWidth={44}
               allowDecimal={false}
               value={attackMod}
               onChange={setAttackMod}
               aria-label={t("dice.attackBonus")}
             />
           </Tooltip>
-          <Button type="submit" style={{ flex: 1 }} disabled={blocked}>
+          <Button type="submit" style={{ flex: 1 }} disabled={blocked} leftSection={<DieIcon faces={20} size={18} />}>
             {t("dice.rollAttack")}
           </Button>
         </Group>
@@ -446,7 +566,8 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
               ]}
               value={heals ? "heal" : "damage"}
               onChange={(kind) => latest.current.chooseKind(kind === "heal")}
-              onClick={releaseMouseFocus}
+              // Na janelinha o foco fica: sem ele, o Esc não a fecharia.
+              onClick={floating ? undefined : releaseMouseFocus}
               aria-label={t("dice.damageOrHeal")}
             />
           </Tooltip>
@@ -460,19 +581,25 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             placeholder={t("dice.damagePlaceholder")}
             aria-label={t(heals ? "element.cura" : "dice.damage")}
           />
-          <Button type="submit" color={heals ? "copper" : undefined} disabled={blocked || !damage.trim()}>
+          <Button
+            type="submit"
+            color={heals ? "copper" : undefined}
+            disabled={blocked || !damage.trim()}
+            leftSection={<DieIcon faces={mainDie(damage) ?? 6} size={18} />}
+          >
             {t(heals ? "dice.rollHeal" : "dice.rollDamage")}
           </Button>
         </Group>
         <MarkedAreaHint />
-        <Tooltip label={t("dice.critTip")}>
-          <Checkbox
-            checked={crit}
-            disabled={heals}
-            onChange={(e) => setCrit(e.currentTarget.checked)}
-            label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")}
-          />
-        </Tooltip>
+        {!heals && (crit || damage.trim()) && (
+          <Tooltip label={t("dice.critTip")}>
+            <Checkbox
+              checked={crit}
+              onChange={(e) => setCrit(e.currentTarget.checked)}
+              label={crit && damage.trim() ? t("dice.critWith", { expr: doubleDice(damage) }) : t("dice.crit")}
+            />
+          </Tooltip>
+        )}
 
         <Divider label={t("dice.free")} labelPosition="left" />
         <SimpleGrid cols={4} spacing={6} verticalSpacing={6}>
@@ -481,41 +608,13 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
               key={f}
               label={t("dice.rollDie", { expr: `${Number(count) > 1 ? `${count}` : "1"}d${f}${Number(mod) ? ` ${Number(mod) > 0 ? "+" : ""}${mod}` : ""}` })}
             >
-              <Button variant="default" size="sm" fw={700} px={0} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
-                d{f}
-              </Button>
+              <UnstyledButton className={`die-btn${f === 20 ? " wide" : ""}`} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
+                <DieIcon faces={f} size={f === 20 ? 36 : 32} />
+                <span>d{f}</span>
+              </UnstyledButton>
             </Tooltip>
           ))}
         </SimpleGrid>
-
-        <Group grow gap="sm" align="flex-start">
-          <NumberInput
-            label={<Abbr title={t("dice.countTitle")}>{t("dice.count")}</Abbr>}
-            min={1}
-            max={LIMITS.dice.count}
-            allowDecimal={false}
-            allowNegative={false}
-            clampBehavior="strict"
-            value={count}
-            onChange={setCount}
-          />
-          <NumberInput label={t("dice.modifier")} allowDecimal={false} value={mod} onChange={setMod} />
-        </Group>
-
-        <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollExpr(e)}>
-          <TextInput
-            style={{ flex: 1, minWidth: 0 }}
-            value={expr}
-            maxLength={LIMITS.dice.exprLength}
-            onChange={(e) => setExpr(e.currentTarget.value)}
-            placeholder={t("dice.exprPlaceholder")}
-            aria-label={t("dice.expr")}
-            rightSection={<FormulaHelp onPick={setExpr} />}
-          />
-          <Button type="submit" disabled={blocked || !expr.trim()}>
-            {t("dice.roll")}
-          </Button>
-        </Group>
 
         {gm ? (
           <Checkbox
@@ -529,23 +628,85 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             <Checkbox checked={secret} onChange={(e) => setSecret(e.currentTarget.checked)} label={t("dice.secret")} w="fit-content" />
           </Tooltip>
         )}
+
+        <Button
+          variant="subtle"
+          color="gray"
+          justify="space-between"
+          aria-expanded={more}
+          rightSection={<IconChevronDown size={14} style={{ transform: more ? "rotate(180deg)" : undefined }} />}
+          onClick={() => setMore((open) => !open)}
+        >
+          {changed ? t("dice.moreOn", { what: changed }) : t("dice.more")}
+        </Button>
+        <Collapse expanded={more}>
+          <Stack gap="sm">
+            <Group grow gap="sm" align="flex-start">
+              <NumberInput
+                label={<Abbr title={t("dice.countTitle")}>{t("dice.count")}</Abbr>}
+                min={1}
+                max={LIMITS.dice.count}
+                allowDecimal={false}
+                allowNegative={false}
+                clampBehavior="strict"
+                value={count}
+                onChange={setCount}
+              />
+              <NumberInput label={t("dice.modifier")} allowDecimal={false} value={mod} onChange={setMod} />
+            </Group>
+
+            <Group component="form" gap="xs" wrap="nowrap" onSubmit={(e) => void latest.current.rollExpr(e)}>
+              <TextInput
+                style={{ flex: 1, minWidth: 0 }}
+                value={expr}
+                maxLength={LIMITS.dice.exprLength}
+                onChange={(e) => setExpr(e.currentTarget.value)}
+                placeholder={t("dice.exprPlaceholder")}
+                aria-label={t("dice.expr")}
+                rightSection={<FormulaHelp onPick={setExpr} inside={floating} />}
+              />
+              <Button type="submit" disabled={blocked || !expr.trim()}>
+                {t("dice.roll")}
+              </Button>
+            </Group>
+          </Stack>
+        </Collapse>
       </>
     ),
-    [t, gm, blocked, attackMod, mode, damage, heals, crit, count, mod, expr, hidden, secret],
+    [t, gm, blocked, attackMod, mode, damage, heals, crit, count, mod, expr, hidden, secret, more, changed, floating],
   );
+  // Magia com acerto já escolhida: a barra do mapa aberto a mostra como os ataques, para o dano ficar à mão.
+  const pickedSpell = quickName?.spell ? spells.find((s) => s.name === quickName.name && s.bonus !== undefined && s.damage) : undefined;
 
+  const setAs = (id: string) => setAsChoice({ key: asKey, id });
+  return {
+    ...{ t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, mode, setMode, hidden, setHidden, secret, setSecret },
+    ...{ asking, setAsking, hasPlayers, myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, critOf: crit ? quickName?.name : undefined },
+    ...{ quickAttack, quickDamage, quickSaved, rollDie, dieExpr, changed, pickedSpell, forms },
+  };
+}
+
+/** `inline` = tela de celular (E23): o log fica sempre no painel, sem janela flutuante. */
+export function DicePanel({ state, inline = false }: { state: ClientState; inline?: boolean }) {
+  const dice = useDicePanel(state);
+  const { t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, asking, setAsking, hasPlayers } = dice;
+  const { myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, quickAttack, quickSaved, pickedSpell, forms } = dice;
   return (
     <Panel
       title={t("dice.title")}
       anchor="dice"
       aside={
-        // O chat e o log ficam no fim do painel, abaixo de todos os dados (B-84).
-        !logDetached &&
-        !logOut && (
-          <Button variant="subtle" color="gray" size="compact-xs" leftSection={<IconMessage size={14} />} onClick={goToLog}>
+        gm && !state.battle.rolls.request ? (
+          <Tooltip label={t("dice.askTip")}>
+            <Button variant="subtle" size="compact-sm" disabled={!hasPlayers} aria-expanded={asking} onClick={() => setAsking((open) => !open)}>
+              {t("dice.ask")}
+            </Button>
+          </Tooltip>
+        ) : inline ? (
+          <Button variant="subtle" size="compact-sm" leftSection={<IconMessage size={14} />} onClick={goToLog}>
             {t("dice.goToLog")}
           </Button>
-        )
+        ) : undefined
       }
     >
       {gm && side.length > 0 && (
@@ -554,7 +715,7 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
             label={t("dice.as")}
             data={[{ value: AS_MASTER, label: t("common.gm") }, ...side.map((c) => ({ value: c.id, label: c.name }))]}
             value={asId}
-            onChange={(v) => setAsChoice(v ? { key: asKey, id: v } : null)}
+            onChange={(v) => v && setAs(v)}
             allowDeselect={false}
             comboboxProps={{ withinPortal: true }}
           />
@@ -566,16 +727,21 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           <Text size="xs" c="dimmed" truncate title={turnOf.name}>
             {t("dice.asTurn", { name: turnOf.name })}
           </Text>
-          <Button size="compact-xs" variant="default" style={{ flex: "none", maxWidth: "60%" }} onClick={() => setAsChoice({ key: asKey, id: turnOf.id })}>
+          <Button size="compact-xs" variant="default" style={{ flex: "none", maxWidth: "60%" }} onClick={() => setAs(turnOf.id)}>
             {t("dice.asTurnUse", { name: turnOf.name })}
           </Button>
         </Group>
       )}
 
-      {!gm && combat.active && <TurnLock state={state} myTurn={myTurn} requested={requested} reactionOpen={reactionOpen} reactionUsed={reactionUsed} />}
+      {!gm && combat.active && (!myTurn || requested) && (
+        // Sempre em cima, também quando o log sobe: o *Usar reação* não pode ficar embaixo da lista.
+        <div style={{ order: -2 }}>
+          <TurnLock state={state} myTurn={myTurn} requested={requested} reactionOpen={reactionOpen} reactionUsed={reactionUsed} />
+        </div>
+      )}
       {!gm && !combat.active && outside !== "free" && <OutsideLock state={state} requested={requested} />}
       {gm && !combat.active && <OutsideControl mode={outside} />}
-      {gm && <RequestControl state={state} />}
+      {gm && <RequestControl state={state} open={asking} onOpen={setAsking} />}
       {waiting && (
         <Text size="xs" c="dimmed">
           {t("dice.waiting")}
@@ -583,6 +749,16 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       )}
 
       {who && quick.length > 0 && (
+        <>
+          <SectionTitle>{t("dice.quickAttacks", { name: who.name })}</SectionTitle>
+          <Stack gap={4}>
+            {quick.slice(0, ATTACK_BUTTONS).map((item) => (
+              <AttackRow key={item.id} item={item} dice={dice} />
+            ))}
+          </Stack>
+        </>
+      )}
+      {who && quick.length > ATTACK_BUTTONS && (
         <QuickPick
           label={t("dice.quickAttacks", { name: who.name })}
           placeholder={t("dice.pickAttack")}
@@ -603,12 +779,13 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
           onPick={(s) => void quickAttack(s, true)}
         />
       )}
+      {who && pickedSpell && <AttackRow item={pickedSpell} dice={dice} spell />}
 
       {who && savedRolls.length > 0 && (
         <QuickPick
           label={t("dice.quickRolls", { name: who.name })}
           placeholder={t("dice.pickRoll")}
-          icon={<IconDice5 size={14} />}
+          icon={<DieIcon faces={20} size={16} />}
           items={savedRolls}
           blocked={blocked}
           allRoll
@@ -618,14 +795,45 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
 
       {forms}
 
-      <Divider />
-      <LogHeader canDetach={!inline} />
-      {logOut && !inline ? (
+      {inline && (
+        // Travado (fora da vez), os campos não servem: o chat e o log sobem para antes deles.
+        <Stack gap="sm" data-log-box style={{ order: blocked ? -1 : undefined }}>
+          <Divider label={t("dice.goToLog")} labelPosition="left" />
+          <Log.ChatBar />
+          <Log.LiveRollLog selfId={state.self.id} />
+        </Stack>
+      )}
+    </Panel>
+  );
+}
+
+/** Chat e log na coluna da direita: aba própria, para não ficarem no fim do painel de dados (B-106). */
+export function LogPanel({ selfId, shown }: { selfId: string; shown: boolean }) {
+  const t = useT();
+  const logDetached = useApp((s) => s.logDetached);
+  const logOut = useApp((s) => s.logOut);
+  const away = logOut || logDetached;
+  return (
+    <Panel
+      title={t("dice.goToLog")}
+      anchor="log"
+      aside={
+        // Destacar o log numa janela (E22). Animar rolagens fica em Configurações → Este dispositivo (B-32).
+        !away && (
+          <Tooltip label={t(CAN_POP_OUT ? "logWindow.detachTip" : "logWindow.floatTip")}>
+            <ActionIcon size={24} aria-label={t(CAN_POP_OUT ? "logWindow.open" : "logWindow.float")} onClick={() => popOutLog()}>
+              <IconWindowMaximize size={16} />
+            </ActionIcon>
+          </Tooltip>
+        )
+      }
+    >
+      {logOut ? (
         <Group gap="xs" wrap="nowrap" justify="space-between">
           <Text size="xs" c="dimmed">
             {t("logWindow.isOut")}
           </Text>
-          <Button size="compact-xs" variant="default" onClick={bringLogBack} style={{ flex: "none" }}>
+          <Button variant="default" onClick={bringLogBack} style={{ flex: "none" }}>
             {t("logWindow.bringBack")}
           </Button>
         </Group>
@@ -636,31 +844,16 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
       ) : (
         <Stack gap="sm" data-log-box>
           <Log.ChatBar />
-          <Log.LiveRollLog selfId={state.self.id} />
+          {/* Com a aba fechada, a lista não é montada: cada rolagem não redesenha o que ninguém vê. */}
+          {shown && <Log.LiveRollLog selfId={selfId} />}
         </Stack>
       )}
     </Panel>
   );
 }
 
-/** Cabeçalho do log (E22): destacar o log numa janela. Animar rolagens fica em Configurações → Este dispositivo (B-32). */
-function LogHeader({ canDetach }: { canDetach: boolean }) {
-  const t = useT();
-  const logDetached = useApp((s) => s.logDetached || s.logOut) || !canDetach;
-  if (logDetached) return null;
-  return (
-    <Group justify="flex-end" wrap="nowrap" gap="xs">
-      <Tooltip label={t(CAN_POP_OUT ? "logWindow.detachTip" : "logWindow.floatTip")}>
-        <ActionIcon size="sm" aria-label={t(CAN_POP_OUT ? "logWindow.open" : "logWindow.float")} onClick={() => popOutLog()}>
-          <IconWindowMaximize size={16} />
-        </ActionIcon>
-      </Tooltip>
-    </Group>
-  );
-}
-
 /** Jogador em combate: de quem é a vez e o que pode rolar fora dela. */
-function TurnLock(props: { state: ClientState; myTurn: boolean; requested: boolean; reactionOpen: boolean; reactionUsed: boolean }) {
+export function TurnLock(props: { state: ClientState; myTurn: boolean; requested: boolean; reactionOpen: boolean; reactionUsed: boolean }) {
   const { state, myTurn, requested, reactionOpen, reactionUsed } = props;
   const t = useT();
   if (myTurn && !requested) return null;
@@ -700,7 +893,7 @@ const OUTSIDE: { value: OutsideRolls; label: MessageKey }[] = [
  * Mestre, fora de combate (E26): só avisa quando as rolagens dos jogadores estão limitadas. Mudar a regra é em
  * Configurações → Mesa (B-32: a regra não ocupa o painel de dados o tempo todo).
  */
-function OutsideControl({ mode }: { mode: OutsideRolls }) {
+export function OutsideControl({ mode }: { mode: OutsideRolls }) {
   const t = useT();
   if (mode === "free") return null;
   const label = OUTSIDE.find((o) => o.value === mode)?.label ?? "dice.outsideFree";
@@ -714,7 +907,7 @@ function OutsideControl({ mode }: { mode: OutsideRolls }) {
 }
 
 /** Jogador fora de combate com as rolagens limitadas pelo mestre (E26). */
-function OutsideLock({ state, requested }: { state: ClientState; requested: boolean }) {
+export function OutsideLock({ state, requested }: { state: ClientState; requested: boolean }) {
   const t = useT();
   if (requested)
     return (
@@ -730,9 +923,8 @@ function OutsideLock({ state, requested }: { state: ClientState; requested: bool
 }
 
 /** Mestre: pedir uma rolagem fora da vez (ex.: "Resistência DES") a todos ou a alguns jogadores. */
-function RequestControl({ state }: { state: ClientState }) {
+export function RequestControl({ state, open, onOpen }: { state: ClientState; open: boolean; onOpen: (open: boolean) => void }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const [label, setLabel] = useState("");
   const [who, setWho] = useState<string[]>([]);
   const request = state.battle.rolls.request;
@@ -751,20 +943,13 @@ function RequestControl({ state }: { state: ClientState }) {
       </Alert>
     );
 
-  if (!open)
-    return (
-      <Tooltip label={t("dice.askTip")}>
-        <Button variant="default" disabled={players.length === 0} onClick={() => setOpen(true)}>
-          {t("dice.ask")}
-        </Button>
-      </Tooltip>
-    );
+  if (!open) return null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const res = await act("roll:request", { label, playerIds: who });
     if (res.ok) {
-      setOpen(false);
+      onOpen(false);
       setLabel("");
       setWho([]);
     }
@@ -789,7 +974,7 @@ function RequestControl({ state }: { state: ClientState }) {
         comboboxProps={{ withinPortal: true }}
       />
       <Group justify="flex-end" gap="xs">
-        <Button variant="default" onClick={() => setOpen(false)}>
+        <Button variant="default" onClick={() => onOpen(false)}>
           {t("common.close")}
         </Button>
         <Button type="submit" disabled={!label.trim()}>

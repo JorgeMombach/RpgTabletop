@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconDice5, IconMapPin, IconSwords } from "@tabler/icons-react";
+import { IconMapPin, IconSwords } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { act } from "../actions";
 import { isPlaced } from "../combatants";
@@ -8,6 +8,7 @@ import { useT } from "../i18n";
 import { useMobileLayout } from "../layout";
 import { setPlacing } from "../store";
 import { placeOnMap } from "./SelectedPanel";
+import { DieIcon } from "./DieIcon";
 
 /**
  * Jogador que chega com o combate andando: o personagem sem iniciativa ou fora do mapa ganha uma faixa
@@ -33,7 +34,7 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
             </Text>
             <Group gap="xs" wrap="wrap">
               {c.initiative === null && (
-                <Button size="compact-sm" leftSection={<IconDice5 size={14} />} onClick={() => void act("init:roll", { id: c.id })}>
+                <Button size="compact-sm" leftSection={<DieIcon faces={20} size={16} />} onClick={() => void act("init:roll", { id: c.id })}>
                   {t("joinFight.rollInit")}
                 </Button>
               )}

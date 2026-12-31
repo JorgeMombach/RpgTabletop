@@ -1,6 +1,6 @@
 // Tema do app (ADR-15): Mantine com a identidade "Grimório sombrio" (E20, docs/design/guia-visual.md).
-// Escala tipográfica 12/14/16/20/24, espaçamentos em múltiplos de 4 px,
-// Alegreya Sans na interface e Cinzel (fantasia) só em títulos.
+// Escala tipográfica 13/15/17/20/24, espaçamentos em múltiplos de 4 px,
+// Alegreya Sans na interface e a fonte de título de cada tema (`--heading-font`, em themes/themes.css) só em títulos.
 import {
   ActionIcon,
   Badge,
@@ -51,6 +51,7 @@ export const cssVariablesResolver: CSSVariablesResolver = () => ({
   dark: { "--mantine-color-body": "#141218" },
 });
 
+/** As cores daqui são as do Grimório; os outros temas trocam as variáveis `--mantine-color-*` em `themes/themes.css`. */
 export const theme = createTheme({
   colors: { bronze, copper, red, dark, player },
   primaryColor: "bronze",
@@ -59,7 +60,7 @@ export const theme = createTheme({
   fontFamily: '"Alegreya Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   fontFamilyMonospace: 'ui-monospace, "Cascadia Code", Consolas, monospace',
   headings: {
-    fontFamily: '"Cinzel", "Alegreya Sans", serif',
+    fontFamily: "var(--heading-font)",
     fontWeight: "700",
     sizes: {
       h1: { fontSize: "24px", lineHeight: "1.3" },
@@ -68,7 +69,7 @@ export const theme = createTheme({
       h4: { fontSize: "14px", lineHeight: "1.4" },
     },
   },
-  fontSizes: { xs: "12px", sm: "14px", md: "16px", lg: "20px", xl: "24px" },
+  fontSizes: { xs: "13px", sm: "15px", md: "17px", lg: "20px", xl: "24px" },
   spacing: { xs: "4px", sm: "8px", md: "12px", lg: "16px", xl: "24px" },
   radius: { xs: "4px", sm: "6px", md: "8px", lg: "12px", xl: "16px" },
   defaultRadius: "sm",
@@ -82,11 +83,13 @@ export const theme = createTheme({
       vars: (_theme, props) => ({
         root:
           props.variant === "default"
-            ? { "--button-bg": "var(--mantine-color-dark-5)", "--button-hover": "#352d3f", "--button-bd": "1px solid var(--mantine-color-dark-4)" }
+            ? { "--button-bd": "1px solid var(--plain-edge)" }
             : props.variant === undefined || props.variant === "filled"
-              ? { "--button-bd": "1px solid var(--mantine-color-bronze-4)" }
+              ? { "--button-bd": "1px solid var(--primary-edge)" }
               : {},
       }),
+      // O botão principal ganha a cara do tema (themes.css, .btn-primary); o vermelho e as ferramentas ligadas, não.
+      classNames: (_theme, props) => ({ root: (props.variant === undefined || props.variant === "filled") && props.color === undefined ? "btn-primary" : "" }),
       styles: { root: { fontWeight: 700 } },
     }),
     ActionIcon: ActionIcon.extend({ defaultProps: { variant: "subtle", color: "gray", size: "md" } }),
@@ -110,7 +113,12 @@ export const theme = createTheme({
       defaultProps: { centered: true, radius: "md" },
       styles: {
         content: { border: "1px solid var(--mantine-color-bronze-6)" },
-        title: { fontFamily: "Cinzel, serif", fontWeight: 700, color: "var(--mantine-color-bronze-4)" },
+        title: {
+          fontFamily: "var(--heading-font)",
+          fontSize: "calc(var(--title-size) + 3px)",
+          fontWeight: "var(--title-weight)",
+          color: "var(--mantine-color-bronze-4)",
+        },
       },
     }),
     // Avisos (toasts): placa de couro com medalhão, em styles.css (.game-toast), L7.

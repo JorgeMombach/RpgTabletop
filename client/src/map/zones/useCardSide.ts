@@ -20,6 +20,8 @@ export function useCardSide(
     const map = element?.closest(".battle-map");
     if (!element || !map || !enabled) return setSide(home);
     const frame = map.getBoundingClientRect();
+    // No mapa aberto os cartões ficam entre as placas (`.map-overlays`), não na borda do mapa.
+    const free = element.closest(".map-overlays")?.getBoundingClientRect() ?? frame;
     const own = element.getBoundingClientRect();
     const otherCards = [...map.querySelectorAll(others)]
       .filter((other) => other !== element)
@@ -30,8 +32,8 @@ export function useCardSide(
       top: own.top - frame.top,
       width: own.width,
       height: own.height,
-      leftGap: map.querySelector(".build-dock") ? DOCK_EDGE : EDGE,
-      rightGap: EDGE,
+      leftGap: free.left - frame.left + (map.querySelector(".build-dock") ? DOCK_EDGE : EDGE),
+      rightGap: frame.right - free.right + EDGE,
     };
     setSide(sideOfCard(home, { width: frame.width }, size, zones(), otherCards));
     // Só no momento: `zones` lê a posição do mapa na hora.

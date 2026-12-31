@@ -1,11 +1,13 @@
 import { Button, Tooltip } from "@mantine/core";
-import { IconDice5, IconHeartPlus } from "@tabler/icons-react";
+import { IconHeartPlus } from "@tabler/icons-react";
 import { elementFor, type AttackElement, type Combatant } from "@rpg/shared";
 import { act } from "../actions";
 import { aimFields, healAimFields } from "../aim";
 import { useT } from "../i18n";
 import { useRollLock } from "../rollLock";
+import { mainDie } from "../dieShapes";
 import { useApp } from "../store";
+import { DieIcon } from "./DieIcon";
 
 /**
  * Botão de rolar o dano guardado numa magia ou habilidade da ficha ("Bola de fogo · Dano" no log).
@@ -41,7 +43,7 @@ export function DamageRollButton({
       <Button
         size="compact-sm"
         variant="default"
-        leftSection={heal ? <IconHeartPlus size={14} /> : <IconDice5 size={14} />}
+        leftSection={heal ? <IconHeartPlus size={14} /> : <DieIcon faces={mainDie(expr) ?? 6} size={16} />}
         disabled={disabled}
         data-disabled={lock.blocked || undefined}
         onClick={() => {

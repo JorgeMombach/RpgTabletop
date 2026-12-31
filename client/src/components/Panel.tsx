@@ -2,6 +2,7 @@ import { Collapse, Group, Paper, Stack, Text, UnstyledButton } from "@mantine/co
 import { IconChevronDown } from "@tabler/icons-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { create } from "zustand";
+import { showRightTabOf } from "./rightTab";
 
 interface PanelProps {
   title: string;
@@ -42,6 +43,7 @@ function writeCollapsed(titles: string[]) {
 export const usePanelReveal = create<{ anchor: string | null; nonce: number }>(() => ({ anchor: null, nonce: 0 }));
 
 export function revealPanel(anchor: string) {
+  showRightTabOf(anchor);
   usePanelReveal.setState((s) => ({ anchor, nonce: s.nonce + 1 }));
 }
 
@@ -67,9 +69,20 @@ function flashRow(panel: HTMLElement, rowId: string, wait: boolean, checks = 0) 
 export function flashPanel(anchor: string, rowId?: string) {
   const el = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
   const collapsed = el?.querySelector(".panel-toggle")?.getAttribute("aria-expanded") === "false";
+  // Numa aba fechada da coluna da direita: espera ela abrir para rolar até o painel.
+  const hidden = !!el && el.getClientRects().length === 0;
   revealPanel(anchor);
-  if (!el) return;
-  if (rowId) flashRow(el, rowId, collapsed);
+  if (!el) {
+    // Gaveta do mapa aberto: o painel só existe depois dela abrir.
+    window.setTimeout(() => {
+      const late = document.querySelector<HTMLElement>(`[data-panel="${anchor}"]`);
+      if (late && rowId) flashRow(late, rowId, true);
+      else if (late) flashElement(late, "start");
+    }, ROW_CHECK.interval);
+    return;
+  }
+  if (rowId) flashRow(el, rowId, collapsed || hidden);
+  else if (hidden) window.setTimeout(() => flashElement(el, "start"), ROW_CHECK.interval);
   else flashElement(el, "start");
 }
 
@@ -118,17 +131,7 @@ export function Panel({ title, storageKey = title, aside, className, highlighted
         <UnstyledButton onClick={toggle} aria-expanded={!collapsed} className="panel-toggle" style={{ flex: "1 1 auto", minWidth: 0 }}>
           <Group gap={8} wrap="nowrap">
             <span className="plaque-diamond" aria-hidden />
-            <Text
-              component="h2"
-              ff="heading"
-              fz={13}
-              fw={700}
-              tt="uppercase"
-              c="bronze.4"
-              lineClamp={2}
-              title={title}
-              style={{ letterSpacing: "0.1em", minWidth: 0 }}
-            >
+            <Text component="h2" ff="heading" className="panel-title" c="bronze.4" lineClamp={2} title={title} style={{ minWidth: 0 }}>
               {title}
             </Text>
             <span className="plaque-rule" aria-hidden />

@@ -1,4 +1,4 @@
-import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title, UnstyledButton } from "@mantine/core";
+import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title } from "@mantine/core";
 import { memo } from "react";
 import { APP_IDENTITY } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
@@ -32,6 +32,9 @@ const CREDITS: { name: string; url: string; license: string; use: MessageKey }[]
   },
   { name: "node-qrcode", url: "https://github.com/soldair/node-qrcode", license: "MIT", use: "about.use.qr" },
   { name: "Alegreya Sans", url: "https://fonts.google.com/specimen/Alegreya+Sans", license: "SIL OFL 1.1", use: "about.use.font" },
+  { name: "Grenze Gotisch", url: "https://fonts.google.com/specimen/Grenze+Gotisch", license: "SIL OFL 1.1", use: "about.use.titles" },
+  { name: "Marcellus SC", url: "https://fonts.google.com/specimen/Marcellus+SC", license: "SIL OFL 1.1", use: "about.use.titles" },
+  { name: "Almendra", url: "https://fonts.google.com/specimen/Almendra", license: "SIL OFL 1.1", use: "about.use.titles" },
   { name: "Cinzel", url: "https://fonts.google.com/specimen/Cinzel", license: "SIL OFL 1.1", use: "about.use.titles" },
   { name: "MedievalSharp (Wojciech Kalinowski)", url: "https://fonts.google.com/specimen/MedievalSharp", license: "SIL OFL 1.1", use: "about.use.logo" },
 ];
@@ -60,7 +63,7 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
         </Text>
 
         <Divider label={t("about.credits")} labelPosition="left" />
-        <Table.ScrollContainer minWidth={420}>
+        <Table.ScrollContainer minWidth={280}>
           <Table verticalSpacing={4} fz="sm">
             <Table.Thead>
               <Table.Tr>
@@ -95,18 +98,5 @@ export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened
         </Text>
       </Stack>
     </Modal>
-  );
-});
-
-/** A versão no topo abre o "Sobre". */
-export const AboutLink = memo(function AboutLink({ onOpen }: { onOpen: () => void }) {
-  const t = useT();
-  return (
-    <UnstyledButton onClick={onOpen} aria-label={t("about.open")} title={t("about.open")}>
-      <Text size="xs" c="dimmed" td="underline" style={{ textDecorationStyle: "dotted" }}>
-        {/* A versão de teste é longa para o topo: quem a mostra é a etiqueta (DevRibbon). */}
-        {APP_IDENTITY.isDev ? "DEV" : `v${APP_IDENTITY.versionLabel}`}
-      </Text>
-    </UnstyledButton>
   );
 });

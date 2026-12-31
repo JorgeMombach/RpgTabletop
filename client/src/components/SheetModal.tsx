@@ -82,7 +82,7 @@ function SheetBody({ state, c, onClose }: { state: ClientState; c: Combatant; on
       <Group gap="md" wrap="nowrap">
         <CombatantAvatar c={c} size={52} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Text ff="heading" fw={700} fz={24} c="bronze.4" truncate title={c.name}>
+          <Text ff="heading" fw={700} fz={28} lh={1.2} c="bronze.4" truncate title={c.name}>
             {c.name}
           </Text>
           <Text size="sm" c="dimmed">

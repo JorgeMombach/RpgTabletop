@@ -19,6 +19,7 @@ import { WorldGenDialog } from "./WorldGenDialog";
 import { openWorldGen, useWorldGenOpen } from "./worldGenStore";
 import { closeWorldMap, openWorldMap, pickWorldMap, useWorldMapOpen } from "./worldMapStore";
 import { WorldEditor } from "./WorldEditor";
+import { TopButton } from "./TopButton";
 import { WorldImageDialog } from "./WorldImageDialog";
 
 const NO_WORLDS: WorldEntry[] = [];
@@ -30,13 +31,7 @@ export function WorldMapButton() {
   const t = useT();
   const shown = useApp((s) => s.state?.self.role === "gm" || (s.state?.worlds.length ?? 0) > 0);
   if (!shown) return null;
-  return (
-    <Tooltip label={t("worldMap.title")}>
-      <ActionIcon variant="default" size="lg" aria-label={t("worldMap.title")} onClick={openWorldMap}>
-        <IconWorld size={18} />
-      </ActionIcon>
-    </Tooltip>
-  );
+  return <TopButton tip={t("worldMap.title")} text={t("top.worldShort")} icon={<IconWorld size={18} />} onClick={openWorldMap} />;
 }
 
 /**

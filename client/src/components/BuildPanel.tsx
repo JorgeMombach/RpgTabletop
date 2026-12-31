@@ -220,7 +220,7 @@ export const BuildDock = memo(function BuildDock({ viewNow }: { viewNow: () => M
                   {title}
                 </Text>
                 <CloseButton
-                  size="sm"
+                  size={24}
                   aria-label={t("common.close")}
                   onClick={() => {
                     setFrameOpen(false);

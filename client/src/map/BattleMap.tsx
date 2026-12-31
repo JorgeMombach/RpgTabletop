@@ -1,10 +1,13 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent as ReactDragEvent } from "react";
 // Group/Text do Mantine renomeados: os nomes colidem com os do react-konva.
-import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Divider, Group as MGroup, NumberInput, Paper, SegmentedControl, Text as MText, Tooltip, UnstyledButton } from "@mantine/core";
 import {
   IconArrowUpRight,
   IconCloudFog,
   IconFocusCentered,
+  IconMinus,
+  IconPlus,
+  IconX,
   IconHammer,
   IconHandFinger,
   IconHandStop,
@@ -78,7 +81,7 @@ import { presetLabel } from "../labels";
 import { gatherParty } from "./gatherParty";
 import { isGroupModifier, tokensInRect, type LassoRect } from "./groupSelection";
 import { IS_MAC, startLasso } from "./lasso";
-import { allCombatants, currentGroup, inTheDark, turnLocked } from "../format";
+import { allCombatants, currentGroup, inTheDark, turnLocked, trackShown } from "../format";
 import { InitiativeTrack } from "./InitiativeTrack";
 import { tourSignal } from "../tour/runTrail";
 import { GroupMenu } from "./GroupMenu";
@@ -89,6 +92,7 @@ import { ViewTracker, zoomAround } from "./viewTracker";
 import { BestiaryModal } from "../components/BestiaryPanel";
 import { BuildDock, closeBuildDock, isBuildTool, openBuildDock, useBuildDockShown, startWithFrame } from "../components/BuildPanel";
 import { useGmMode } from "../components/gmMode";
+import { useOpenView } from "../components/open/openView";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
 import { removeCombatant, removeGroup, toggleGroupHidden } from "../commands";
 import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
@@ -159,7 +163,7 @@ import { KitCard } from "./kits/KitCard";
 import { KitHint, KitOnMap } from "./kits/KitOnMap";
 import { closeKit, placeKitAt, reviewKit, useKitTool } from "./kits/kitTool";
 import { PlacePreview } from "./PlacePreview";
-import { fitContent, fitView, frameContent, sceneContent, type SceneContent } from "./fitView";
+import { fitContent, fitView, frameContent, freeArea, NO_INSETS, sceneContent, type ContentBox, type Insets, type SceneContent } from "./fitView";
 import type { PhotoArea } from "../photo/photoMode";
 import { AuraShape } from "./AuraShape";
 import { LandingDust } from "./LandingDust";
@@ -688,6 +692,30 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     return () => window.removeEventListener("keydown", esc);
   }, [placing]);
 
+  // Mapa aberto (ADR-32): as placas ficam por cima do mapa, e as sobreposições dele, no espaço que sobra entre elas.
+  const open = useApp((s) => s.screenLayout === "open") && !compact && !bigScreen && !photoArea && !offscreen;
+  const overlaysRef = useRef<HTMLDivElement>(null);
+  const covered = useRef<Insets>(NO_INSETS);
+  const measureCovered = useRef(() => {});
+  useLayoutEffect(() => {
+    const el = overlaysRef.current;
+    if (!open || !el) {
+      covered.current = NO_INSETS;
+      return;
+    }
+    const measure = () => {
+      const style = getComputedStyle(el);
+      const px = (value: string) => parseFloat(value) || 0;
+      covered.current = { left: px(style.left), right: px(style.right), bottom: px(style.bottom), top: px(style.getPropertyValue("--fit-top")) };
+    };
+    measure();
+    measureCovered.current = measure;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+    // a luta põe e tira os estandartes do topo
+  }, [open, state.battle.combat.active]);
+
   // Tamanho do palco acompanha o painel.
   useLayoutEffect(() => {
     const el = containerRef.current;
@@ -870,14 +898,23 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // Centro da visão, usado pelo "Colocar no mapa".
   useEffect(() => {
     if (!size.width) return;
+    const free = freeArea(size, covered.current);
     useApp.setState({
-      viewCenter: { x: (size.width / 2 - view.x) / view.scale, y: (size.height / 2 - view.y) / view.scale },
+      viewCenter: { x: (free.x + free.width / 2 - view.x) / view.scale, y: (free.y + free.height / 2 - view.y) / view.scale },
     });
   }, [view, size]);
 
   const fitFrame = grid.frame && (grid.grid ?? "square") === "square" ? grid.frame : null;
+  // A visão que o último enquadramento deixou: enquanto for ela, ninguém mexeu no mapa.
+  const fittedView = useRef<typeof view | null>(null);
   const fit = useCallback(() => {
     if (!size.width) return;
+    // O pedaço do mapa que as placas da tela aberta deixam livre (nas colunas, ele todo).
+    const free = freeArea(size, covered.current);
+    const fitFree = (content: ContentBox, how: typeof fitView) => {
+      const placed = how(content, free);
+      return (fittedView.current = { ...placed, x: placed.x + free.x, y: placed.y + free.y });
+    };
     setFits((count) => count + 1);
     if (photoArea) {
       const scale = size.width / (photoArea.cols * grid.cellPx);
@@ -886,17 +923,17 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     }
     if (image) {
       const { width, height } = imageLayout(image, grid.rotation, grid.imageScale).bounds;
-      setView(fitView({ x: 0, y: 0, width, height }, size));
+      setView(fitFree({ x: 0, y: 0, width, height }, fitView));
       return;
     }
     // Sem imagem e com moldura (cena gerada, B-35): a moldura inteira.
     if (fitFrame) {
-      setView(fitView(frameContent(fitFrame, grid), size));
+      setView(fitFree(frameContent(fitFrame, grid), fitView));
       return;
     }
     // Sem imagem e sem moldura (só o grid): o que está posto no mapa. Lido na hora, para não refazer a função a cada mudança.
     const content = sceneContent(placedContent(), grid);
-    setView(content ? fitContent(content, size) : { x: 40, y: 40, scale: 1 });
+    setView(content ? fitFree(content, fitContent) : { x: 40, y: 40, scale: 1 });
   }, [image, size, grid, fitFrame, photoArea]);
   useLayoutEffect(() => {
     if (photoArea) fit();
@@ -923,7 +960,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   function glideToPoint(target: Point) {
     cancelAnimationFrame(glide.current);
     const from = { ...views.latest() };
-    const to = { x: size.width / 2 - target.x * from.scale, y: size.height / 2 - target.y * from.scale };
+    const free = freeArea(size, covered.current);
+    const to = { x: free.x + free.width / 2 - target.x * from.scale, y: free.y + free.height / 2 - target.y * from.scale };
     if (useApp.getState().reduceFx) return void setView({ ...from, ...to });
     const start = performance.now();
     const step = () => {
@@ -984,6 +1022,15 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       fit();
     }
   }, [image, size.width, fit, bigScreen]);
+
+  // Mapa aberto: a gaveta ou os estandartes mudaram o espaço livre. Enquadra de novo só se a pessoa não mexeu na visão.
+  const drawerOpen = useOpenView((v) => open && v.drawer !== null);
+  useEffect(() => {
+    if (!open || view !== fittedView.current) return;
+    measureCovered.current();
+    fit();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando o espaço livre muda
+  }, [open, drawerOpen, state.battle.combat.active]);
 
   // Entrou na mesa ou a cena trocou: enquadra a cena, para o mestre e para os jogadores (B-84). Dois quadros depois,
   // com o terreno e o tamanho do mapa já no lugar; com imagem, ela enquadra de novo quando chega.
@@ -2830,7 +2877,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   }, [compact, readOnly, tokenWalk]);
 
   // Trilha de iniciativa no topo (L7): só no combate e com alguém visível na ordem; os avisos do topo descem.
-  const trackShown = state.battle.combat.active && state.battle.combat.order.some((id) => allCombatants(state).some((c) => c.id === id && !c.hidden));
+  const hasTrack = trackShown(state);
   // Ponteiro da ferramenta (B-11); segurando o mapa, `.grabbing` (classe posta direto, sem refazer o mapa).
   const mapCursor = toolCursor({
     tool,
@@ -2850,10 +2897,129 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (container) container.style.cursor = "";
   }, [mapCursor]);
 
+  const overlays = (
+    <>
+      {readOnly && !bigScreen && <ViewAsBanner onFit={fit} />}
+      {!readOnly && !compact && !open && <MapZoom onZoom={zoomFromToolbar} onFit={fit} />}
+      {!readOnly && !open && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 720} onFit={fit} paused={!!state.pause} />}
+      {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
+      {gm && !readOnly && !compact && <BuildDock viewNow={viewNow} />}
+      {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
+      {!compact && !bigScreen && (
+        <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
+      )}
+      {gm && !readOnly && !photoArea && !bigScreen && <StoreyPicker state={state} compact={compact} />}
+      {!gm && !readOnly && !state.pause && <StoreySwitch state={state} compact={compact} />}
+      {(gm || !open) && <PauseOverlay pause={state.pause} gm={gm} />}
+      <FpsMeter />
+      <SceneLoading />
+      {gm && tool === "ping" && <PingOptions />}
+
+      {!image && tokens.length === 0 && !(gm && fieldBuilt) && !(bigScreen && fieldBuilt) && (
+        <Paper className="map-hint" px="md" py="sm" shadow="md">
+          <MText size="sm" c="dimmed" ta="center">
+            {gm
+              ? t(gridOnly || framed ? "map.emptyGrid" : "map.emptyGm")
+              : t(bigScreen ? "bigScreen.waiting" : fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
+          </MText>
+          {gm && !gridOnly && !framed && (
+            <MGroup justify="center" mt={6} gap="xs">
+              {!compact && (
+                <Tooltip label={t("map.useFrameTip")}>
+                  <Button size="compact-sm" onClick={startWithFrame}>
+                    {t("map.useFrame")}
+                  </Button>
+                </Tooltip>
+              )}
+              <Button size="compact-sm" variant="default" onClick={chooseGridOnly}>
+                {t("map.useGrid")}
+              </Button>
+            </MGroup>
+          )}
+        </Paper>
+      )}
+      {!gm && !bigScreen && (
+        <div className="map-foot">
+          {(image || tokens.length > 0) && <DarkReminder state={state} />}
+          {!readOnly && !state.pause && <StairCard state={state} />}
+        </div>
+      )}
+      {gathering && (
+        <Paper className="map-hint top" px="md" py="sm" shadow="md">
+          <MText size="sm" c="bronze.4" ta="center">
+            {t(compact ? "gather.tap" : "gather.click")} {!compact && t("gather.esc")}
+          </MText>
+          <MGroup justify="center" mt={6}>
+            <Button size="compact-sm" variant="default" onClick={() => useApp.setState({ gathering: false })}>
+              {t("place.cancel")}
+            </Button>
+          </MGroup>
+        </Paper>
+      )}
+      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} fits={fits} viewNow={() => views.latest()} />}
+      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} fits={fits} viewNow={() => views.latest()} />}
+      {gm && !readOnly && <KitHint compact={compact} />}
+      {gm && !readOnly && <KitCard state={state} />}
+      {compact && !readOnly && <AimBar />}
+      {arrival && (
+        <Paper className="map-hint top" px="md" py="sm" shadow="md">
+          <MText size="sm" c="bronze.4" ta="center">
+            {t(compact ? "stair.arrivalTap" : "stair.arrivalClick")}
+          </MText>
+          <MGroup justify="center" mt={6}>
+            <Button size="compact-sm" variant="default" onClick={() => void endArrival()}>
+              {t("place.cancel")}
+            </Button>
+          </MGroup>
+        </Paper>
+      )}
+      {taking && <TakingHint taking={taking} compact={compact} />}
+      {placing && placingNext && (
+        <Paper className="map-hint top" px="md" py="sm" shadow="md">
+          <MText size="sm" c="bronze.4" ta="center">
+            {t(compact ? "place.tap" : "place.click", { name: placingNext.name })}
+            {placingLeft > 1 && ` ${t("place.left", { n: placingLeft })}`}
+            {placingFrom?.pos ? ` ${t("place.ruler", { name: placingFrom.name })}` : ""} {!compact && t("place.esc")}
+          </MText>
+          {compact && (
+            <MGroup justify="center" mt={6}>
+              <Button size="compact-sm" variant="default" onClick={() => setPlacing(null)}>
+                {t("place.cancel")}
+              </Button>
+            </MGroup>
+          )}
+        </Paper>
+      )}
+      {tool === "area" && <AreaOptions canFix={!!myArea} locked={turnLocked(state, "effectOnTurn")} onFix={() => setFixing(true)} />}
+      {tool === "draw" && <DrawOptions drawings={state.battle.drawings} gm={gm} selfId={state.self.id} />}
+      {gm && <ChestEditor chests={state.battle.chests} />}
+      {!bigScreen && <LootWindow state={state} />}
+      {gm && tool === "fog" && <FogOptions fog={state.battle.fog} onRevealMap={image || fieldBuilt ? revealMap : null} />}
+      {fixing && myArea && (
+        <FixEffectModal
+          state={state}
+          area={myArea}
+          onClose={() => setFixing(false)}
+          onFixed={() => {
+            setFixing(false);
+            updateArea(null);
+          }}
+        />
+      )}
+      {tool === "calibrate" && (
+        <Paper className="map-hint top" px="md" py="sm" shadow="md">
+          <MText size="sm" c="bronze.4" ta="center">
+            {t(isHex(grid) ? CALIBRATE_HINT[grid.grid ?? "square"] : "map.calibrateHint")}
+          </MText>
+        </Paper>
+      )}
+    </>
+  );
+
   return (
     <div
       ref={containerRef}
-      className={`battle-map${trackShown ? " has-track" : ""}`}
+      className={`battle-map${hasTrack ? " has-track" : ""}`}
       style={{ cursor: mapCursor }}
       // Botão do meio é ping: sem a rolagem automática do navegador.
       onMouseDown={(e) => e.button === 1 && e.preventDefault()}
@@ -3592,119 +3758,17 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
         />
       )}
       {gm && !readOnly && <BestiaryModal templates={state.templates} opened={!!mobDropAt} dropAt={mobDropAt} onClose={() => setMobDropAt(null)} />}
-      {trackShown && <InitiativeTrack state={state} width={bigScreen ? size.width / BIG_TRACK_ZOOM : size.width} onFocus={glideTo} />}
-      {readOnly && !bigScreen && <ViewAsBanner onFit={fit} />}
-      {!readOnly && <MapToolbar tool={tool} gm={gm} compact={compact} narrow={size.width < 780} onZoom={zoomFromToolbar} onFit={fit} paused={!!state.pause} />}
-      {/* Construir (B-32): barra vertical na borda esquerda do mapa, com as opções ao lado. */}
-      {gm && !readOnly && !compact && <BuildDock viewNow={viewNow} />}
-      {/* Hora do dia e clima (B-31): medalhão no canto; o mestre abre o relógio, o jogador só olha. */}
-      {!compact && !bigScreen && (
-        <SkyClock weather={state.battle.weather} gm={gm && !readOnly} darkNames={gm && !readOnly ? inTheDark(state).map((ally) => ally.name) : []} />
-      )}
-      {gm && !readOnly && !photoArea && !bigScreen && <StoreyPicker state={state} compact={compact} />}
-      {!gm && !readOnly && !state.pause && <StoreySwitch state={state} compact={compact} />}
-      <PauseOverlay pause={state.pause} gm={gm} />
-      <FpsMeter />
-      <SceneLoading />
-      {gm && tool === "ping" && <PingOptions />}
-
-      {!image && tokens.length === 0 && !(gm && fieldBuilt) && !(bigScreen && fieldBuilt) && (
-        <Paper className="map-hint" px="md" py="sm" shadow="md">
-          <MText size="sm" c="dimmed" ta="center">
-            {gm
-              ? t(gridOnly || framed ? "map.emptyGrid" : "map.emptyGm")
-              : t(bigScreen ? "bigScreen.waiting" : fieldBuilt ? (compact ? "map.readyMobile" : "map.ready") : compact ? "map.waitingMobile" : "map.waiting")}
-          </MText>
-          {gm && !gridOnly && !framed && (
-            <MGroup justify="center" mt={6} gap="xs">
-              {!compact && (
-                <Tooltip label={t("map.useFrameTip")}>
-                  <Button size="compact-sm" onClick={startWithFrame}>
-                    {t("map.useFrame")}
-                  </Button>
-                </Tooltip>
-              )}
-              <Button size="compact-sm" variant="default" onClick={chooseGridOnly}>
-                {t("map.useGrid")}
-              </Button>
-            </MGroup>
-          )}
-        </Paper>
-      )}
-      {!gm && !bigScreen && (
-        <div className="map-foot">
-          {(image || tokens.length > 0) && <DarkReminder state={state} />}
-          {!readOnly && !state.pause && <StairCard state={state} />}
-        </div>
-      )}
-      {gathering && (
-        <Paper className="map-hint top" px="md" py="sm" shadow="md">
-          <MText size="sm" c="bronze.4" ta="center">
-            {t(compact ? "gather.tap" : "gather.click")} {!compact && t("gather.esc")}
-          </MText>
-          <MGroup justify="center" mt={6}>
-            <Button size="compact-sm" variant="default" onClick={() => useApp.setState({ gathering: false })}>
-              {t("place.cancel")}
-            </Button>
-          </MGroup>
-        </Paper>
-      )}
-      {gm && !readOnly && !photoArea && <ZonePanels state={state} compact={compact} fits={fits} viewNow={() => views.latest()} />}
-      {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} fits={fits} viewNow={() => views.latest()} />}
-      {gm && !readOnly && <KitHint compact={compact} />}
-      {gm && !readOnly && <KitCard state={state} />}
-      {compact && !readOnly && <AimBar />}
-      {arrival && (
-        <Paper className="map-hint top" px="md" py="sm" shadow="md">
-          <MText size="sm" c="bronze.4" ta="center">
-            {t(compact ? "stair.arrivalTap" : "stair.arrivalClick")}
-          </MText>
-          <MGroup justify="center" mt={6}>
-            <Button size="compact-sm" variant="default" onClick={() => void endArrival()}>
-              {t("place.cancel")}
-            </Button>
-          </MGroup>
-        </Paper>
-      )}
-      {taking && <TakingHint taking={taking} compact={compact} />}
-      {placing && placingNext && (
-        <Paper className="map-hint top" px="md" py="sm" shadow="md">
-          <MText size="sm" c="bronze.4" ta="center">
-            {t(compact ? "place.tap" : "place.click", { name: placingNext.name })}
-            {placingLeft > 1 && ` ${t("place.left", { n: placingLeft })}`}
-            {placingFrom?.pos ? ` ${t("place.ruler", { name: placingFrom.name })}` : ""} {!compact && t("place.esc")}
-          </MText>
-          {compact && (
-            <MGroup justify="center" mt={6}>
-              <Button size="compact-sm" variant="default" onClick={() => setPlacing(null)}>
-                {t("place.cancel")}
-              </Button>
-            </MGroup>
-          )}
-        </Paper>
-      )}
-      {tool === "area" && <AreaOptions canFix={!!myArea} locked={turnLocked(state, "effectOnTurn")} onFix={() => setFixing(true)} />}
-      {tool === "draw" && <DrawOptions drawings={state.battle.drawings} gm={gm} selfId={state.self.id} />}
-      {gm && <ChestEditor chests={state.battle.chests} />}
-      {!bigScreen && <LootWindow state={state} />}
-      {gm && tool === "fog" && <FogOptions fog={state.battle.fog} onRevealMap={image || fieldBuilt ? revealMap : null} />}
-      {fixing && myArea && (
-        <FixEffectModal
-          state={state}
-          area={myArea}
-          onClose={() => setFixing(false)}
-          onFixed={() => {
-            setFixing(false);
-            updateArea(null);
-          }}
-        />
-      )}
-      {tool === "calibrate" && (
-        <Paper className="map-hint top" px="md" py="sm" shadow="md">
-          <MText size="sm" c="bronze.4" ta="center">
-            {t(isHex(grid) ? CALIBRATE_HINT[grid.grid ?? "square"] : "map.calibrateHint")}
-          </MText>
-        </Paper>
+      {hasTrack && !open && <InitiativeTrack state={state} width={bigScreen ? size.width / BIG_TRACK_ZOOM : size.width} onFocus={glideTo} />}
+      {open ? (
+        <>
+          {!readOnly && <MapToolbar tool={tool} gm={gm} compact={false} narrow onFit={fit} onZoom={zoomFromToolbar} paused={!!state.pause} rail />}
+          {!gm && <PauseOverlay pause={state.pause} gm={false} />}
+          <div className="map-overlays" ref={overlaysRef}>
+            {overlays}
+          </div>
+        </>
+      ) : (
+        overlays
       )}
     </div>
   );
@@ -4039,7 +4103,7 @@ function BuildHammer({ narrow }: { narrow: boolean }) {
           data-tour="build-hammer"
           size="lg"
           variant={shown ? "filled" : "subtle"}
-          color={shown ? undefined : "gray"}
+          color={shown ? "bronze" : "gray"}
           onClick={toggle}
           aria-label={t("build.title")}
           aria-pressed={shown}
@@ -4050,7 +4114,7 @@ function BuildHammer({ narrow }: { narrow: boolean }) {
         <Button
           data-tour="build-hammer"
           variant={shown ? "filled" : "subtle"}
-          color={shown ? undefined : "gray"}
+          color={shown ? "bronze" : "gray"}
           onClick={toggle}
           leftSection={<IconHammer size={14} />}
           aria-pressed={shown}
@@ -4067,9 +4131,10 @@ const MapToolbar = memo(function MapToolbar({
   gm,
   compact,
   narrow,
-  onZoom,
   onFit,
+  onZoom,
   paused,
+  rail = false,
 }: {
   tool: string;
   gm: boolean;
@@ -4078,8 +4143,10 @@ const MapToolbar = memo(function MapToolbar({
   compact: boolean;
   /** Mapa estreito: ferramentas só com ícone. */
   narrow: boolean;
-  onZoom: (factor: number) => void;
   onFit: () => void;
+  onZoom?: (factor: number) => void;
+  /** Mapa aberto: em pé na borda esquerda, com o nome embaixo de cada ícone e o zoom no fim. */
+  rail?: boolean;
 }) {
   const t = useT();
   // Reduzir efeitos e Câmera segue a vez ficam só em Configurações → Este dispositivo (B-32).
@@ -4100,7 +4167,7 @@ const MapToolbar = memo(function MapToolbar({
               <ActionIcon
                 size="lg"
                 variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
+                color={tool === id ? "bronze" : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
                 data-tour={`tool-${id}`}
                 aria-label={label}
@@ -4132,6 +4199,62 @@ const MapToolbar = memo(function MapToolbar({
       : ({ id: "draw", text: t("draw.arrows"), label: t("draw.arrowsTip"), icon: IconArrowUpRight } as const),
     ...(gm ? ([{ id: "fog", text: t("fog.tool"), label: t("fog.toolTip"), icon: IconCloudFog }] as const) : []),
   ] as const;
+  if (rail)
+    return (
+      <Paper className="map-rail" component="nav" aria-label={t("map.tools")} shadow="md">
+        {tools.map(({ id, text, label, icon: Icon }) => (
+          <Tooltip
+            key={id}
+            position="right"
+            label={
+              <TipTitle title={text} shortcut={TOOL_KEYS[id]}>
+                {label}
+              </TipTitle>
+            }
+          >
+            <UnstyledButton
+              className="rail-btn"
+              onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
+              data-tour={`tool-${id}`}
+              aria-pressed={tool === id}
+            >
+              <Icon size={20} />
+              <span>{text}</span>
+            </UnstyledButton>
+          </Tooltip>
+        ))}
+        {gm && tool === "calibrate" && (
+          <UnstyledButton className="rail-btn" onClick={() => setTool("move")}>
+            <IconX size={20} />
+            <span>{t("common.cancel")}</span>
+          </UnstyledButton>
+        )}
+        <span className="rail-line" />
+        {gm && (
+          <span className="rail-pair">
+            <BuildHammer narrow />
+            <PauseButton paused={paused} size="lg" />
+          </span>
+        )}
+        <span className="rail-pair">
+          <Tooltip label={t("map.zoomOut")} position="right">
+            <ActionIcon size="lg" onClick={() => onZoom?.(1 / 1.25)} aria-label={t("map.zoomOut")}>
+              <IconMinus size={16} />
+            </ActionIcon>
+          </Tooltip>
+          <Tooltip label={t("map.zoomIn")} position="right">
+            <ActionIcon size="lg" onClick={() => onZoom?.(1.25)} aria-label={t("map.zoomIn")}>
+              <IconPlus size={16} />
+            </ActionIcon>
+          </Tooltip>
+        </span>
+        <Tooltip label={t("map.fit")} position="right">
+          <UnstyledButton className="rail-btn" onClick={onFit} aria-label={t("map.fit")}>
+            <IconFocusCentered size={20} />
+          </UnstyledButton>
+        </Tooltip>
+      </Paper>
+    );
   return (
     <Paper className="map-toolbar" p={4} shadow="md" radius="md">
       <MGroup gap={4} wrap="nowrap">
@@ -4148,7 +4271,7 @@ const MapToolbar = memo(function MapToolbar({
               <ActionIcon
                 size="lg"
                 variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
+                color={tool === id ? "bronze" : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
                 data-tour={`tool-${id}`}
                 aria-label={text}
@@ -4160,9 +4283,10 @@ const MapToolbar = memo(function MapToolbar({
               <Button
                 data-tour={`tool-${id}`}
                 variant={tool === id ? "filled" : "subtle"}
-                color={tool === id ? undefined : "gray"}
+                color={tool === id ? "bronze" : "gray"}
                 onClick={() => setTool(tool === id && id !== "move" ? "move" : id)}
                 leftSection={<Icon size={14} />}
+                aria-pressed={tool === id}
               >
                 {text}
               </Button>
@@ -4171,29 +4295,30 @@ const MapToolbar = memo(function MapToolbar({
         ))}
         {gm && tool === "calibrate" && <Button onClick={() => setTool("move")}>{t("map.cancelCalibration")}</Button>}
         {gm && <BuildHammer narrow={narrow} />}
-        <Divider orientation="vertical" mx={2} />
-        <Tooltip label={t("map.zoomOut")}>
-          <ActionIcon onClick={() => onZoom(1 / 1.25)} aria-label={t("map.zoomOut")}>
-            −
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label={t("map.zoomIn")}>
-          <ActionIcon onClick={() => onZoom(1.25)} aria-label={t("map.zoomIn")}>
-            +
-          </ActionIcon>
-        </Tooltip>
-        <Tooltip label={t("map.fit")}>
-          {narrow ? (
-            <ActionIcon size="lg" variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
-              <IconFocusCentered size={16} />
-            </ActionIcon>
-          ) : (
-            <Button variant="subtle" color="gray" onClick={onFit} aria-label={t("map.fit")}>
-              {t("map.fitShort")}
-            </Button>
-          )}
-        </Tooltip>
         {gm && <PauseButton paused={paused} size="lg" />}
+      </MGroup>
+    </Paper>
+  );
+});
+
+/** Zoom e enquadrar, no canto do mapa (B-106): são da vista, não ferramentas, e a barra de cima fica menor. */
+const MapZoom = memo(function MapZoom({ onZoom, onFit }: { onZoom: (factor: number) => void; onFit: () => void }) {
+  const t = useT();
+  const buttons = [
+    { label: t("map.zoomOut"), icon: IconMinus, run: () => onZoom(1 / 1.25) },
+    { label: t("map.zoomIn"), icon: IconPlus, run: () => onZoom(1.25) },
+    { label: t("map.fit"), icon: IconFocusCentered, run: onFit },
+  ];
+  return (
+    <Paper className="map-zoom" p={4} shadow="md" radius="md">
+      <MGroup gap={2} wrap="nowrap">
+        {buttons.map(({ label, icon: Icon, run }) => (
+          <Tooltip key={label} label={label}>
+            <ActionIcon size="lg" onClick={run} aria-label={label}>
+              <Icon size={16} />
+            </ActionIcon>
+          </Tooltip>
+        ))}
       </MGroup>
     </Paper>
   );
@@ -4205,7 +4330,7 @@ function AreaOptions({ canFix, locked, onFix }: { canFix: boolean; locked: boole
   const { areaKind, areaFeet, areaPreset } = useApp(useShallow((s) => ({ areaKind: s.areaKind, areaFeet: s.areaFeet, areaPreset: s.areaPreset })));
   const caster = useAimOrigin(areaKind);
   return (
-    <Paper className="map-options" p="xs" shadow="md" radius="md">
+    <Paper className="map-options" p="sm" shadow="md" radius="md">
       <MGroup gap="xs" wrap="nowrap" align="flex-end">
         <SegmentedControl
           size="xs"
