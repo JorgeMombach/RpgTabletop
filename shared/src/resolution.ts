@@ -126,11 +126,24 @@ export function qualityResolution(quality: MapQuality, dynamic: number): number 
 /**
  * Resolução do chão durante o arraste e o zoom (B-08, fase 1): na placa integrada fraca, o desenho completo em
  * resolução cheia travava a placa por 100–330 ms a cada vez que o mapa saía da folga; com os pixels da Leve o gesto
- * fica liso. O desenho nítido vem ao soltar. Na Nítida o gesto continua em resolução cheia.
+ * fica liso. O desenho nítido vem ao soltar. Na Nítida o gesto continua em resolução cheia. Com a placa no limite
+ * (`strainedMap`), nem os pixels da Leve bastam num mapa maior que Full HD: o gesto usa `STRAINED_GESTURE` (B-106).
  */
-export function gestureResolution(quality: MapQuality, current: number): number {
+export function gestureResolution(quality: MapQuality, current: number, ceiling: number): number {
   if (quality === "sharp") return current;
-  return Math.min(current, RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1]);
+  const gesture = strainedMap(quality, current, ceiling) ? STRAINED_GESTURE : RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1];
+  return Math.min(current, gesture);
+}
+
+/** Resolução do arraste com a placa no limite: medida no notebook com 2400 × 1285 pixels de mapa (B-106). */
+export const STRAINED_GESTURE = 0.45;
+
+/**
+ * A placa está no limite: na Automática, o regulador já teve de baixar do teto do aparelho (`ceiling`, a fração do
+ * degrau mais alto). O regulador não conta os quadros do gesto; este é o sinal de que o gesto precisa pesar menos.
+ */
+export function strainedMap(quality: MapQuality, current: number, ceiling: number): boolean {
+  return quality === "auto" && current < ceiling;
 }
 
 /** Intervalo entre os desenhos da animação do chão (30 por segundo). */

@@ -57,6 +57,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 ### Corrigido
 
 - **Inimigos iguais:** com o primeiro do grupo caído, a ordem e a vez passam para o seguinte de pé. Escolher um do grupo no mapa faz ele agir.
+- **Mapa grande em computador simples:** arrastar e dar zoom ficou liso em tela maior que Full HD. Quando a placa está no limite, o mapa fica um pouco menos nítido enquanto você arrasta, e a água e o clima param durante o zoom.
 - **Espalhar objetos** rente à moldura põe o que cabe; antes, uma árvore fora da borda descartava a pincelada inteira.
 - O aviso *O mestre pediu…* some quando você rola ou quando o mestre cancela o pedido.
 - Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.

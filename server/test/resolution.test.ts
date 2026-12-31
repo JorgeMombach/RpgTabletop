@@ -5,9 +5,11 @@ import {
   BIG_SCREEN_STEPS,
   bigScreenGovernor,
   stageDensity,
+  STRAINED_GESTURE,
   MAP_QUALITIES,
   parseMapQuality,
   gestureResolution,
+  strainedMap,
   qualityResolution,
   RESOLUTION_STEPS,
   ResolutionGovernor,
@@ -153,13 +155,29 @@ describe("qualidade do mapa", () => {
 describe("resolução no gesto (B-08)", () => {
   const minimum = RESOLUTION_STEPS[RESOLUTION_STEPS.length - 1];
   it("Automática e Leve arrastam com os pixels da Leve, sem subir de uma resolução já menor", () => {
-    assert.equal(gestureResolution("auto", 1), minimum);
-    assert.equal(gestureResolution("auto", 0.85), minimum);
-    assert.equal(gestureResolution("light", minimum), minimum);
-    assert.equal(gestureResolution("auto", 0.5), 0.5);
+    assert.equal(gestureResolution("auto", 1, 1), minimum);
+    assert.equal(gestureResolution("light", minimum, 1), minimum);
+    assert.equal(gestureResolution("light", 0.5, 1), 0.5);
+  });
+  // B-106: num mapa maior que Full HD, a placa integrada perdia quadros no arraste mesmo com os pixels da Leve
+  it("Automática que já baixou do teto (placa no limite) arrasta com menos pixels ainda", () => {
+    for (const current of [0.85, 0.7, minimum]) {
+      assert.equal(strainedMap("auto", current, 1), true);
+      assert.equal(gestureResolution("auto", current, 1), STRAINED_GESTURE);
+    }
+    assert.ok(STRAINED_GESTURE < minimum);
+  });
+  it("no teto do telefone não é placa no limite; abaixo dele, é", () => {
+    assert.equal(strainedMap("auto", 0.7, 0.7), false);
+    assert.equal(gestureResolution("auto", 0.7, 0.7), minimum);
+    assert.equal(strainedMap("auto", 0.6, 0.7), true);
+  });
+  it("Leve e Nítida são escolha da pessoa, não placa no limite", () => {
+    assert.equal(strainedMap("light", minimum, 1), false);
+    assert.equal(strainedMap("sharp", 0.85, 1), false);
   });
   it("Nítida arrasta na resolução de sempre", () => {
-    assert.equal(gestureResolution("sharp", 1), 1);
+    assert.equal(gestureResolution("sharp", 1, 1), 1);
   });
 });
 

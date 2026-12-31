@@ -5,6 +5,8 @@ import {
   duneMask,
   autoCeiling,
   gestureResolution,
+  RESOLUTION_STEPS,
+  strainedMap,
   LIGHT_PRESETS,
   BIG_SCREEN_STEPS,
   bigScreenGovernor,
@@ -80,6 +82,8 @@ export function BandAnchor({ band }: { band: GroundBand }) {
 const PER_CELL = 20;
 /** O que o regulador decidiu: a resolução do chão; no telão, também o intervalo dos quadros da água (B-94). */
 const paceOf = (governor: ResolutionGovernor) => (IS_BIG_SCREEN ? BIG_SCREEN_STEPS[governor.step] : { resolution: governor.scale, frameMs: GROUND_FRAME_MS });
+/** A melhor resolução da Automática neste aparelho. O telão tem os degraus dele: nunca conta como placa no limite (B-106). */
+const BEST_RESOLUTION = IS_BIG_SCREEN ? 0 : RESOLUTION_STEPS[autoCeiling(IS_PHONE, window.devicePixelRatio || 1)];
 /** Um desenho há menos que isto (ms) foi neste mesmo quadro da tela. */
 const SAME_FRAME_MS = 6;
 /**
@@ -685,6 +689,8 @@ export const GroundLayer = memo(function GroundLayer({
   useEffect(() => {
     useGroundOutputs.setState({ resolution: qualityResolution(mapQuality, paceOf(resolutionGovernor).resolution) });
   }, [mapQuality, resolutionGovernor]);
+  const strainedRef = useRef(false);
+  strainedRef.current = strainedMap(mapQuality, resolution, BEST_RESOLUTION);
   const groundView: GroundView = {
     offsetX: grid.offsetX,
     offsetY: grid.offsetY,
@@ -703,7 +709,7 @@ export const GroundLayer = memo(function GroundLayer({
   // o nítido vem ao soltar.
   const gestureView = (frameView: GroundView): GroundView => ({
     ...widerView(frameView),
-    pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * gestureResolution(mapQuality, resolution),
+    pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO) * gestureResolution(mapQuality, resolution, BEST_RESOLUTION),
   });
   const gestureViewRef = useRef(gestureView);
   gestureViewRef.current = gestureView;
@@ -1006,6 +1012,12 @@ export const GroundLayer = memo(function GroundLayer({
       else if (governor.tick(frameMs, now)) useGroundOutputs.setState({ resolution: paceOf(governor).resolution });
       const following = followDraw.pending;
       if (now - lastDraw < paceOf(governor).frameMs || (!animating && !following)) return;
+      // Placa no limite (B-106): no zoom, cada quadro da animação refaria o último desenho nítido, na resolução de
+      // repouso; a água e o clima esperam o zoom acabar, e a imagem pronta só estica. Aproximando, a escala nova chega ao
+      // React só depois da última rodinha: quem diz que há zoom é o palco.
+      const stageScale = layerRef.current?.getStage()?.scaleX() ?? viewRef.current.scale;
+      const zooming = zoomingRef.current || stageScale !== viewRef.current.scale;
+      if (strainedRef.current && zooming && !following && !renderer.busy) return;
       lastDraw = now;
       timeRef.current = now / 1000;
       // Só a fumaça da névoa andando: refaz só ela (o chão, a luz e os objetos ficam como estão). Os desenhos parciais
