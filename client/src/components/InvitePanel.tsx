@@ -5,10 +5,11 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { BIG_SCREEN_QUERY } from "../bigscreen/bigScreenMode";
 import { openBigScreen } from "../bigscreen/openBigScreen";
+import { inviteReach, type InviteReach } from "../inviteReach";
 import { CAN_POP_OUT } from "../logWindow";
 import { NewAllyLink } from "./NewAllyLink";
 import { Panel } from "./Panel";
-import { useT } from "../i18n";
+import { useT, type MessageKey } from "../i18n";
 import { tourSignal } from "../tour/runTrail";
 
 /** QR code do endereço, para o jogador apontar a câmera do celular (E12). Gerado aqui mesmo, sem internet. */
@@ -78,6 +79,9 @@ function CopyRow({ value, label, forPlayers = false }: { value: string; label?: 
   );
 }
 
+/** Para quem o endereço serve (B-71): o nome da rede sozinho não dizia. */
+const REACH: Record<InviteReach, MessageKey> = { home: "invite.reachHome", vpn: "invite.reachVpn", set: "invite.reachSet" };
+
 const ADDRESS_KEY = "rpg.inviteAddress";
 
 /**
@@ -135,8 +139,13 @@ export function InvitePanel({ host }: { host: HostInfo }) {
       ) : (
         <Stack gap="xs">
           {host.addresses.map((a) => (
-            <CopyRow key={a.url} value={a.url} label={a.label} forPlayers />
+            <CopyRow key={a.url} value={a.url} label={t(REACH[inviteReach(a)], { network: a.label })} forPlayers />
           ))}
+          {host.addresses.every((a) => inviteReach(a) === "home") && (
+            <Text size="xs" c="dimmed">
+              {t("invite.farAway")}
+            </Text>
+          )}
         </Stack>
       )}
       <NewAllyLink />
