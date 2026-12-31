@@ -45,7 +45,10 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Rolar ataque** já vem com o primeiro ataque da ficha, bônus incluído, e o botão diz qual é: *Atacar com Arco curto*. Outro bônus digitado volta a ser uma rolagem solta.
 - **Dados livres:** com quantidade ou modificador ligados, o próprio botão diz o que vai rolar: *3d20+5*.
 - **Pedir rolagem** está na busca (Ctrl+K), nas duas disposições.
-- **Reforços:** enquanto houver inimigo fora do mapa, *Iniciativa* e *Bestiário* mostram *Colocar no mapa* com quantos faltam; cada clique no mapa põe um.
+- **Reforços e emboscadas:** enquanto houver inimigo fora do mapa, *Iniciativa* e *Bestiário* mostram *Colocar no mapa* com quantos faltam e quantos são ocultos; cada clique no mapa põe um. O aviso de criados também diz quando são ocultos.
+- **Ver como jogador** funciona com a mesa vazia, para conferir a cena antes da sessão: em *Convidar*, na *Névoa* e na busca. Com gente na mesa, dá para escolher também *Um jogador qualquer*.
+- **À noite,** o mapa clareia para o mestre também enquanto ele põe alguém no mapa.
+- **Relógio do céu:** tem um X e sai da frente quando você pega uma ferramenta ou vai pôr alguém no mapa.
 - **Mapa aberto:** numa ordem comprida, cada ponta dos estandartes diz quantos ficaram de fora, e o clique leva até eles.
 - O mapa se enquadra de novo quando a janela muda de tamanho, se você não tiver mexido nele.
 - **Celular:** ataques, valor da iniciativa e *Ação*, *Movimento* e *Reação* do tamanho do dedo; a ficha abre no começo depois de criar o personagem.
@@ -54,6 +57,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 ### Corrigido
 
 - **Inimigos iguais:** com o primeiro do grupo caído, a ordem e a vez passam para o seguinte de pé. Escolher um do grupo no mapa faz ele agir.
+- **Espalhar objetos** rente à moldura põe o que cabe; antes, uma árvore fora da borda descartava a pincelada inteira.
 - O aviso *O mestre pediu…* some quando você rola ou quando o mestre cancela o pedido.
 - Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
 - A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.

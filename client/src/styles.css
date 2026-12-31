@@ -1602,7 +1602,14 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   animation: sky-open 0.16s ease-out;
 }
 
-.sky-dial svg {
+/* No canto vazio da caixa: o relógio é redondo. */
+.sky-close {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+.sky-dial > svg {
   display: block;
   width: 100%;
   height: 100%;

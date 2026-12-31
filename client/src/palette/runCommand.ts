@@ -1,4 +1,5 @@
 import {
+  ANY_PLAYER,
   GEN_SOUNDS,
   LIMITS,
   WEATHERS,
@@ -224,7 +225,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "view.fit": { run: () => map()?.fit() },
 
   // Com mais de um jogador, começa pelo primeiro: a faixa de cima troca de jogador.
-  "view.asPlayer": { when: ({ state }) => seatsOf(state).length > 0, run: ({ state }) => viewAs(seatsOf(state)[0].id) },
+  "view.asPlayer": { run: ({ state }) => viewAs(seatsOf(state)[0]?.id ?? ANY_PLAYER) },
   "view.storeyUp": { when: ({ state }) => !!storeyBeside(state, 1), run: () => stepStorey(1) },
   "view.storeyDown": { when: ({ state }) => !!storeyBeside(state, -1), run: () => stepStorey(-1) },
   "view.storeyAddAbove": { when: roomForStorey, run: () => void addStorey(false) },

@@ -1,5 +1,6 @@
-import { Tooltip } from "@mantine/core";
+import { ActionIcon, Tooltip } from "@mantine/core";
 import {
+  IconX,
   IconBug,
   IconCloudOff,
   IconCloudRain,
@@ -445,8 +446,9 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
     };
   }, [gm]);
 
-  // Fecha com Esc, com um clique no miolo ou com um clique simples no chão vazio (`closeSkyClock`, B-40). Clicar fora
-  // não fecha: arrastar o mapa, mexer nos painéis e abrir menus deixam o relógio aberto.
+  // Fecha com Esc, no X, com um clique no miolo ou com um clique simples no chão vazio (`closeSkyClock`, B-40), e quando o
+  // mestre pega uma ferramenta ou vai pôr alguém no mapa: aí o relógio só cobre (B-71, caso 14). Clicar fora não fecha:
+  // arrastar o mapa, mexer nos painéis e abrir menus deixam o relógio aberto.
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
@@ -455,7 +457,11 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
     };
     closeListeners.add(close);
     document.addEventListener("keydown", onKey);
+    const stopWatching = useApp.subscribe((now, before) => {
+      if ((now.tool !== before.tool && now.tool !== "move") || (now.placing && now.placing !== before.placing)) close();
+    });
     return () => {
+      stopWatching();
       closeListeners.delete(close);
       document.removeEventListener("keydown", onKey);
     };
@@ -992,6 +998,11 @@ export function SkyClock({ weather, gm, darkNames }: { weather: WeatherState; gm
               );
             })}
           </svg>
+          <Tooltip label={t("sky.close")} position="left">
+            <ActionIcon className="sky-close" variant="default" onClick={() => setOpen(false)} aria-label={t("sky.close")}>
+              <IconX size={16} />
+            </ActionIcon>
+          </Tooltip>
         </div>
       )}
     </div>

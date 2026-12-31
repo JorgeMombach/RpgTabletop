@@ -41,9 +41,9 @@ export function actorOf(group: CombatantView[], selectedId: string | null): Comb
   return group.find(({ id }) => id === selectedId) ?? group.find((member) => !isDown(member)) ?? group[0];
 }
 
-/** Mobs que ficaram fora do mapa e, por isso, fora da iniciativa. Oculto e caído não contam: é de propósito. */
+/** Mobs que ficaram fora do mapa. O oculto conta: a emboscada também precisa de lugar (B-71, caso 12). O caído, não. */
 export function unplacedMobs(mobs: CombatantView[]): CombatantView[] {
-  return mobs.filter((mob) => !isPlaced(mob) && !mob.hidden && !isDown(mob));
+  return mobs.filter((mob) => !isPlaced(mob) && !isDown(mob));
 }
 
 /** O mestre pediu uma rolagem a esta pessoa, e ela ainda não rolou. */

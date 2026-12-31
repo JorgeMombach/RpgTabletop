@@ -11,10 +11,12 @@ import { setPlacing } from "../store";
 export function PlaceMobs({ mobs }: { mobs: CombatantView[] }) {
   const t = useT();
   if (mobs.length === 0) return null;
+  const hidden = mobs.filter((mob) => mob.hidden).length;
+  const tip = t("mobs.placeAllTip", { names: mobs.map(({ name }) => name).join(", ") });
   return (
-    <Tooltip label={t("mobs.placeAllTip", { names: mobs.map(({ name }) => name).join(", ") })} multiline maw={280}>
+    <Tooltip label={hidden > 0 ? `${tip} ${t("mobs.placeHiddenTip")}` : tip} multiline maw={280}>
       <Button variant="default" leftSection={<IconMapPin size={14} />} onClick={() => setPlacing({ ids: mobs.map(({ id }) => id) })}>
-        {t("mobs.placeAll", { n: mobs.length })}
+        {hidden > 0 ? t("mobs.placeAllHidden", { n: mobs.length, hidden }) : t("mobs.placeAll", { n: mobs.length })}
       </Button>
     </Tooltip>
   );

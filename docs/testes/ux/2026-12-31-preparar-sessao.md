@@ -93,7 +93,7 @@ Medidos em quatro telas (*Objetos* aberto, relógio aberto, *Cenas e mapa* e *Co
 
 ## Casos sugeridos para a B-71
 
-Nada foi corrigido nem entrou na B-71: o dono escolhe.
+O dono escolheu os cinco no mesmo dia, e estão feitos na `feat/personagem-no-mapa` ([B-71](../../backlog.md)).
 
 | Caso | Hoje | Proposta |
 |---|---|---|

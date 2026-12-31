@@ -72,9 +72,10 @@ import {
   type MapTorch,
   harmfulEffectOn,
   wallRooms,
+  cellsInsideFrame,
 } from "@rpg/shared";
 import { act } from "../actions";
-import { useT } from "../i18n";
+import { localizeServer, useT } from "../i18n";
 import { socket } from "../socket";
 import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
 import { presetLabel } from "../labels";
@@ -1855,6 +1856,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // Pincel de espalhar (ou de apagar objetos): as casas da passada aparecem de leve; ao soltar, vai tudo junto.
   const propBrushRef = useRef<Set<string> | null>(null);
   const [propDraft, setPropDraft] = useState<GridPos[] | null>(null);
+  const propCells = (keys: Set<string>): GridPos[] => [...keys].map((key) => ({ col: Number(key.split(",")[0]), row: Number(key.split(",")[1]) }));
   function propBrushAt(cell: GridPos) {
     const seen = propBrushRef.current;
     if (!seen) return;
@@ -1865,7 +1867,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       seen.add(k);
       grew = true;
     }
-    if (grew) setPropDraft([...seen].map((k) => ({ col: Number(k.split(",")[0]), row: Number(k.split(",")[1]) })));
+    if (grew) setPropDraft(propCells(seen));
   }
   function finishPropBrush() {
     const seen = propBrushRef.current;
@@ -1885,8 +1887,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     } else {
       // Até o limite da cena; passou, avisa.
       const room = LIMITS.props - all.length;
-      const items = scatter(scatterSet, seen, scatterDensity, all, Math.random, grid.grid, state.battle.walls).slice(0, Math.max(0, room));
+      const items = scatter(scatterSet, seen, scatterDensity, all, Math.random, grid.grid, state.battle.walls, state.battle.map.frame).slice(
+        0,
+        Math.max(0, room),
+      );
       if (room <= 0) toast({ kind: "error", text: t("props.limit", { n: LIMITS.props }) });
+      // A pincelada toda fora da moldura não põe nada: diz por quê.
+      const { frame } = state.battle.map;
+      if (frame && !propCells(seen).some((cell) => cellsInsideFrame(frame, [cell]))) toast({ kind: "error", text: localizeServer("Fora da moldura.") });
       sent = items.length ? addProps(items) : Promise.resolve();
     }
     // A prévia fica até o servidor responder (sem piscar).
@@ -2541,7 +2549,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const { minutes: litMinutes, moon: litMoon } = litClock(weather);
   // Só na tela dele, e nunca na imagem exportada nem no telão.
   const closedSky = !!weather.indoor && !readOnly && !offscreen && !photoArea;
-  const building = isBuildTool(tool) && !readOnly && !offscreen && !photoArea;
+  // Pôr alguém no mapa também é montar a cena (B-71, caso 13).
+  const building = (isBuildTool(tool) || !!placing || !!arrival || !!taking) && !readOnly && !offscreen && !photoArea;
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit

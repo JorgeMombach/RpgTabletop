@@ -138,8 +138,8 @@ export function BestiaryModal({
     onClose();
   };
   /** Quem entrou vai para a casa escolhida; sem ela, `later` diz o que acontece com os novos. */
-  const enter = (later: (ids: string[]) => void) => (ids: string[]) => {
-    if (ids.length > 0) (dropAt ? (arrived: string[]) => placeNewAt(arrived, dropAt) : later)(ids);
+  const enter = (later: (ids: string[], hidden?: boolean) => void) => (ids: string[], hidden?: boolean) => {
+    if (ids.length > 0) (dropAt ? (arrived: string[]) => placeNewAt(arrived, dropAt) : later)(ids, hidden);
     close();
   };
   return (
@@ -200,7 +200,7 @@ function BestiaryBody({
   templates: MobTemplate[];
   mode: Mode;
   setMode: (m: Mode) => void;
-  onAdded?: (ids: string[]) => void;
+  onAdded?: (ids: string[], hidden?: boolean) => void;
 }) {
   const t = useT();
   const close = () => setMode({ kind: "none" });
@@ -236,7 +236,7 @@ function BestiaryBody({
             const res = await act("mob:add", v);
             if (res.ok) {
               close();
-              onAdded?.(res.ids ?? []);
+              onAdded?.(res.ids ?? [], v.hidden);
             }
             return res.ok;
           }}
@@ -271,9 +271,13 @@ function BestiaryBody({
 }
 
 /** Em *Preparar* a lista *Mobs* não aparece: diz para onde foram e oferece pôr no mapa (B-84). */
-function announceAdded(ids: string[]) {
+function announceAdded(ids: string[], hidden = false) {
   toast(
-    { kind: "success", text: t("bestiary.added", { n: ids.length }), action: { label: t("selected.onMap"), onward: true, run: () => setPlacing({ ids }) } },
+    {
+      kind: "success",
+      text: t(hidden ? "bestiary.addedHidden" : "bestiary.added", { n: ids.length }),
+      action: { label: t("selected.onMap"), onward: true, run: () => setPlacing({ ids }) },
+    },
     12_000,
   );
 }
@@ -281,7 +285,7 @@ function announceAdded(ids: string[]) {
 /** "Cimitarra +4 (1d6+2)": o ataque no cartão da criatura (B-84). */
 const attackText = ({ name, bonus, damage }: SavedAttack) => [name, bonus !== undefined && fmtMod(bonus), damage && `(${damage})`].filter(Boolean).join(" ");
 
-function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () => void; onAdded?: (ids: string[]) => void }) {
+function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () => void; onAdded?: (ids: string[], hidden?: boolean) => void }) {
   const t = useT();
   const [qty, setQty] = useState<string | number>(1);
   const [hidden, setHidden] = useState(false);
@@ -366,7 +370,7 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
           onSubmit={(e) => {
             e.preventDefault();
             void act("mob:addFromTemplate", { templateId: tpl.id, qty: Number(qty) || 1, hidden }).then(
-              (res) => res.ok && (onAdded ?? announceAdded)(res.ids ?? []),
+              (res) => res.ok && (onAdded ?? announceAdded)(res.ids ?? [], hidden),
             );
           }}
         >
@@ -392,7 +396,7 @@ function TemplateRow({ t: tpl, onEdit, onAdded }: { t: MobTemplate; onEdit: () =
             <Button
               variant="default"
               style={{ flex: "1 1 auto" }}
-              onClick={() => void act("npc:addFromTemplate", { templateId: tpl.id, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? []))}
+              onClick={() => void act("npc:addFromTemplate", { templateId: tpl.id, hidden }).then((res) => res.ok && onAdded?.(res.ids ?? [], hidden))}
             >
               {t("npcs.add")}
             </Button>

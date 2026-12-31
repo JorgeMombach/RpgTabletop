@@ -58,7 +58,7 @@ describe("grupo de inimigos iguais", () => {
 });
 
 describe("reforços fora do mapa", () => {
-  it("ficam na lista até entrar; oculto e caído não contam", async () => {
+  it("ficam na lista até entrar; o oculto conta, o caído não", async () => {
     const { gm, goblins } = await setup();
     const [first, second, third] = goblins;
     assert.ok(first && second && third);
@@ -66,8 +66,10 @@ describe("reforços fora do mapa", () => {
     assert.deepEqual(missing(), goblins);
     await act(gm, "token:move", { id: first, pos: { col: 1, row: 1 } });
     await act(gm, "combatant:setHidden", { id: second, hidden: true });
-    assert.deepEqual(missing(), [third]);
+    assert.deepEqual(missing(), [second, third]);
     await act(gm, "hp:change", { id: third, delta: -7 });
+    assert.deepEqual(missing(), [second]);
+    await act(gm, "token:move", { id: second, pos: { col: 3, row: 1 } });
     assert.deepEqual(missing(), []);
   });
 });
