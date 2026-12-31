@@ -40,6 +40,16 @@
   System::Call 'kernel32::SetEvent(p r2)'
 !macroend
 
+# Dois cliques quase juntos: o app do segundo pode abrir antes, e o deste lançador se fecha. A pasta só pode ser
+# apagada quando ninguém mais estiver usando o .exe.
 !macro appFechou
+  esperaUso:
+    ClearErrors
+    FileOpen $4 "${APP_ABERTO}" a
+    IfErrors 0 semUso
+    Sleep 500
+    Goto esperaUso
+  semUso:
+    FileClose $4
   System::Call 'kernel32::ResetEvent(p r2)'
 !macroend
