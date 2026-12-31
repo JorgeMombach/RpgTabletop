@@ -2,6 +2,7 @@ import { Tooltip, UnstyledButton } from "@mantine/core";
 import { IconHourglass, IconStairs } from "@tabler/icons-react";
 import { groupName, type ClientState, type CombatantView } from "@rpg/shared";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { leadOf } from "../../combatants";
 import { allCombatants, conditionLabel, fmtCondition, hpColor, isDown } from "../../format";
 import { useT } from "../../i18n";
 import { CONDITION_ICONS, CONDITION_OTHER } from "../../map/gameIcons";
@@ -32,7 +33,7 @@ export function Pennants({ state }: { state: ClientState }) {
   const t = useT();
   const { combat } = state.battle;
   const rail = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ start: false, end: false });
+  const [edges, setEdges] = useState({ start: 0, end: 0 });
 
   const byId = new Map(allCombatants(state).map((c) => [c.id, c]));
   // Oculto fica fora (também para o mestre): é surpresa até ser revelado.
@@ -45,8 +46,10 @@ export function Pennants({ state }: { state: ClientState }) {
   const measure = () => {
     const el = rail.current;
     if (!el) return;
-    const start = el.scrollLeft > 4;
-    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    const cloths = [...el.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+    const middle = ({ offsetLeft, offsetWidth }: HTMLElement) => offsetLeft + offsetWidth / 2;
+    const start = cloths.filter((cloth) => middle(cloth) < el.scrollLeft).length;
+    const end = cloths.filter((cloth) => middle(cloth) > el.scrollLeft + el.clientWidth).length;
     setEdges((now) => (now.start === start && now.end === end ? now : { start, end }));
   };
   useEffect(() => {
@@ -63,6 +66,7 @@ export function Pennants({ state }: { state: ClientState }) {
   }, []);
 
   if (blocks.length === 0) return null;
+  const slide = (way: 1 | -1) => rail.current?.scrollBy({ left: way * rail.current.clientWidth * 0.8 });
   return (
     <nav className={`pennants${blocks.length > MANY ? " many" : ""}`} aria-label={t("track.label")}>
       <span className="pennant-round">
@@ -70,10 +74,23 @@ export function Pennants({ state }: { state: ClientState }) {
         {combat.round}
         <TurnClock />
       </span>
-      <div className="pennant-rail" ref={rail} onScroll={measure} data-start={edges.start || undefined} data-end={edges.end || undefined}>
-        {blocks.map(({ members }) => (
-          <Pennant key={members[0].id} members={members} current={members.some((c) => c.id === currentId)} delayed={members.some((c) => delayed.has(c.id))} />
-        ))}
+      <div className="pennant-window">
+        <div className="pennant-rail" ref={rail} onScroll={measure} data-start={edges.start > 0 || undefined} data-end={edges.end > 0 || undefined}>
+          {blocks.map(({ members }) => (
+            <Pennant key={members[0].id} members={members} current={members.some((c) => c.id === currentId)} delayed={members.some((c) => delayed.has(c.id))} />
+          ))}
+        </div>
+        {/* Quantos ficaram de fora de cada lado: só o esmaecido passava por enfeite (B-106). */}
+        {edges.start > 0 && (
+          <UnstyledButton className="pennant-hidden" data-side="start" aria-label={t("track.before", { n: edges.start })} onClick={() => slide(-1)}>
+            ‹{edges.start}
+          </UnstyledButton>
+        )}
+        {edges.end > 0 && (
+          <UnstyledButton className="pennant-hidden" data-side="end" aria-label={t("track.after", { n: edges.end })} onClick={() => slide(1)}>
+            +{edges.end}›
+          </UnstyledButton>
+        )}
       </div>
       {outside > 0 && (
         <UnstyledButton className="pennant-more" onClick={() => setDrawer("combat")}>
@@ -97,8 +114,8 @@ function Pennant({ members, current, delayed }: { members: CombatantView[]; curr
   const max = known.reduce((sum, c) => sum + c.hpMax!, 0);
   const ratio = max > 0 ? hp / max : null;
   const down = members.every(isDown);
-  // Num grupo, a câmera vai para o primeiro que está no mapa.
-  const target = members.find((c) => c.pos) ?? head;
+  // Num grupo, a câmera e a mira vão para o primeiro de pé que está no mapa.
+  const target = leadOf(members);
   const storey = useApp(({ state }) => (state ? storeyAway(state, target) : undefined));
   const conditions = [...new Map(members.flatMap((c) => c.conditions).map((condition) => [condition.name, condition])).values()];
   const tip = [

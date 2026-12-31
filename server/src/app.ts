@@ -19,6 +19,7 @@ import {
   type Ruler,
   type ServerToClientEvents,
   APP_VERSION,
+  ANY_PLAYER,
 } from "@rpg/shared";
 import { handlers } from "./actions";
 import { createMcpControl, type McpSettings } from "./mcp/control";
@@ -205,20 +206,26 @@ export function createApp(opts: AppOptions) {
 
   /** Mestre vendo como um jogador (Passo 11): conexão do mestre → id do jogador. */
   const viewAs = new Map<string, string>();
+  /** Quem entra sem personagem: só existe para o mestre conferir a visão com a mesa vazia. Nunca entra em `store.players`. */
+  const anyPlayer: ServerPlayer = { id: ANY_PLAYER, name: "", role: "player", token: "", sockets: new Set() };
+
+  /** O jogador que esta conexão do mestre escolheu ver; quem saiu da mesa, ou virou mestre, não conta. */
+  function viewedBy(socketId: string): ServerPlayer | undefined {
+    const id = viewAs.get(socketId);
+    const target = id === ANY_PLAYER ? anyPlayer : store.players.get(id ?? "");
+    return target?.role === "player" ? target : undefined;
+  }
 
   const cast = createStoreyCast({
     store,
     io,
-    eyesOf: (socketId, viewer) => {
-      const target = store.players.get(viewAs.get(socketId) ?? "");
-      return target?.role === "player" ? target : viewer;
-    },
+    eyesOf: (socketId, viewer) => viewedBy(socketId) ?? viewer,
   });
 
   /** O estado que o jogador recebe, para a conexão do mestre que pediu (ou `null`, se ele saiu). */
   function sendPreview(sid: string) {
-    const target = store.players.get(viewAs.get(sid) ?? "");
-    if (!target || target.role !== "player") {
+    const target = viewedBy(sid);
+    if (!target) {
       viewAs.delete(sid);
       io.to(sid).emit("view:preview", null);
       return;

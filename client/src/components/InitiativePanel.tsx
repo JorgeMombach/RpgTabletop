@@ -16,11 +16,12 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { confirmEndCombat, confirmRerollAll, removeFallen } from "../commands";
-import { isPlaced } from "../combatants";
+import { isPlaced, unplacedMobs } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { aimFromList } from "../map/storeys/storeyActions";
 import { CombatantAvatar } from "./CombatantAvatar";
+import { PlaceMobs } from "./PlaceMobs";
 import { DieIcon } from "./DieIcon";
 import { HpBar } from "./HpBar";
 import { Panel } from "./Panel";
@@ -122,6 +123,7 @@ export function InitiativePanel({ state, inDrawer = false }: { state: ClientStat
         <TurnControls state={state} current={byId.get(currentId)!} />
       )}
       {combat.active && <HazardWarnings state={state} />}
+      {gm && <PlaceMobs mobs={unplacedMobs(state.battle.mobs)} />}
       {gm && fallen > 0 && (
         <Button variant="default" leftSection={<IconTrash size={14} />} onClick={() => void removeFallen()}>
           {t("mobs.clearFallen", { n: fallen })}

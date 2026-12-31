@@ -50,10 +50,12 @@
   --track-h: 100px;
 }
 
+/* Acima dos estandartes (B-71): em combate, eles cobriam parte das opções. */
 .shell.open .build-dock {
   top: 12px;
   bottom: 0;
   left: 0;
+  z-index: 5;
 }
 
 .shell.open .pause-veil {
@@ -330,6 +332,41 @@
 
 .pennant-more:hover {
   color: var(--mantine-color-bronze-3);
+}
+
+.pennant-window {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/* Quantos da ordem não couberam deste lado: um clique leva até eles. */
+.pennant-hidden {
+  position: absolute;
+  top: 26px;
+  z-index: 1;
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--mantine-color-bronze-6);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--float-bg);
+  color: var(--mantine-color-bronze-3);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pennant-hidden[data-side="start"] {
+  left: 0;
+}
+
+.pennant-hidden[data-side="end"] {
+  right: 0;
+}
+
+.pennant-hidden:hover {
+  border-color: var(--mantine-color-bronze-4);
 }
 
 .pennant-rail {
@@ -865,6 +902,16 @@
   line-height: 1;
 }
 
+/* Quantidade ou modificador ligados: o botão diz o que rola. */
+:is(.action-die, .die-btn) [data-changed] {
+  color: var(--mantine-color-bronze-4);
+  white-space: nowrap;
+}
+
+.action-die [data-changed] {
+  letter-spacing: -0.03em;
+}
+
 .action-die:not(:disabled):hover .die {
   transform: translateY(-2px) rotate(-10deg);
 }
@@ -881,10 +928,10 @@
   font-size: 16px;
 }
 
-/* O lugar é dos ataques: quem está na mira aparece no estandarte e no mapa, e na dica do ×. */
+/* O lugar é dos ataques: o alvo aparece cortado no botão, e inteiro na dica, no estandarte e no mapa. */
 @media (max-width: 1500px) {
-  .action-loose .aim-name {
-    display: none;
+  .action-loose .aim-btn {
+    max-width: 104px;
   }
 
   .action-row .action-halves[data-compact] > button {
@@ -914,6 +961,16 @@
 
   .action-spent .mantine-Chip-label {
     padding-inline: 8px;
+  }
+
+  /* Sem alvo, só o nome *Mirar*; com alvo, só a mira. */
+  .action-loose .aim-btn[data-aimed] .mantine-Button-label,
+  .action-loose .aim-btn:not([data-aimed]) .mantine-Button-section {
+    display: none;
+  }
+
+  .action-loose .aim-btn .mantine-Button-section {
+    margin: 0;
   }
 
   .action-loose .mantine-SegmentedControl-label {

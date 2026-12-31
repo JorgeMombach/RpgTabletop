@@ -1,5 +1,6 @@
 import { ActionIcon, Button, Group, Paper, Select, Text, Tooltip } from "@mantine/core";
 import { IconEye, IconFocusCentered, IconStairs, IconX } from "@tabler/icons-react";
+import { ANY_PLAYER } from "@rpg/shared";
 import { useT } from "../i18n";
 import { useApp } from "../store";
 import { viewAs } from "../viewAs";
@@ -22,6 +23,7 @@ export function ViewAsBanner({ onFit }: { onFit: () => void }) {
       const char = allies?.find((a) => a.ownerId === p.id && !a.summonerId);
       return { value: p.id, label: char && char.name !== p.name ? `${p.name} (${char.name})` : p.name };
     });
+  data.push({ value: ANY_PLAYER, label: t("viewAs.anyone") });
 
   return (
     <Paper className="map-toolbar view-as-banner" p={4} px="sm" shadow="md" radius="md">

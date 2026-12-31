@@ -1,5 +1,5 @@
 import { Box, Group, Stack, Text } from "@mantine/core";
-import { IconEyeOff, IconFlame, IconPaw, IconSkull, IconWand } from "@tabler/icons-react";
+import { IconEyeOff, IconFlame, IconMapPinOff, IconPaw, IconSkull, IconWand } from "@tabler/icons-react";
 import type { Combatant } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { DRAG_MIME } from "../map/BattleMap";
@@ -101,17 +101,18 @@ export function CombatantRow({ c, selected, suffix, draggable: canDrag, trailing
                   · {t("kind.hidden")}
                 </Text>
               )}
-              {draggable && !c.pos && (
-                <Text span size="xs" c="dimmed">
-                  {" "}
-                  · {t("row.offMap")}
-                </Text>
-              )}
             </Text>
             <Text key={pulse.pulseKey} size="xs" c={down ? "red.4" : "dimmed"} className={pulse.className} style={{ flex: "none" }}>
               {status}
             </Text>
           </Group>
+          {/* Linha própria: ao lado do nome, a coluna estreita cortava justo isto (B-71). */}
+          {draggable && !c.pos && (
+            <Text size="xs" c="dimmed" truncate>
+              <IconMapPinOff size={12} style={{ verticalAlign: -2, marginRight: 4 }} aria-hidden />
+              {t("row.offMap")}
+            </Text>
+          )}
           <StoreyTag c={c} />
           <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} boss={c.boss} />
         </Stack>

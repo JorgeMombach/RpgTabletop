@@ -3,12 +3,20 @@ import { notifications } from "@mantine/notifications";
 import { IconAlertTriangle, IconArrowBackUp, IconCheck, IconFeather } from "@tabler/icons-react";
 import type { CSSProperties } from "react";
 
+interface ToastAction {
+  label: string;
+  run: () => void;
+  onward?: boolean;
+}
+
 export interface ToastInput {
   /** Aviso (bronze), confirmação de algo que deu certo (verde-cobre) ou erro/recusa (sangue). */
   kind: "info" | "success" | "error";
   text: string;
   /** Botão na própria notificação: "Desfazer", com a seta de volta, ou outro passo (`onward`), sem ícone. */
-  action?: { label: string; run: () => void; onward?: boolean };
+  action?: ToastAction;
+  /** Outro passo possível, ao lado do primeiro: com dois, os botões descem para a linha de baixo. */
+  other?: ToastAction;
   /** O aviso novo toma o lugar do anterior com a mesma marca: o que se repete a cada tecla não empilha. */
   mark?: string;
 }
@@ -23,7 +31,7 @@ const lastOf = new Map<string, string>();
  * treme uma vez, e um fio embaixo mostra o tempo que falta (o Mantine pausa com o mouse em cima; o fio também).
  * Devolve como tirá-lo da tela antes da hora.
  */
-export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000): () => void {
+export function toast({ kind, text, action, other, mark }: ToastInput, ttlMs = 6000): () => void {
   const id = `toast-${++seq}`;
   if (mark) {
     const last = lastOf.get(mark);
@@ -31,6 +39,20 @@ export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000): (
     lastOf.set(mark, id);
   }
   const Icon = ICON[kind];
+  const button = ({ label, run, onward }: ToastAction) => (
+    <Button
+      size="compact-xs"
+      variant="default"
+      style={{ flexShrink: 0 }}
+      leftSection={onward ? undefined : <IconArrowBackUp size={12} />}
+      onClick={() => {
+        run();
+        notifications.hide(id);
+      }}
+    >
+      {label}
+    </Button>
+  );
   notifications.show({
     id,
     color: kind === "error" ? "red" : kind === "success" ? "copper" : "bronze",
@@ -42,20 +64,16 @@ export function toast({ kind, text, action, mark }: ToastInput, ttlMs = 6000): (
     message: (
       <>
         {action ? (
-          <Group justify="space-between" wrap="nowrap" gap="sm">
+          <Group justify="space-between" wrap={other ? "wrap" : "nowrap"} gap={other ? 6 : "sm"}>
             <Text size="sm">{text}</Text>
-            <Button
-              size="compact-xs"
-              variant="default"
-              style={{ flexShrink: 0 }}
-              leftSection={action.onward ? undefined : <IconArrowBackUp size={12} />}
-              onClick={() => {
-                action.run();
-                notifications.hide(id);
-              }}
-            >
-              {action.label}
-            </Button>
+            {other ? (
+              <Group gap={6}>
+                {button(action)}
+                {button(other)}
+              </Group>
+            ) : (
+              button(action)
+            )}
           </Group>
         ) : (
           text

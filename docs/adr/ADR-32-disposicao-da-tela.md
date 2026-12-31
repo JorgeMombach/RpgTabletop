@@ -1,6 +1,6 @@
 # ADR-32 — Disposição da tela: colunas ou mapa aberto
 
-- **Status:** proposto em 2026-12-30 (B-106) por jpprestes1, depois de ver o [protótipo](../design/mapa-aberto-teste.html). Falta o aceite do dono.
+- **Status:** aceito pelo dono em 2026-12-31. Proposto em 2026-12-30 (B-106) por jpprestes1, depois de ver o [protótipo](../design/mapa-aberto-teste.html).
 - **Contexto:** com os temas prontos, o app ainda parecia a versão anterior: o esqueleto (duas colunas fixas e o mapa no meio) era o mesmo. O protótipo mostrou o mapa na tela toda, com os painéis por cima.
 - **Decisão:**
   - **Duas disposições**, escolhidas em *Configurações*, *Este dispositivo*: **Colunas** (padrão) e **Mapa aberto**. É preferência de cada aparelho (`screenLayout`), como o tema; não vai ao servidor nem à sessão.

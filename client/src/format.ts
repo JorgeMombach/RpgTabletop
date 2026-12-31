@@ -1,9 +1,9 @@
-import { type ClientState, type CombatantView, type Condition, type LogEntry, type TableRules } from "@rpg/shared";
-import { allCombatants, currentGroup } from "./combatants";
+import { type ClientState, type CombatantView, type Condition, type LogEntry } from "@rpg/shared";
+import { allCombatants } from "./combatants";
 import { allLabels, t } from "./i18n";
 import { CONDITION_KEYS } from "./optionLabels";
 
-export { allCombatants, currentGroup } from "./combatants";
+export { allCombatants, currentGroup, isDown, turnLocked } from "./combatants";
 
 export function fmtMod(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
@@ -11,11 +11,6 @@ export function fmtMod(n: number): string {
 
 export function hpRatio(hp: number, hpMax: number): number {
   return hpMax > 0 ? Math.max(0, Math.min(1, hp / hpMax)) : 0;
-}
-
-/** Caído: vida zerada (ou, para o jogador, que não recebe a vida de mob/NPC, a marca `down`). */
-export function isDown(c: Pick<CombatantView, "hp" | "down">): boolean {
-  return c.hp !== undefined ? c.hp <= 0 : c.down === true;
 }
 
 /** Faixa de cor da barra de vida. */
@@ -33,15 +28,6 @@ export function playerLabel(state: Pick<ClientState, "players" | "allies">, play
   if (twins.length < 2) return player.name;
   const character = state.allies.find((ally) => ally.ownerId === playerId && !ally.summonerId);
   return `${player.name} (${character?.name ?? twins.indexOf(player) + 1})`;
-}
-
-/**
- * Regra da mesa travando esta pessoa agora: em combate, com a regra ligada, fora da vez dela
- * (a vez do personagem ou de um invocado dele). O mestre nunca é travado. O servidor confere de novo.
- */
-export function turnLocked(state: ClientState, rule: keyof TableRules): boolean {
-  if (state.self.role === "gm" || !state.rules[rule] || !state.battle.combat.active) return false;
-  return !currentGroup(state).some((c) => c.ownerId === state.self.id);
 }
 
 /**

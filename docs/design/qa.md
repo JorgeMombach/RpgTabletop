@@ -13,6 +13,7 @@ O dono encontra bugs toda vez que joga: os testes do servidor conferem regras, n
 - Testa o **app de produção** (`npm run build` + `node dist/server.cjs`) no navegador, só pela tela.
 - Caminho feliz, caminhos tortos e exploração livre.
 - Entrega um relatório. **Não corrige nada** e não cria item no backlog: quem decide é o dono.
+- **Só roda com o sim do dono** (2026-12-30), pelo gasto de tokens: a sessão pergunta antes, com o circuito e o gasto estimado. A regra é a mesma da [avaliação de UX](ux.md).
 - Não substitui os testes do servidor, nem o de desempenho.
 - Fica de fora: som, fluidez e sensação das animações, celular de verdade (B-62 em espera) e as janelas próprias do Electron.
 

@@ -1,5 +1,6 @@
 import type { ClientState, CombatantView, LogEntry } from "@rpg/shared";
 import { act } from "./actions";
+import { offerIsOver, type DamageOffer } from "./damageOffer";
 import { allCombatants } from "./format";
 import { t } from "./i18n";
 import { goToLog } from "./logSight";
@@ -47,6 +48,51 @@ export function noticePending(state: ClientState, entry: LogEntry) {
       const left = allCombatants(now).filter(({ id }) => entry.targetIds?.includes(id) && !isApplied(now, entry.id, id));
       if (entry.kind === "heal") for (const target of left) noticeHeal(now, entry, target, total);
       else noticeDamage(now, entry, left, total);
+    }),
+  );
+}
+
+/**
+ * Depois do ataque (B-71): o próximo passo à mão, sem procurar no painel. O aviso não diz se acertou (ADR-06): rolar o
+ * dano já marca o acerto, e *Errou* marca o erro. Some quando a pessoa segue por outro caminho (`offerIsOver`).
+ */
+export function offerDamage(logId: string, heals: boolean, rollDamage: () => void) {
+  window.setTimeout(() =>
+    whenSettled(logId, () => {
+      const { state } = useApp.getState();
+      const entry = state?.log.find(({ id }) => id === logId);
+      // Rolagem secreta: quem rolou não vê o total, e é o mestre quem diz o que vem depois.
+      if (!state || !entry?.roll || entry.secret) return;
+      const offer: DamageOffer = { logId, authorId: entry.authorId, turn: state.battle.combat.turn };
+      if (offerIsOver(state, offer)) return;
+      const names = allCombatants(state)
+        .filter(({ id }) => entry.targetIds?.includes(id))
+        .map(({ name }) => name);
+      const n = entry.roll.total;
+      const text =
+        names.length === 0
+          ? t("attack.done", { n })
+          : names.length === 1
+            ? t("attack.doneAt", { n, name: names[0] })
+            : t("attack.doneMany", { n, count: names.length });
+      const hide = toast(
+        {
+          kind: "info",
+          mark: "attack",
+          text,
+          action: { label: t(heals ? "dice.rollHeal" : "dice.rollDamage"), onward: true, run: rollDamage },
+          other: names.length > 0 ? { label: t("log.miss"), onward: true, run: () => void act("roll:outcome", { logId, outcome: "miss" }) } : undefined,
+        },
+        NOTICE_MS,
+      );
+      const stop = useApp.subscribe(({ state: now }, before) => {
+        if (now === before.state || (now && !offerIsOver(now, offer))) return;
+        window.clearTimeout(timer);
+        stop();
+        hide();
+      });
+      // O Mantine pausa o tempo com o mouse em cima: espera o dobro antes de largar.
+      const timer = window.setTimeout(stop, NOTICE_MS * 2);
     }),
   );
 }

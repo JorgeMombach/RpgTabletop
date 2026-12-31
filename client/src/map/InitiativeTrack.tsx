@@ -6,6 +6,7 @@ import { CombatantAvatar } from "../components/CombatantAvatar";
 import { groupsOf } from "../components/InitiativePanel";
 import { TurnClock } from "../components/TurnClock";
 import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
+import { leadOf } from "../combatants";
 import { allCombatants, hpColor, isDown } from "../format";
 import { useT } from "../i18n";
 import { StoreyTag } from "../components/StoreyTag";
@@ -117,8 +118,8 @@ function TrackBlock({
   const max = known.reduce((n, c) => n + c.hpMax!, 0);
   const ratio = max > 0 ? hp / max : null;
   const down = members.every(isDown);
-  // Num grupo, a câmera vai para o primeiro que está no mapa.
-  const target = members.find((c) => c.pos) ?? head;
+  // Num grupo, a câmera e a mira vão para o primeiro de pé que está no mapa.
+  const target = leadOf(members);
   // Em outro andar (B-88): a dica diz qual, e a peça ganha uma marca.
   const storey = useApp(({ state }) => (state ? storeyAway(state, target) : undefined));
   const focus = useFocus(target, onFocus);

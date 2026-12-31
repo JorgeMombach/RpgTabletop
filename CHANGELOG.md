@@ -31,11 +31,35 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Campos e caixas de marcar** com contorno que se vê em todos os temas, explicações em letra maior (12 px) e a linha inteira da caixa como alvo do clique.
 - **Celular:** botões, campos, menus e janelas com tamanho de dedo; a busca mostra o nome inteiro da ação, sem as teclas; a letra dos campos não faz mais o iPhone aproximar a página.
 - Barras de rolagem das janelas na cor do tema, e o botão de fechar das janelas e avisos com nome para o leitor de tela.
+- **Criar personagem, mestre:** o passo *Convidar jogadores* e o painel *Convidar* têm *Ou crie você um personagem*, que abre o cadastro.
+- **Colocar no mapa:** o aviso de personagem criado traz *Colocar no mapa* ao lado de *Pôr ataques*, e quem está fora do mapa tem o botão à vista em *Selecionado* e na ficha, não mais dentro de *Mais*. O clique seguinte no mapa diz onde a pessoa aparece.
+- Nas listas, *fora do mapa* ganhou uma linha própria e não é mais cortado.
+- **Do ataque ao dano:** depois do ataque, um aviso traz *Rolar dano* e, com alguém na mira, *Errou*. O dano sai com o mesmo alvo e, num 20 natural, já dobrado. O aviso some se a vez passar ou se você rolar outra coisa.
+- **Mirar:** o botão tem nome, fica ao lado dos ataques da ficha e mostra quem está na mira. Com a mira ligada, o mapa diz o que fazer, também no computador.
+- **Construir:** a seta recolhe as opções sem largar a ferramenta, para pintar o mapa embaixo delas. No *Mapa aberto*, as opções ficam na frente dos estandartes.
+- **Convidar:** cada endereço diz para quem serve (a mesma rede ou a mesma VPN). Sem uma VPN, o painel explica como jogar com quem está em outra casa.
 - **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
 - Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
+- **Celular, jogador:** uma faixa no topo diz o que falta e já traz o botão: *Rolar iniciativa*, em qualquer aba e mesmo antes de o combate começar, e *Colocar no mapa*, enquanto o personagem está fora dele.
+- **Celular, na sua vez:** *Atacar* e *Passar a vez* no pé do mapa.
+- **Rolar ataque** já vem com o primeiro ataque da ficha, bônus incluído, e o botão diz qual é: *Atacar com Arco curto*. Outro bônus digitado volta a ser uma rolagem solta.
+- **Dados livres:** com quantidade ou modificador ligados, o próprio botão diz o que vai rolar: *3d20+5*.
+- **Pedir rolagem** está na busca (Ctrl+K), nas duas disposições.
+- **Reforços e emboscadas:** enquanto houver inimigo fora do mapa, *Iniciativa* e *Bestiário* mostram *Colocar no mapa* com quantos faltam e quantos são ocultos; cada clique no mapa põe um. O aviso de criados também diz quando são ocultos.
+- **Ver como jogador** funciona com a mesa vazia, para conferir a cena antes da sessão: em *Convidar*, na *Névoa* e na busca. Com gente na mesa, dá para escolher também *Um jogador qualquer*.
+- **À noite,** o mapa clareia para o mestre também enquanto ele põe alguém no mapa.
+- **Relógio do céu:** tem um X e sai da frente quando você pega uma ferramenta ou vai pôr alguém no mapa.
+- **Mapa aberto:** numa ordem comprida, cada ponta dos estandartes diz quantos ficaram de fora, e o clique leva até eles.
+- O mapa se enquadra de novo quando a janela muda de tamanho, se você não tiver mexido nele.
+- **Celular:** ataques, valor da iniciativa e *Ação*, *Movimento* e *Reação* do tamanho do dedo; a ficha abre no começo depois de criar o personagem.
+- No cadastro, tocar no bônus de iniciativa seleciona o zero, e digitar 2 não vira mais 02.
 
 ### Corrigido
 
+- **Inimigos iguais:** com o primeiro do grupo caído, a ordem e a vez passam para o seguinte de pé. Escolher um do grupo no mapa faz ele agir.
+- **Mapa grande em computador simples:** arrastar e dar zoom ficou liso em tela maior que Full HD. Quando a placa está no limite, o mapa fica um pouco menos nítido enquanto você arrasta, e a água e o clima param durante o zoom.
+- **Espalhar objetos** rente à moldura põe o que cabe; antes, uma árvore fora da borda descartava a pincelada inteira.
+- O aviso *O mestre pediu…* some quando você rola ou quando o mestre cancela o pedido.
 - Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
 - A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
 

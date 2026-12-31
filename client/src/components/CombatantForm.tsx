@@ -224,6 +224,8 @@ export function CombatantForm({
             max={LIMITS.dexMod.max}
             allowDecimal={false}
             value={dexMod}
+            // O zero de fábrica sai ao digitar: 2 virava 02.
+            onFocus={(event) => event.currentTarget.select()}
             onChange={(v) => {
               setDexMod(v);
               setInitFollowsDex(false);

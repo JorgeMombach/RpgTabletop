@@ -7,6 +7,7 @@ import { useT, type MessageKey } from "../i18n";
 import { setLayoutChoice } from "../layout";
 import { leave } from "../session";
 import { select, useApp } from "../store";
+import { rollRequested } from "../combatants";
 import { Logo } from "./Logo";
 import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
@@ -17,6 +18,7 @@ import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./shellParts";
+import { MapTurnBar, PlayerNeedBar } from "./MobileNext";
 import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
@@ -47,11 +49,11 @@ export function MobileShell({ state }: { state: ClientState }) {
   const tab = useMobileTab((mobileTab) => mobileTab.tab);
   const [about, setAbout] = useState(false);
   const me = state.self.id;
-  const { combat, rolls } = state.battle;
+  const { combat } = state.battle;
   const currentId = combat.active ? combat.order[combat.turnIndex] : null;
   const current = state.allies.find((a) => a.id === currentId);
   const myTurn = !!current && current.ownerId === me;
-  const requested = !!rolls.request && rolls.request.playerIds.includes(me) && !rolls.request.done.includes(me);
+  const requested = rollRequested(state);
   const mine = state.allies.find((a) => a.ownerId === me && !a.summonerId);
 
   const open = showMobileTab;
@@ -133,17 +135,18 @@ export function MobileShell({ state }: { state: ClientState }) {
             <Memo.TurnStatus state={state} />
           </div>
         )}
+        <PlayerNeedBar state={state} />
       </div>
 
       <main className="mobile-content">
         <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`} data-tour="map">
           <BattleMap state={state} compact offscreen={tab !== "map"} />
+          {tab === "map" && <MapTurnBar state={state} />}
           <TourOffer gm={false} />
         </div>
         {tab === "sheet" && (
           <Pane>
             {/* Sem ninguém escolhido (ainda sem personagem), o painel vazio só ocuparia a tela. */}
-            <Memo.JoinFightBanner state={state} />
             {selectedId && <Memo.SelectedPanel state={state} />}
             <Memo.AlliesPanel state={state} />
           </Pane>
@@ -198,5 +201,9 @@ export function MobileShell({ state }: { state: ClientState }) {
 }
 
 function Pane({ children }: { children: ReactNode }) {
-  return <div className="mobile-pane">{children}</div>;
+  return (
+    <div className="mobile-pane" data-mobile-pane>
+      {children}
+    </div>
+  );
 }

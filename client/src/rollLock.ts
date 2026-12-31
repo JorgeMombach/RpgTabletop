@@ -1,4 +1,5 @@
 import type { ClientState } from "@rpg/shared";
+import { rollRequested } from "./combatants";
 import { allCombatants } from "./format";
 import type { MessageKey } from "./i18n";
 import { useApp } from "./store";
@@ -38,8 +39,7 @@ export function rollLock(state: ClientState, rolling: string[], waiting = rollWa
   const me = state.self.id;
   const current = combat.active ? allCombatants(state).find((c) => c.id === combat.order[combat.turnIndex]) : undefined;
   const myTurn = current?.ownerId === me;
-  const request = rolls.request;
-  const requested = !!request && request.playerIds.includes(me) && !request.done.includes(me);
+  const requested = rollRequested(state);
   const reactionOpen = rolls.reactions.some((r) => r.playerId === me && r.turn === combat.turn);
   const reactionUsed = rolls.reactions.some((r) => r.playerId === me && r.round === combat.round);
   const locked = !gm && (combat.active ? !myTurn && !requested && !reactionOpen : rolls.outside !== "free" && !requested);

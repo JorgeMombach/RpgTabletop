@@ -72,9 +72,10 @@ import {
   type MapTorch,
   harmfulEffectOn,
   wallRooms,
+  cellsInsideFrame,
 } from "@rpg/shared";
 import { act } from "../actions";
-import { useT } from "../i18n";
+import { localizeServer, useT } from "../i18n";
 import { socket } from "../socket";
 import { addGroup, AREA_DEFAULT_FEET, openSheet, select, setPlacing, setTool, toggleGroup, useApp, type MapTool, type TerrainBrushKind } from "../store";
 import { presetLabel } from "../labels";
@@ -731,7 +732,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       left = now;
       setMapLeft(now);
       setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
-      if (moved !== 0) setView((v) => ({ ...v, x: v.x - moved }));
+      if (moved !== 0)
+        setView((v) => {
+          const beside = { ...v, x: v.x - moved };
+          // Só a coluna andou: para quem não mexeu no mapa, o enquadramento continua sendo o último.
+          if (v === fittedView.current) fittedView.current = beside;
+          return beside;
+        });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -1037,6 +1044,24 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const latestFit = useRef(fit);
   latestFit.current = fit;
   const measured = size.width > 0;
+  // A janela mudou de tamanho (B-106): enquadra de novo quando ela para, só se a pessoa não mexeu na visão.
+  useEffect(() => {
+    if (bigScreen || photoArea) return;
+    let settle = 0;
+    const onResize = () => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        if (!fittedView.current || views.latest() !== fittedView.current) return;
+        measureCovered.current();
+        latestFit.current();
+      }, 150);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [bigScreen, photoArea, views]);
   useEffect(() => {
     if (!measured || bigScreen) return;
     let frame = requestAnimationFrame(() => {
@@ -1831,6 +1856,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   // Pincel de espalhar (ou de apagar objetos): as casas da passada aparecem de leve; ao soltar, vai tudo junto.
   const propBrushRef = useRef<Set<string> | null>(null);
   const [propDraft, setPropDraft] = useState<GridPos[] | null>(null);
+  const propCells = (keys: Set<string>): GridPos[] => [...keys].map((key) => ({ col: Number(key.split(",")[0]), row: Number(key.split(",")[1]) }));
   function propBrushAt(cell: GridPos) {
     const seen = propBrushRef.current;
     if (!seen) return;
@@ -1841,7 +1867,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       seen.add(k);
       grew = true;
     }
-    if (grew) setPropDraft([...seen].map((k) => ({ col: Number(k.split(",")[0]), row: Number(k.split(",")[1]) })));
+    if (grew) setPropDraft(propCells(seen));
   }
   function finishPropBrush() {
     const seen = propBrushRef.current;
@@ -1861,8 +1887,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     } else {
       // Até o limite da cena; passou, avisa.
       const room = LIMITS.props - all.length;
-      const items = scatter(scatterSet, seen, scatterDensity, all, Math.random, grid.grid, state.battle.walls).slice(0, Math.max(0, room));
+      const items = scatter(scatterSet, seen, scatterDensity, all, Math.random, grid.grid, state.battle.walls, state.battle.map.frame).slice(
+        0,
+        Math.max(0, room),
+      );
       if (room <= 0) toast({ kind: "error", text: t("props.limit", { n: LIMITS.props }) });
+      // A pincelada toda fora da moldura não põe nada: diz por quê.
+      const { frame } = state.battle.map;
+      if (frame && !propCells(seen).some((cell) => cellsInsideFrame(frame, [cell]))) toast({ kind: "error", text: localizeServer("Fora da moldura.") });
       sent = items.length ? addProps(items) : Promise.resolve();
     }
     // A prévia fica até o servidor responder (sem piscar).
@@ -2517,7 +2549,8 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const { minutes: litMinutes, moon: litMoon } = litClock(weather);
   // Só na tela dele, e nunca na imagem exportada nem no telão.
   const closedSky = !!weather.indoor && !readOnly && !offscreen && !photoArea;
-  const building = isBuildTool(tool) && !readOnly && !offscreen && !photoArea;
+  // Pôr alguém no mapa também é montar a cena (B-71, caso 13).
+  const building = (isBuildTool(tool) || !!placing || !!arrival || !!taking) && !readOnly && !offscreen && !photoArea;
   const lighting = useMemo<LightingInput | null>(
     () =>
       groundLit
@@ -2960,7 +2993,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} fits={fits} viewNow={() => views.latest()} />}
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
-      {compact && !readOnly && <AimBar />}
+      {!readOnly && <AimBar compact={compact} />}
       {arrival && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">
@@ -2979,7 +3012,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
           <MText size="sm" c="bronze.4" ta="center">
             {t(compact ? "place.tap" : "place.click", { name: placingNext.name })}
             {placingLeft > 1 && ` ${t("place.left", { n: placingLeft })}`}
-            {placingFrom?.pos ? ` ${t("place.ruler", { name: placingFrom.name })}` : ""} {!compact && t("place.esc")}
+            {placingFrom?.pos ? ` ${t("place.ruler", { name: placingFrom.name })}` : ""} {!compact && t(placingLeft > 1 ? "place.esc" : "place.escOne")}
           </MText>
           {compact && (
             <MGroup justify="center" mt={6}>

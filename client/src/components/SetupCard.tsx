@@ -4,6 +4,7 @@ import type { ClientState } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { openGmPanel } from "./gmMode";
 import { startTrail } from "../tour/runTrail";
+import { NewAllyLink } from "./NewAllyLink";
 import { Panel } from "./Panel";
 import { chooseGridOnly, skipSetup, useSetupFlags } from "./setupFlags";
 
@@ -75,6 +76,8 @@ export function SetupCard({ state }: { state: ClientState }) {
           </UnstyledButton>
         ))}
       </Stack>
+      {/* Personagem criado também completa o passo dos jogadores (B-71). Alinhado ao texto dele. */}
+      {!steps[2].done && <NewAllyLink indent={47} />}
       {/* Botão próprio, fora do passo: dentro dele o teclado não alcançava. */}
       {!steps[0].done && (
         <Button variant="default" onClick={chooseGridOnly}>

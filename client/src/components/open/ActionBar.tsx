@@ -300,7 +300,9 @@ function Loose({ dice }: { dice: Dice }) {
             <Tooltip key={faces} label={tip}>
               <UnstyledButton className="action-die" disabled={blocked} onClick={() => dice.rollDie(faces)} aria-label={tip}>
                 <DieIcon faces={faces} size={28} />
-                <span aria-hidden>d{faces}</span>
+                <span aria-hidden data-changed={dice.dieLabel(faces) !== `d${faces}` || undefined}>
+                  {dice.dieLabel(faces)}
+                </span>
               </UnstyledButton>
             </Tooltip>
           );

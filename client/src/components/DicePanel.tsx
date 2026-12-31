@@ -26,7 +26,6 @@ import {
   elementFor,
   type ActionPayloads,
   type AimSource,
-  type AttackElement,
   type ClientState,
   type CombatantView,
   type OutsideRolls,
@@ -40,11 +39,15 @@ import { useT, type MessageKey } from "../i18n";
 import { bringLogBack, CAN_POP_OUT, popOutLog } from "../logWindow";
 import { allCombatants, fmtMod, playerLabel } from "../format";
 import { goToLog } from "../logSight";
+import { offerDamage } from "../pendingNotice";
 import { useApp } from "../store";
+import { actorOf, currentGroup } from "../combatants";
+import { useAskRoll } from "./askRoll";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
 import { attacksOf } from "../weapons";
+import { fieldsAtHand, type PickedAttack } from "../attackPick";
 import { mainDie } from "../dieShapes";
 import { LiveRollLog } from "./RollLog";
 import { releaseMouseFocus } from "./releaseMouseFocus";
@@ -77,6 +80,8 @@ interface LastAttack {
   damage: string;
   heals?: boolean;
   roller?: string;
+  /** O ataque da ficha de onde vieram: se ela mudar com o painel fechado, o bônus muda junto (B-71). */
+  attack?: string;
 }
 
 function readAttack(): LastAttack {
@@ -87,6 +92,7 @@ function readAttack(): LastAttack {
       damage: typeof saved.damage === "string" ? saved.damage : "",
       heals: saved.heals === true,
       ...(typeof saved.roller === "string" && { roller: saved.roller }),
+      ...(typeof saved.attack === "string" && { attack: saved.attack }),
     };
   } catch {
     return { mod: 0, damage: "" };
@@ -104,15 +110,6 @@ function saveAttack(value: LastAttack) {
 /** Combatentes que o mestre controla: mobs, NPCs e os aliados criados por ele. */
 function gmSide(state: ClientState): CombatantView[] {
   return [...state.battle.mobs, ...state.battle.npcs, ...state.allies.filter((a) => a.ownerId === state.self.id)];
-}
-
-/** Ataque ou magia escolhidos na lista: dão nome às próximas rolagens enquanto o bônus (ou o dano) continuar o dele. */
-interface PickedAttack {
-  name: string;
-  bonus?: number;
-  damage: string;
-  element?: AttackElement;
-  spell: boolean;
 }
 
 /** Magia de cura rolada como dano, porque a pessoa trocou o seletor: o golpe não leva o efeito de cura. */
@@ -330,6 +327,12 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   const [crit, setCrit] = useState(false);
   const [more, setMore] = useState(false);
   const [asking, setAsking] = useState(false);
+  const asked = useAskRoll((ask) => ask.asked);
+  useEffect(() => {
+    if (!asked || !gm) return;
+    setAsking(true);
+    useAskRoll.setState({ asked: false });
+  }, [asked, gm]);
   // Mestre rola atrás do escudo por padrão (SPEC E16); desmarca para mostrar.
   const [hidden, setHidden] = useState(gm);
   // Jogador: rolagem às cegas, só o mestre vê o resultado (Passo 6).
@@ -338,12 +341,15 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   const rolling = useApp((s) => s.rolling);
   // Ataque salvo escolhido: o dano dele sai com o nome no log, enquanto o campo de dano não mudar. O efeito no mapa
   // (B-30) vem dele também: o elemento escolhido na ficha e se é magia.
-  const [quickName, setQuickName] = useState<PickedAttack | null>(null);
+  const [quickName, setQuickName] = useState<PickedAttack | null>(() =>
+    saved.attack === undefined ? null : { name: saved.attack, bonus: saved.mod, damage: saved.damage, spell: false },
+  );
   // Escolha manual do "rolar como" vale até a seleção ou o turno mudar.
   const asKey = turnFirst && combat.active ? String(combat.turn) : `${combat.turn}:${selectedId ?? ""}`;
   const [asChoice, setAsChoice] = useState<{ key: string; id: string } | null>(null);
 
-  const current = combat.active ? allCombatants(state).find((c) => c.id === combat.order[combat.turnIndex]) : undefined;
+  // Num grupo de iguais, quem age é o escolhido no mapa ou o primeiro de pé.
+  const current = actorOf(currentGroup(state), selectedId);
   const side = gm ? gmSide(state) : [];
   // "Rolar como" (E26): o combatente selecionado do lado do mestre; senão, o da vez; senão, Mestre.
   const picked = side.find((c) => c.id === selectedId)?.id;
@@ -373,18 +379,30 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   const roller = who?.id ?? asId;
   const typed = useRef(new Map<string, { attackMod: string | number; damage: string; heals: boolean; quickName: PickedAttack | null }>());
   const lastRoller = useRef(saved.roller ?? roller);
+  const quick = who ? attacksOf(who) : [];
+  // O botão grande já vem com um ataque da ficha (B-71), também se ela mudar com o painel aberto.
+  const sheetKey = JSON.stringify(quick.map(({ name, bonus, damage, element }) => [name, bonus, damage, element]));
+  useEffect(() => {
+    if (lastRoller.current !== roller) return;
+    const shown = { attackMod, damage, quickName };
+    const fields = fieldsAtHand(quick, shown);
+    if (fields === shown) return;
+    setAttackMod(fields.attackMod);
+    setDamage(fields.damage);
+    setQuickName(fields.quickName);
+  }, [sheetKey]);
   useEffect(() => {
     if (lastRoller.current === roller) return;
     typed.current.set(lastRoller.current, { attackMod, damage, heals, quickName });
     lastRoller.current = roller;
     const kept = typed.current.get(roller);
-    setAttackMod(kept?.attackMod ?? 0);
-    setDamage(kept?.damage ?? "");
+    const fields = fieldsAtHand(quick, kept ?? { attackMod: 0, damage: "", quickName: null });
+    setAttackMod(fields.attackMod);
+    setDamage(fields.damage);
     setHeals(kept?.heals ?? false);
-    setQuickName(kept?.quickName ?? null);
+    setQuickName(fields.quickName);
     setCrit(false);
   }, [roller, attackMod, damage, heals, quickName]);
-  const quick = who ? attacksOf(who) : [];
   // Magias com algo a rolar (acerto e/ou dano), na ordem da ficha (por círculo).
   const spells: QuickItem[] = who && "spells" in who ? (who.spells ?? []).filter((s) => s.bonus !== undefined || s.damage) : [];
 
@@ -419,11 +437,46 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     setHeals(healsNow);
     setQuickName({ name: a.name, bonus: a.bonus, damage: a.damage ?? "", element: a.element, spell });
     if (!quickRoll) return;
-    saveAttack({ mod: a.bonus ?? 0, damage: a.damage ?? "", heals: healsNow, roller });
+    saveAttack({ mod: a.bonus ?? 0, damage: a.damage ?? "", heals: healsNow, roller, attack: spell ? undefined : a.name });
     const res = await roll({ expr: quickRoll.expr, mode, kind: "attack", name: a.name, ...aimFields(state, who, source) });
-    if (!res.ok) return;
-    const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
-    setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
+    if (res.ok) afterAttack(res.ids?.[0], { expr: a.damage ?? "", heals: healsNow, name: a.name, source });
+  }
+
+  /**
+   * Ataque rolado: marca o crítico de um 20 natural e oferece o dano num aviso (B-71). O dano do aviso fica pronto
+   * agora, com quem rolou, a mira e o crítico deste ataque: trocar de personagem ou de alvo antes do clique não o muda.
+   */
+  function afterAttack(logId: string | undefined, next: { expr: string; heals: boolean; name?: string; source: AimSource }) {
+    // O estado novo chega antes do ack: dá para ver se foi 20 natural.
+    const entry = useApp.getState().state?.log.find((l) => l.id === logId);
+    const natural20 = !!entry?.roll && naturalD20(entry.roll.terms) === 20;
+    setCrit(natural20);
+    // Rolagem pedida pelo mestre vale uma só: o dano seria recusado.
+    if (!logId || !next.expr.trim() || requested) return;
+    const doubled = natural20 && !next.heals;
+    const payload = asRoller(
+      next.heals
+        ? { expr: next.expr, kind: "heal", name: next.name, ...healTargets(next.source) }
+        : {
+            expr: doubled ? doubleDice(next.expr) : next.expr,
+            kind: "damage",
+            crit: doubled,
+            name: next.name,
+            ...aimFields(state, who, damageSource(next.source)),
+          },
+    );
+    offerDamage(logId, next.heals, () => {
+      void act("dice:roll", payload).then((res) => res.ok && latest.current.clearDamage(roller));
+    });
+  }
+
+  /** O dano já saiu: o campo de quem rolou volta vazio, para o próximo ataque não herdar este. */
+  function clearDamage(of: string) {
+    const kept = typed.current.get(of);
+    if (of !== lastRoller.current) return void (kept && typed.current.set(of, { ...kept, damage: "", heals: false }));
+    setCrit(false);
+    setDamage("");
+    chooseKind(false);
   }
 
   /** O dano (ou a cura) de um ataque da lista, sem passar pelo campo; depois de um 20 natural dele, já dobrado. */
@@ -446,8 +499,13 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     return who ? healAimFields(state, who, source) : aimFields(state, who, { ...source, element: "cura" });
   }
 
+  /** A rolagem com quem rola e quem vê, como o painel está agora. */
+  function asRoller(payload: ActionPayloads["dice:roll"]): ActionPayloads["dice:roll"] {
+    return { ...payload, hidden: gm && hidden, secret: !gm && secret, asId: gm && asId !== AS_MASTER ? asId : undefined };
+  }
+
   async function roll(payload: ActionPayloads["dice:roll"]) {
-    return act("dice:roll", { ...payload, hidden: gm && hidden, secret: !gm && secret, asId: gm && asId !== AS_MASTER ? asId : undefined });
+    return act("dice:roll", asRoller(payload));
   }
 
   /** Vantagem/desvantagem só faz sentido num único d20. */
@@ -458,6 +516,12 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     const n = Math.max(1, Math.trunc(Number(count)) || 1);
     const m = Math.trunc(Number(mod)) || 0;
     return buildExpr(dieMode(faces) === "normal" ? n : 1, faces, m);
+  }
+
+  /** O nome do dado no botão: "d20", ou "3d20+5" com a quantidade e o modificador ligados (B-106). */
+  function dieLabel(faces: number) {
+    const rolled = dieExpr(faces);
+    return rolled === `1d${faces}` ? `d${faces}` : rolled;
   }
 
   function rollDie(faces: number) {
@@ -478,24 +542,29 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     if (heal !== heals) keepAimFor(heal ? "heal" : "harm", state, who);
   }
 
+  /** O nome do ataque da ficha que está nos campos, se o bônus e o dano ainda são os dele. */
+  const sheetAttack = (bonus: number) =>
+    quickName && !quickName.spell && quickName.bonus === bonus && (damage === "" || damage === quickName.damage) ? quickName.name : undefined;
+
   async function rollAttack(e: FormEvent) {
     e.preventDefault();
     const m = Math.trunc(Number(attackMod)) || 0;
-    saveAttack({ mod: m, damage, heals, roller });
+    // O ataque da ficha, sem outro dano digitado: rola como o botão dele, e o dano dele vem depois.
+    if (quickName?.bonus === m && !damage.trim()) return quickAttack({ id: quickName.name, ...quickName }, quickName.spell);
+    saveAttack({ mod: m, damage, heals, roller, attack: sheetAttack(m) });
     // O mesmo ataque de novo, com o bônus dele no campo, continua com o nome no log (B-84).
     const source = quickName?.bonus === m ? quickName : undefined;
     const res = await roll({ expr: buildExpr(1, 20, m), mode, kind: "attack", name: source?.name, ...aimFields(state, who, source ?? { spell: false }) });
-    if (!res.ok) return;
-    // O estado novo chega antes do ack: dá para ver se foi 20 natural e já marcar o crítico.
-    const entry = useApp.getState().state?.log.find((l) => l.id === res.ids?.[0]);
-    setCrit(!!entry?.roll && naturalD20(entry.roll.terms) === 20);
+    // O dano só leva o nome e o efeito do ataque escolhido se o campo dele não mudou.
+    const same = quickName && quickName.damage === damage ? quickName : undefined;
+    if (res.ok) afterAttack(res.ids?.[0], { expr: damage, heals, name: same?.name, source: same ?? { spell: heals } });
   }
 
   /** O campo de dano, rolado como o seletor diz. A cura (B-67) sai sem crítico; o nome é o do ataque escolhido, se o campo não mudou. */
   async function rollDamage(e: FormEvent) {
     e.preventDefault();
     if (!damage.trim()) return;
-    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage, heals, roller });
+    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage, heals, roller, attack: sheetAttack(Math.trunc(Number(attackMod)) || 0) });
     const source = quickName && quickName.damage === damage ? quickName : undefined;
     const name = source?.name;
     const res = await roll(
@@ -508,7 +577,7 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     setCrit(false);
     setDamage("");
     chooseKind(false);
-    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "", roller });
+    saveAttack({ mod: Math.trunc(Number(attackMod)) || 0, damage: "", roller, attack: sheetAttack(Math.trunc(Number(attackMod)) || 0) });
   }
 
   // Os formulários (ataque, dano, dados livres) não mudam com a vida, o log ou a vez de ninguém: redesenhavam a cada
@@ -517,14 +586,19 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   // Quantidade e modificador valem para os dados soltos mesmo com as opções recolhidas: o botão diz o que está mudado.
   const dice = Math.trunc(Number(count)) || 1;
   const changed = [dice > 1 ? t("dice.moreCount", { n: dice }) : null, Number(mod) ? fmtMod(Math.trunc(Number(mod))) : null].filter(Boolean).join(", ");
-  const latest = useRef({ rollAttack, rollDamage, rollDie, rollExpr, chooseKind });
-  latest.current = { rollAttack, rollDamage, rollDie, rollExpr, chooseKind };
+  const latest = useRef({ rollAttack, rollDamage, rollDie, rollExpr, chooseKind, clearDamage });
+  latest.current = { rollAttack, rollDamage, rollDie, rollExpr, chooseKind, clearDamage };
+  // Mirar vem antes de atacar (B-71): com ataques da ficha à vista, o botão fica na linha deles, e não aqui embaixo.
+  const aimAbove = !floating && quick.length > 0;
+  // O botão diz qual ataque da ficha rola; com outro bônus digitado, é uma rolagem solta.
+  const attackLabel =
+    quickName && quickName.bonus === (Math.trunc(Number(attackMod)) || 0) ? t("dice.attackRoll", { name: quickName.name }) : t("dice.rollAttack");
   const forms = useMemo(
     () => (
       <>
         <Group justify="space-between" gap="xs" wrap="nowrap">
           <SectionTitle>{t("dice.attack")}</SectionTitle>
-          <AimButton />
+          {!aimAbove && <AimButton />}
         </Group>
         <Group component="form" gap="xs" wrap="nowrap" align="flex-end" onSubmit={(e) => void latest.current.rollAttack(e)}>
           <Tooltip label={t("dice.attackBonusTip")}>
@@ -542,8 +616,10 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
               aria-label={t("dice.attackBonus")}
             />
           </Tooltip>
-          <Button type="submit" style={{ flex: 1 }} disabled={blocked} leftSection={<DieIcon faces={20} size={18} />}>
-            {t("dice.rollAttack")}
+          <Button type="submit" style={{ flex: 1, minWidth: 0 }} disabled={blocked} title={attackLabel} leftSection={<DieIcon faces={20} size={18} />}>
+            <Text span inherit truncate>
+              {attackLabel}
+            </Text>
           </Button>
         </Group>
         <Tooltip label={t("dice.modeTip")}>
@@ -604,13 +680,10 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
         <Divider label={t("dice.free")} labelPosition="left" />
         <SimpleGrid cols={4} spacing={6} verticalSpacing={6}>
           {DICE.map((f) => (
-            <Tooltip
-              key={f}
-              label={t("dice.rollDie", { expr: `${Number(count) > 1 ? `${count}` : "1"}d${f}${Number(mod) ? ` ${Number(mod) > 0 ? "+" : ""}${mod}` : ""}` })}
-            >
+            <Tooltip key={f} label={t("dice.rollDie", { expr: dieExpr(f) })}>
               <UnstyledButton className={`die-btn${f === 20 ? " wide" : ""}`} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
                 <DieIcon faces={f} size={f === 20 ? 36 : 32} />
-                <span>d{f}</span>
+                <span data-changed={dieLabel(f) !== `d${f}` || undefined}>{dieLabel(f)}</span>
               </UnstyledButton>
             </Tooltip>
           ))}
@@ -673,7 +746,7 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
         </Collapse>
       </>
     ),
-    [t, gm, blocked, attackMod, mode, damage, heals, crit, count, mod, expr, hidden, secret, more, changed, floating],
+    [t, gm, blocked, attackMod, mode, damage, heals, crit, count, mod, expr, hidden, secret, more, changed, floating, aimAbove, attackLabel],
   );
   // Magia com acerto já escolhida: a barra do mapa aberto a mostra como os ataques, para o dano ficar à mão.
   const pickedSpell = quickName?.spell ? spells.find((s) => s.name === quickName.name && s.bonus !== undefined && s.damage) : undefined;
@@ -682,7 +755,7 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   return {
     ...{ t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, mode, setMode, hidden, setHidden, secret, setSecret },
     ...{ asking, setAsking, hasPlayers, myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, critOf: crit ? quickName?.name : undefined },
-    ...{ quickAttack, quickDamage, quickSaved, rollDie, dieExpr, changed, pickedSpell, forms },
+    ...{ quickAttack, quickDamage, quickSaved, rollDie, dieExpr, dieLabel, changed, pickedSpell, forms },
   };
 }
 
@@ -750,7 +823,10 @@ export function DicePanel({ state, inline = false }: { state: ClientState; inlin
 
       {who && quick.length > 0 && (
         <>
-          <SectionTitle>{t("dice.quickAttacks", { name: who.name })}</SectionTitle>
+          <Group justify="space-between" gap="xs" wrap="nowrap">
+            <SectionTitle>{t("dice.quickAttacks", { name: who.name })}</SectionTitle>
+            <AimButton />
+          </Group>
           <Stack gap={4}>
             {quick.slice(0, ATTACK_BUTTONS).map((item) => (
               <AttackRow key={item.id} item={item} dice={dice} />

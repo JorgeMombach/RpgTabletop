@@ -1,4 +1,5 @@
 import {
+  ANY_PLAYER,
   GEN_SOUNDS,
   LIMITS,
   WEATHERS,
@@ -27,6 +28,7 @@ import { addStorey, stepStorey, climbStair } from "../map/storeys/storeyActions"
 import { takeToStorey } from "../map/storeys/storeyTaking";
 import { storeyBeside, storeysToGo, waysFrom } from "../map/storeys/storeyList";
 import { viewStorey } from "../map/viewStorey";
+import { askRoll } from "../components/askRoll";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
 import { useCatalogs } from "../catalogs";
@@ -223,7 +225,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "view.fit": { run: () => map()?.fit() },
 
   // Com mais de um jogador, começa pelo primeiro: a faixa de cima troca de jogador.
-  "view.asPlayer": { when: ({ state }) => seatsOf(state).length > 0, run: ({ state }) => viewAs(seatsOf(state)[0].id) },
+  "view.asPlayer": { run: ({ state }) => viewAs(seatsOf(state)[0]?.id ?? ANY_PLAYER) },
   "view.storeyUp": { when: ({ state }) => !!storeyBeside(state, 1), run: () => stepStorey(1) },
   "view.storeyDown": { when: ({ state }) => !!storeyBeside(state, -1), run: () => stepStorey(-1) },
   "view.storeyAddAbove": { when: roomForStorey, run: () => void addStorey(false) },
@@ -241,6 +243,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "combat.reroll": { when: inCombat, run: () => void confirmRerollAll() },
   "combat.rollMobs": { when: (ctx) => !inCombat(ctx), run: () => void act("init:rollMobs", {}) },
   "combat.clearFallen": { when: ({ state }) => state.battle.mobs.some(isDown), run: () => void removeFallen() },
+  "combat.askRoll": { when: ({ state }) => state.players.some(({ role }) => role === "player"), run: askRoll },
   "combat.pass": {
     when: ({ state, gm }) => !gm && currentGroup(state).some((combatant) => combatant.ownerId === state.self.id),
     run: () => void act("combat:pass", {}),

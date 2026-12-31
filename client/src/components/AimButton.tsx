@@ -9,14 +9,14 @@ import { useApp } from "../store";
 import { showMobileTab } from "./mobileTab";
 
 /** Liga a mira; no celular, já leva ao mapa, onde se toca no alvo (B-84). */
-function startAiming() {
+export function startAiming() {
   toggleAiming();
   const { aiming, state } = useApp.getState();
   if (aiming && isMobileLayoutNow(state?.self.role === "gm")) showMobileTab("map");
 }
 
-/** Celular: com a mira ligada, o mapa diz quem está na mira e leva aos dados. */
-export function AimBar() {
+/** Com a mira ligada, o mapa diz o que fazer e quem já está nela (B-71); no celular, também leva aos dados (B-84). */
+export function AimBar({ compact }: { compact: boolean }) {
   const t = useT();
   const aiming = useApp((s) => s.aiming);
   const names = useAimNames();
@@ -24,24 +24,26 @@ export function AimBar() {
   return (
     <Paper className="map-hint top" px="md" py="sm" shadow="md">
       <Text size="sm" c="bronze.4" ta="center">
-        {names.length > 0 ? names.join(", ") : t("aim.tap")}
+        {compact ? (names.length > 0 ? names.join(", ") : t("aim.tap")) : names.length > 0 ? t("aim.clickMore", { names: names.join(", ") }) : t("aim.click")}
       </Text>
-      <Group justify="center" mt={6} gap="xs">
-        <Button size="compact-sm" variant="default" onClick={clearAim}>
-          {t("common.cancel")}
-        </Button>
-        {names.length > 0 && (
-          <Button
-            size="compact-sm"
-            onClick={() => {
-              useApp.setState({ aiming: false });
-              showMobileTab("dice");
-            }}
-          >
-            {t("dice.requestedGo")}
+      {compact && (
+        <Group justify="center" mt={6} gap="xs">
+          <Button size="compact-sm" variant="default" onClick={clearAim}>
+            {t("common.cancel")}
           </Button>
-        )}
-      </Group>
+          {names.length > 0 && (
+            <Button
+              size="compact-sm"
+              onClick={() => {
+                useApp.setState({ aiming: false });
+                showMobileTab("dice");
+              }}
+            >
+              {t("dice.requestedGo")}
+            </Button>
+          )}
+        </Group>
+      )}
     </Paper>
   );
 }
@@ -70,7 +72,7 @@ function useAimNames(): string[] {
 
 /**
  * Mira do ataque (B-30): liga a mira (o próximo clique num token ou numa área do mapa marca ou desmarca) e mostra o que está na mira,
- * com o × para limpar. Os alvos valem para as rolagens seguintes de ataque e dano, até o turno passar.
+ * no próprio botão (B-71), com o × para limpar. Os alvos valem para as rolagens seguintes de ataque e dano, até o turno passar.
  */
 export function AimButton() {
   const t = useT();
@@ -80,21 +82,28 @@ export function AimButton() {
   return (
     <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
       <Tooltip label={aiming ? t("aim.onTip") : t("aim.offTip")}>
-        <ActionIcon variant={aiming ? "filled" : "default"} size="input-sm" onClick={startAiming} aria-label={t("aim.button")} aria-pressed={aiming}>
-          <IconCrosshair size={18} />
-        </ActionIcon>
+        <Button
+          className="aim-btn"
+          data-aimed={label !== null || undefined}
+          variant={aiming ? "filled" : "default"}
+          size="compact-sm"
+          px={8}
+          leftSection={<IconCrosshair size={16} />}
+          onClick={startAiming}
+          aria-pressed={aiming}
+          aria-label={label ? `${t("aim.button")}: ${label}` : undefined}
+          title={names.length > 0 ? names.join(", ") : undefined}
+          style={{ minWidth: 0 }}
+        >
+          {label ?? t("aim.button")}
+        </Button>
       </Tooltip>
       {label && (
-        <>
-          <Text className="aim-name" size="xs" c="dimmed" truncate title={names.join(", ")} style={{ minWidth: 0 }}>
-            {label}
-          </Text>
-          <Tooltip label={`${t("aim.clear")}: ${names.join(", ")}`} multiline maw={260}>
-            <ActionIcon variant="subtle" color="gray" size="sm" onClick={clearAim} aria-label={t("aim.clear")}>
-              <IconX size={14} />
-            </ActionIcon>
-          </Tooltip>
-        </>
+        <Tooltip label={`${t("aim.clear")}: ${names.join(", ")}`} multiline maw={260}>
+          <ActionIcon variant="subtle" color="gray" size="sm" onClick={clearAim} aria-label={t("aim.clear")}>
+            <IconX size={14} />
+          </ActionIcon>
+        </Tooltip>
       )}
     </Group>
   );

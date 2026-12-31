@@ -1,13 +1,15 @@
 import { Button, Group } from "@mantine/core";
 import { ALLY_COLORS, type ClientState } from "@rpg/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { isMobileLayoutNow } from "../layout";
 import { toast } from "../notify";
-import { openSheet, select, useApp } from "../store";
+import { turnLocked } from "../format";
+import { openSheet, select, setPlacing, useApp } from "../store";
 import { readDraft } from "../formDraft";
 import { showMobileTab } from "./mobileTab";
+import { useNewAlly } from "./newAlly";
 import { CombatantForm } from "./CombatantForm";
 import { CombatantRow } from "./CombatantRow";
 import { Panel } from "./Panel";
@@ -20,10 +22,23 @@ import { downloadCharacters } from "../sheetFiles";
 /** Rascunho do personagem novo: recarregar a página volta com o formulário aberto (B-84). */
 const DRAFT_KEY = "ally";
 
+/** Volta a aba aberta para o começo: depois de criar o personagem, a ficha abria rolada na altura do formulário (B-71). */
+function scrollPaneToTop() {
+  // Um quadro depois: a ficha acabou de entrar no lugar do formulário.
+  requestAnimationFrame(() => document.querySelector("[data-mobile-pane]")?.scrollTo({ top: 0 }));
+}
+
 export function AlliesPanel({ state }: { state: ClientState }) {
   const selectedId = useApp((s) => s.selectedId);
   const [creating, setCreating] = useState(() => readDraft(DRAFT_KEY) !== null);
   const gm = state.self.role === "gm";
+  // *Ou crie você um personagem* (B-71): o pedido pode ter chegado antes de o painel aparecer.
+  const asked = useNewAlly((s) => s.asked);
+  useEffect(() => {
+    if (!asked) return;
+    useNewAlly.setState({ asked: false });
+    setCreating(true);
+  }, [asked]);
   // Conjurados (E21) não contam como o personagem do jogador.
   const hasOwn = state.allies.some((a) => a.ownerId === state.self.id && !a.summonerId);
   const t = useT();
@@ -79,18 +94,16 @@ export function AlliesPanel({ state }: { state: ClientState }) {
               const id = res.ids?.[0];
               if (id) {
                 select(id);
-                toast(
-                  {
-                    kind: "info",
-                    text: t("allies.createdHint", { name: v.name }),
-                    action: {
-                      label: t("allies.addAttacks"),
-                      onward: true,
-                      run: () => (isMobileLayoutNow(gm) ? showMobileTab("sheet") : openSheet(id, "attacks")),
-                    },
-                  },
-                  12_000,
-                );
+                scrollPaneToTop();
+                const addAttacks = {
+                  label: t("allies.addAttacks"),
+                  onward: true,
+                  run: () => (isMobileLayoutNow(gm) ? showMobileTab("sheet") : openSheet(id, "attacks")),
+                };
+                const place = { label: t("selected.onMap"), onward: true, run: () => setPlacing({ ids: [id] }) };
+                // Movimento travado fora da vez: o botão do *Selecionado* explica; aqui ele só seria recusado.
+                const next = turnLocked(state, "moveOnTurn") ? { action: addAttacks } : { action: place, other: addAttacks };
+                toast({ kind: "info", text: t("allies.createdHint", { name: v.name }), ...next }, 12_000);
               }
             }
             return res.ok;

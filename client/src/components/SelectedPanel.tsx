@@ -12,7 +12,6 @@ import {
   IconHeartBroken,
   IconHeartFilled,
   IconLock,
-  IconMapPin,
   IconPencil,
   IconPointer,
   IconTrash,
@@ -29,10 +28,9 @@ import { isPlaced } from "../combatants";
 import { allCombatants, currentGroup, fmtMod, turnLocked } from "../format";
 import { settleEdit, sheetDraftOf, sheetFieldsOf, sheetUpdateOf } from "../editMerge";
 import { useT } from "../i18n";
-import { cellAt, placeFor } from "../map/geometry";
 import { IS_MAC } from "../map/lasso";
 import { useMobileLayout } from "../layout";
-import { canOpenSheet, openSheet, select, setPlacing, unselect, useApp } from "../store";
+import { canOpenSheet, openSheet, select, unselect, useApp } from "../store";
 import { Abbr } from "./Abbr";
 import { AuraControl } from "./AuraControl";
 import { CombatantAvatar } from "./CombatantAvatar";
@@ -52,21 +50,8 @@ import { ResourceCounters, SheetTabs } from "./SheetTabs";
 import { SlotPips } from "./MagicSection";
 import { EmptyState } from "./EmptyState";
 import { Panel } from "./Panel";
+import { PlaceButton } from "./PlaceButton";
 import { TransferAllyModal } from "./TransferAllyModal";
-
-/**
- * Coloca o token na casa livre mais perto do centro da visão do mapa. O jogador entra perto de quem já está lá: o centro
- * da visão podia cair fora das paredes (B-84).
- */
-export function placeOnMap(state: ClientState, id: string) {
-  const { viewCenter } = useApp.getState();
-  const all = allCombatants(state);
-  const c = all.find((o) => o.id === id);
-  if (!c) return;
-  const party = state.allies.filter((ally) => ally.id !== id && ally.pos);
-  const near = state.self.role === "gm" ? undefined : (party.find((ally) => ally.ownerId === state.self.id) ?? party[0]);
-  void act("token:move", { id, pos: placeFor(c, near?.pos ?? cellAt(viewCenter, state.battle.map), all, state.battle) });
-}
 
 const PALETTE = { ally: ALLY_COLORS, mob: MOB_COLORS, npc: NPC_COLORS };
 
@@ -136,7 +121,6 @@ export function EditForm({ c, gm, onDone }: { c: Combatant; gm: boolean; onDone:
 export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Combatant; onSummon: () => void }) {
   const t = useT();
   const gm = state.self.role === "gm";
-  const mobile = useMobileLayout(gm);
   const [auraOpen, setAuraOpen] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   // Regras da mesa: em combate, fora da vez, o jogador não mexe no mapa nem invoca. `data-disabled`
@@ -156,8 +140,8 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
             </Tooltip>
           </Menu.Target>
           <Menu.Dropdown className="more-menu">
-            {/* em outro andar (B-88) chega sem a posição, mas está no mapa */}
-            {isPlaced(c) ? (
+            {/* em outro andar (B-88) chega sem a posição, mas está no mapa; fora dele, o `PlaceButton` está à vista */}
+            {isPlaced(c) && (
               <Menu.Item
                 leftSection={<IconArrowBarToDown size={14} />}
                 disabled={moveLocked}
@@ -165,16 +149,6 @@ export function MoreActions({ state, c, onSummon }: { state: ClientState; c: Com
                 onClick={() => act("token:move", { id: c.id, pos: null })}
               >
                 {t("selected.offMap")}
-              </Menu.Item>
-            ) : (
-              // Celular: troca para a aba Mapa e espera o toque onde ele entra.
-              <Menu.Item
-                leftSection={<IconMapPin size={14} />}
-                disabled={moveLocked}
-                title={moveLocked ? t("rules.moveLocked") : undefined}
-                onClick={() => (mobile ? setPlacing({ ids: [c.id], fromId: c.summonerId }) : placeOnMap(state, c.id))}
-              >
-                {t("selected.onMap")}
               </Menu.Item>
             )}
             {targets.length > 0 && (
@@ -408,6 +382,8 @@ export function SelectedPanel({ state }: { state: ClientState }) {
           )
         )}
       </Group>
+
+      {!quiet && <PlaceButton state={state} c={c} />}
 
       {summoning ? (
         <SummonForm summoner={c} templates={state.templates} onClose={() => setSummoningId(null)} />

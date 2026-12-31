@@ -1,6 +1,7 @@
 import { shareEqual, type ClientState } from "@rpg/shared";
 import { socket } from "./socket";
 import { act } from "./actions";
+import { rollRequested } from "./combatants";
 import { rollerName } from "./format";
 import { listNames, logText, t } from "./i18n";
 import { pushHits } from "./map/hits";
@@ -136,6 +137,9 @@ socket.on("disconnect", () => {
   useApp.setState({ connected: false, journalLoaded: false });
 });
 
+/** Tira da tela o aviso de "O mestre pediu…". */
+let hideRequest: (() => void) | null = null;
+
 /** Último pedido de reenvio da imagem do mapa: um por versão, e no máximo a cada 3 s. */
 let imageAsked = { version: -1, at: 0 };
 
@@ -190,8 +194,8 @@ socket.on("state:full", (incoming) => {
   }
   // Pedido de rolagem que acabou de chegar (B-84): com a coluna rolada até o log, o quadro no painel não se via.
   const { request } = state.battle.rolls;
-  if (request && !previous.battle.rolls.request && request.playerIds.includes(state.self.id))
-    toast(
+  if (request && !previous.battle.rolls.request && rollRequested(state))
+    hideRequest = toast(
       {
         kind: "info",
         text: t("dice.requested", { label: request.label }),
@@ -199,6 +203,11 @@ socket.on("state:full", (incoming) => {
       },
       20_000,
     );
+  // Já rolou, ou o mestre cancelou: o aviso sai junto (B-106).
+  if (!rollRequested(state)) {
+    hideRequest?.();
+    hideRequest = null;
+  }
   noticeDowned(previous, state);
   noticeDark(previous, state);
   const seen = new Set(previous.log.map((e) => e.id));
