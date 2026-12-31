@@ -16,6 +16,9 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ### Alterado
 
+- A primeira abertura da mesa ficou mais rápida para os jogadores, principalmente no celular: a página chega comprimida, com cerca de um terço do tamanho.
+- **App do mestre no Windows** abre em cerca de metade do tempo. Em troca, o arquivo para baixar fica maior (de 114 para 165 MB).
+- **Windows:** abrir o `.exe` com o app já aberto traz a mesa para a frente, em menos de 1 segundo; antes, um aviso pedia para fechar o app.
 - **Abas das colunas** redesenhadas: a escolhida acende na cor do tema.
 - **Coluna da direita** em duas abas: *Selecionado e dados* e *Chat e log*. Um ponto avisa quando chega algo no log.
 - **Iniciativa:** *Próximo turno* é o botão principal. *Turno anterior*, *Atrasar*, *Iniciativa de novo* e *Encerrar o combate* foram para o menu de três pontos ao lado; o de cada linha guarda rolar de novo, subir e descer.

@@ -58,7 +58,7 @@ jobs:
           echo "name=$(basename "$file")" >> "$GITHUB_OUTPUT"
           size=$(( $(wc -c < "$file") / 1024 / 1024 ))
           echo "$(basename "$file"): ${size} MB" | tee -a "$GITHUB_STEP_SUMMARY"
-          # Windows deu ~106 MB: quase tudo é o Electron (Chromium + Node).
+          # Windows deu ~157 MB (portátil em zip, que abre mais rápido): quase tudo é o Electron (Chromium + Node).
           test "$size" -le 200
 
       - name: Teste de fumaça (--server-only, sem node_modules)
@@ -80,6 +80,8 @@ jobs:
           done
           echo
           if ! curl -fsS http://localhost:3999/ | grep -q '<div id="root">'; then ok=0; fi
+          # o build deixou os .gz prontos (B-107)
+          if ! curl -fsS -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3999/ | grep -qi '^content-encoding: gzip'; then ok=0; fi
           if ! curl -fsS "http://localhost:3999/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'; then ok=0; fi
           cat app.log
           kill "$pid" 2>/dev/null || true
