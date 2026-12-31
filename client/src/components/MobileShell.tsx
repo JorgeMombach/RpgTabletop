@@ -7,6 +7,7 @@ import { useT, type MessageKey } from "../i18n";
 import { setLayoutChoice } from "../layout";
 import { leave } from "../session";
 import { select, useApp } from "../store";
+import { rollRequested } from "../combatants";
 import { Logo } from "./Logo";
 import { DiceOverlay } from "./DiceOverlay";
 import { HandoutButton, HandoutModal } from "./Handout";
@@ -48,11 +49,11 @@ export function MobileShell({ state }: { state: ClientState }) {
   const tab = useMobileTab((mobileTab) => mobileTab.tab);
   const [about, setAbout] = useState(false);
   const me = state.self.id;
-  const { combat, rolls } = state.battle;
+  const { combat } = state.battle;
   const currentId = combat.active ? combat.order[combat.turnIndex] : null;
   const current = state.allies.find((a) => a.id === currentId);
   const myTurn = !!current && current.ownerId === me;
-  const requested = !!rolls.request && rolls.request.playerIds.includes(me) && !rolls.request.done.includes(me);
+  const requested = rollRequested(state);
   const mine = state.allies.find((a) => a.ownerId === me && !a.summonerId);
 
   const open = showMobileTab;

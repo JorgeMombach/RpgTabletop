@@ -196,6 +196,7 @@ export const COMMANDS = [
   { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true, covers: ["init:rerollAll"] },
   { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true, covers: ["init:rollMobs"] },
   { id: "combat.clearFallen", label: "cmd.clearFallen", group: "combat", gm: true, covers: ["mob:remove"] },
+  { id: "combat.askRoll", label: "dice.ask", words: "words.askRoll", group: "combat", gm: true, covers: ["roll:request", "roll:cancel"] },
   { id: "combat.pass", label: "turn.pass", group: "combat", covers: ["combat:pass"] },
 
   // Geral.

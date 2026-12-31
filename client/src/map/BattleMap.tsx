@@ -731,7 +731,13 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       left = now;
       setMapLeft(now);
       setSize({ width: entry.contentRect.width, height: entry.contentRect.height });
-      if (moved !== 0) setView((v) => ({ ...v, x: v.x - moved }));
+      if (moved !== 0)
+        setView((v) => {
+          const beside = { ...v, x: v.x - moved };
+          // Só a coluna andou: para quem não mexeu no mapa, o enquadramento continua sendo o último.
+          if (v === fittedView.current) fittedView.current = beside;
+          return beside;
+        });
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -1037,6 +1043,24 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const latestFit = useRef(fit);
   latestFit.current = fit;
   const measured = size.width > 0;
+  // A janela mudou de tamanho (B-106): enquadra de novo quando ela para, só se a pessoa não mexeu na visão.
+  useEffect(() => {
+    if (bigScreen || photoArea) return;
+    let settle = 0;
+    const onResize = () => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => {
+        if (!fittedView.current || views.latest() !== fittedView.current) return;
+        measureCovered.current();
+        latestFit.current();
+      }, 150);
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.clearTimeout(settle);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [bigScreen, photoArea, views]);
   useEffect(() => {
     if (!measured || bigScreen) return;
     let frame = requestAnimationFrame(() => {

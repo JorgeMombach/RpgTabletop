@@ -6,10 +6,12 @@ import { create } from "zustand";
 import { act } from "../actions";
 import { placeNewAt } from "../commands";
 import { confirmAction } from "../confirm";
+import { unplacedMobs } from "../combatants";
 import { fmtMod } from "../format";
 import { t, useLang, useT } from "../i18n";
 import { toast } from "../notify";
-import { setPlacing } from "../store";
+import { setPlacing, useApp } from "../store";
+import { PlaceMobs } from "./PlaceMobs";
 import { Abbr } from "./Abbr";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { CombatantForm } from "./CombatantForm";
@@ -76,6 +78,7 @@ export function BestiaryPanel({ templates }: { templates: MobTemplate[] }) {
       anchor="bestiary"
       aside={tab === "mine" && mode.kind === "none" && <BestiaryActions setMode={setMode} templates={templates} />}
     >
+      <Unplaced />
       <TabSwitch tab={tab} setTab={setTab} count={templates.length} />
       {tab === "mine" ? (
         <BestiaryBody templates={templates} mode={mode} setMode={setMode} />
@@ -84,6 +87,12 @@ export function BestiaryPanel({ templates }: { templates: MobTemplate[] }) {
       )}
     </Panel>
   );
+}
+
+/** Os que entraram na luta e ficaram fora do mapa: em *Preparar*, a lista *Mobs* não está à vista. */
+function Unplaced() {
+  const mobs = useApp(({ state }) => state?.battle.mobs);
+  return <PlaceMobs mobs={unplacedMobs(mobs ?? [])} />;
 }
 
 /** Abas do bestiário (Passo 12): os modelos do mestre e o catálogo embutido. */

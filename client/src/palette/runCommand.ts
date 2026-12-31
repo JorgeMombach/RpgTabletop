@@ -27,6 +27,7 @@ import { addStorey, stepStorey, climbStair } from "../map/storeys/storeyActions"
 import { takeToStorey } from "../map/storeys/storeyTaking";
 import { storeyBeside, storeysToGo, waysFrom } from "../map/storeys/storeyList";
 import { viewStorey } from "../map/viewStorey";
+import { askRoll } from "../components/askRoll";
 import { currentGmMode, openGmPanel, setGmMode } from "../components/gmMode";
 import { openBuildDock, openFrameOptions } from "../components/BuildPanel";
 import { useCatalogs } from "../catalogs";
@@ -241,6 +242,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "combat.reroll": { when: inCombat, run: () => void confirmRerollAll() },
   "combat.rollMobs": { when: (ctx) => !inCombat(ctx), run: () => void act("init:rollMobs", {}) },
   "combat.clearFallen": { when: ({ state }) => state.battle.mobs.some(isDown), run: () => void removeFallen() },
+  "combat.askRoll": { when: ({ state }) => state.players.some(({ role }) => role === "player"), run: askRoll },
   "combat.pass": {
     when: ({ state, gm }) => !gm && currentGroup(state).some((combatant) => combatant.ownerId === state.self.id),
     run: () => void act("combat:pass", {}),

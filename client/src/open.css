@@ -334,6 +334,41 @@
   color: var(--mantine-color-bronze-3);
 }
 
+.pennant-window {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/* Quantos da ordem não couberam deste lado: um clique leva até eles. */
+.pennant-hidden {
+  position: absolute;
+  top: 26px;
+  z-index: 1;
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--mantine-color-bronze-6);
+  border-radius: var(--mantine-radius-sm);
+  background: var(--float-bg);
+  color: var(--mantine-color-bronze-3);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pennant-hidden[data-side="start"] {
+  left: 0;
+}
+
+.pennant-hidden[data-side="end"] {
+  right: 0;
+}
+
+.pennant-hidden:hover {
+  border-color: var(--mantine-color-bronze-4);
+}
+
 .pennant-rail {
   position: relative;
   display: flex;
@@ -865,6 +900,16 @@
   padding: 2px 3px;
   font-size: 12px;
   line-height: 1;
+}
+
+/* Quantidade ou modificador ligados: o botão diz o que rola. */
+:is(.action-die, .die-btn) [data-changed] {
+  color: var(--mantine-color-bronze-4);
+  white-space: nowrap;
+}
+
+.action-die [data-changed] {
+  letter-spacing: -0.03em;
 }
 
 .action-die:not(:disabled):hover .die {

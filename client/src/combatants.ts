@@ -25,3 +25,29 @@ export function turnLocked(state: ClientState, rule: keyof TableRules): boolean 
   if (state.self.role === "gm" || !state.rules[rule] || !state.battle.combat.active) return false;
   return !currentGroup(state).some((c) => c.ownerId === state.self.id);
 }
+
+/** Caído: vida zerada (ou, para o jogador, que não recebe a vida de mob/NPC, a marca `down`). */
+export function isDown(c: Pick<CombatantView, "hp" | "down">): boolean {
+  return c.hp !== undefined ? c.hp <= 0 : c.down === true;
+}
+
+/** Por quem um grupo de mobs iguais responde no clique da ordem: o primeiro de pé e no mapa, não um caído (B-106). */
+export function leadOf(members: CombatantView[]): CombatantView {
+  return members.find((member) => member.pos && !isDown(member)) ?? members.find(({ pos }) => pos) ?? members[0];
+}
+
+/** Quem age pelo grupo da vez: o escolhido no mapa, se é do grupo; senão, o primeiro de pé (B-106). */
+export function actorOf(group: CombatantView[], selectedId: string | null): CombatantView | undefined {
+  return group.find(({ id }) => id === selectedId) ?? group.find((member) => !isDown(member)) ?? group[0];
+}
+
+/** Mobs que ficaram fora do mapa e, por isso, fora da iniciativa. Oculto e caído não contam: é de propósito. */
+export function unplacedMobs(mobs: CombatantView[]): CombatantView[] {
+  return mobs.filter((mob) => !isPlaced(mob) && !mob.hidden && !isDown(mob));
+}
+
+/** O mestre pediu uma rolagem a esta pessoa, e ela ainda não rolou. */
+export function rollRequested({ self, battle }: Pick<ClientState, "self" | "battle">): boolean {
+  const { request } = battle.rolls;
+  return !!request && request.playerIds.includes(self.id) && !request.done.includes(self.id);
+}

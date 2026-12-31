@@ -41,6 +41,8 @@ import { allCombatants, fmtMod, playerLabel } from "../format";
 import { goToLog } from "../logSight";
 import { offerDamage } from "../pendingNotice";
 import { useApp } from "../store";
+import { actorOf, currentGroup } from "../combatants";
+import { useAskRoll } from "./askRoll";
 import { Abbr } from "./Abbr";
 import { Panel } from "./Panel";
 import { rollLock, rollWaiting } from "../rollLock";
@@ -325,6 +327,12 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   const [crit, setCrit] = useState(false);
   const [more, setMore] = useState(false);
   const [asking, setAsking] = useState(false);
+  const asked = useAskRoll((ask) => ask.asked);
+  useEffect(() => {
+    if (!asked || !gm) return;
+    setAsking(true);
+    useAskRoll.setState({ asked: false });
+  }, [asked, gm]);
   // Mestre rola atrás do escudo por padrão (SPEC E16); desmarca para mostrar.
   const [hidden, setHidden] = useState(gm);
   // Jogador: rolagem às cegas, só o mestre vê o resultado (Passo 6).
@@ -340,7 +348,8 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   const asKey = turnFirst && combat.active ? String(combat.turn) : `${combat.turn}:${selectedId ?? ""}`;
   const [asChoice, setAsChoice] = useState<{ key: string; id: string } | null>(null);
 
-  const current = combat.active ? allCombatants(state).find((c) => c.id === combat.order[combat.turnIndex]) : undefined;
+  // Num grupo de iguais, quem age é o escolhido no mapa ou o primeiro de pé.
+  const current = actorOf(currentGroup(state), selectedId);
   const side = gm ? gmSide(state) : [];
   // "Rolar como" (E26): o combatente selecionado do lado do mestre; senão, o da vez; senão, Mestre.
   const picked = side.find((c) => c.id === selectedId)?.id;
@@ -509,6 +518,12 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
     return buildExpr(dieMode(faces) === "normal" ? n : 1, faces, m);
   }
 
+  /** O nome do dado no botão: "d20", ou "3d20+5" com a quantidade e o modificador ligados (B-106). */
+  function dieLabel(faces: number) {
+    const rolled = dieExpr(faces);
+    return rolled === `1d${faces}` ? `d${faces}` : rolled;
+  }
+
   function rollDie(faces: number) {
     void roll({ expr: dieExpr(faces), mode: dieMode(faces) });
   }
@@ -665,13 +680,10 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
         <Divider label={t("dice.free")} labelPosition="left" />
         <SimpleGrid cols={4} spacing={6} verticalSpacing={6}>
           {DICE.map((f) => (
-            <Tooltip
-              key={f}
-              label={t("dice.rollDie", { expr: `${Number(count) > 1 ? `${count}` : "1"}d${f}${Number(mod) ? ` ${Number(mod) > 0 ? "+" : ""}${mod}` : ""}` })}
-            >
+            <Tooltip key={f} label={t("dice.rollDie", { expr: dieExpr(f) })}>
               <UnstyledButton className={`die-btn${f === 20 ? " wide" : ""}`} disabled={blocked} onClick={() => latest.current.rollDie(f)}>
                 <DieIcon faces={f} size={f === 20 ? 36 : 32} />
-                <span>d{f}</span>
+                <span data-changed={dieLabel(f) !== `d${f}` || undefined}>{dieLabel(f)}</span>
               </UnstyledButton>
             </Tooltip>
           ))}
@@ -743,7 +755,7 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
   return {
     ...{ t, gm, combat, outside, side, asId, setAs, turnOf, who, quick, spells, savedRolls, mode, setMode, hidden, setHidden, secret, setSecret },
     ...{ asking, setAsking, hasPlayers, myTurn, requested, reactionOpen, reactionUsed, waiting, blocked, critOf: crit ? quickName?.name : undefined },
-    ...{ quickAttack, quickDamage, quickSaved, rollDie, dieExpr, changed, pickedSpell, forms },
+    ...{ quickAttack, quickDamage, quickSaved, rollDie, dieExpr, dieLabel, changed, pickedSpell, forms },
   };
 }
 

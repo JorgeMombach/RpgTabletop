@@ -43,11 +43,18 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Celular, jogador:** uma faixa no topo diz o que falta e já traz o botão: *Rolar iniciativa*, em qualquer aba e mesmo antes de o combate começar, e *Colocar no mapa*, enquanto o personagem está fora dele.
 - **Celular, na sua vez:** *Atacar* e *Passar a vez* no pé do mapa.
 - **Rolar ataque** já vem com o primeiro ataque da ficha, bônus incluído, e o botão diz qual é: *Atacar com Arco curto*. Outro bônus digitado volta a ser uma rolagem solta.
+- **Dados livres:** com quantidade ou modificador ligados, o próprio botão diz o que vai rolar: *3d20+5*.
+- **Pedir rolagem** está na busca (Ctrl+K), nas duas disposições.
+- **Reforços:** enquanto houver inimigo fora do mapa, *Iniciativa* e *Bestiário* mostram *Colocar no mapa* com quantos faltam; cada clique no mapa põe um.
+- **Mapa aberto:** numa ordem comprida, cada ponta dos estandartes diz quantos ficaram de fora, e o clique leva até eles.
+- O mapa se enquadra de novo quando a janela muda de tamanho, se você não tiver mexido nele.
 - **Celular:** ataques, valor da iniciativa e *Ação*, *Movimento* e *Reação* do tamanho do dedo; a ficha abre no começo depois de criar o personagem.
 - No cadastro, tocar no bônus de iniciativa seleciona o zero, e digitar 2 não vira mais 02.
 
 ### Corrigido
 
+- **Inimigos iguais:** com o primeiro do grupo caído, a ordem e a vez passam para o seguinte de pé. Escolher um do grupo no mapa faz ele agir.
+- O aviso *O mestre pediu…* some quando você rola ou quando o mestre cancela o pedido.
 - Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
 - A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
 

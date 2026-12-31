@@ -10,7 +10,9 @@ Primeira rodada do circuito `aparencia`: os quatro temas e as duas disposições
 - **Achados:** 8 bugs apontados. 7 confirmados e 1 de propósito. Nenhum trava, nenhum vazamento para a jogadora, nenhum erro no console e nenhum texto ilegível notado.
 - **Gasto do agente:** 114 mil tokens, 125 chamadas, 21 minutos.
 
-**Corrigidos em 2026-12-30:** os 7 bugs e o primeiro fluxo confuso (dano em *Colunas*), com os passos repetidos na tela. Testes em `server/test/open-qa.test.ts`. O resto dos fluxos e as melhorias ficam para decidir.
+**Corrigidos em 2026-12-30:** os 7 bugs e o primeiro fluxo confuso (dano em *Colunas*), com os passos repetidos na tela. Testes em `server/test/open-qa.test.ts`.
+
+**Corrigidos em 2026-12-31:** os outros quatro fluxos confusos e as quatro melhorias, a pedido do dono, conferidos na tela. Testes em `server/test/qa-flows.test.ts`.
 
 As fotos ficam em `.dev/qa/2026-12-30-aparencia/` (fora do Git).
 
