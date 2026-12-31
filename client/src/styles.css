@@ -1858,6 +1858,37 @@ body:not(:has(.mobile-shell)) .battle-map:has(.storeys):not(:has(.storey-switch)
   border-bottom: 1px solid var(--mantine-color-dark-4);
 }
 
+/* O que falta o jogador fazer (B-71): em qualquer aba. */
+.mobile-need {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bar-bg);
+  border-bottom: 1px solid var(--mantine-color-bronze-7);
+}
+
+/* Atacar e passar a vez no pé do mapa (B-71), ao alcance do polegar. */
+.map-turn {
+  position: absolute;
+  inset: auto 8px 8px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  max-width: 460px;
+  margin-inline: auto;
+}
+
+/* O convite do tutorial mora no mesmo canto: fica acima dos botões. */
+.mobile-map:has(.map-turn) .tour-offer {
+  bottom: 68px;
+}
+
+.map-turn > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .mobile-top {
   height: 48px;
   padding-top: env(safe-area-inset-top);
@@ -4194,6 +4225,11 @@ button[data-disabled] > .ability-cell {
   body:has(.mobile-shell) .mantine-Notifications-root[data-position^="bottom"] {
     bottom: calc(68px + env(safe-area-inset-bottom));
   }
+
+  /* Na vez, o aviso sobe: *Passar a vez* fica no pé do mapa. */
+  body:has(.map-turn) .mantine-Notifications-root[data-position^="bottom"] {
+    bottom: calc(124px + env(safe-area-inset-bottom));
+  }
 }
 
 /* Os avisos do rodapé saem de cima da lista de andares (usePickerHeight.ts). */
@@ -4787,6 +4823,17 @@ body:has(.map-zoom) .tour-offer {
 
     & .panel-toggle {
       min-height: 40px;
+    }
+
+    /* Os botões da luta (B-71): ataques, valor da iniciativa e ações gastas. */
+    & .attack-row :is(.attack-btn, .action-halves > button),
+    & .init-value {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    & .mantine-Chip-root {
+      --chip-size-xs: 36px;
     }
 
     & .palette-row {

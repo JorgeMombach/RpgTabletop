@@ -2784,6 +2784,7 @@ export const ptBR = {
   "top.leaveTip": "Sair da sessão ou trocar de nome. Ao voltar, você reencontra o seu personagem.",
 
   // Celular e tablet (E23)
+  "mobile.attack": "Atacar",
   "mobile.tab.map": "Mapa",
   "mobile.tab.sheet": "Ficha",
   "mobile.tab.dice": "Dados",

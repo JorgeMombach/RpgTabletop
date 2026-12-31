@@ -22,6 +22,12 @@ import { downloadCharacters } from "../sheetFiles";
 /** Rascunho do personagem novo: recarregar a página volta com o formulário aberto (B-84). */
 const DRAFT_KEY = "ally";
 
+/** Volta a aba aberta para o começo: depois de criar o personagem, a ficha abria rolada na altura do formulário (B-71). */
+function scrollPaneToTop() {
+  // Um quadro depois: a ficha acabou de entrar no lugar do formulário.
+  requestAnimationFrame(() => document.querySelector("[data-mobile-pane]")?.scrollTo({ top: 0 }));
+}
+
 export function AlliesPanel({ state }: { state: ClientState }) {
   const selectedId = useApp((s) => s.selectedId);
   const [creating, setCreating] = useState(() => readDraft(DRAFT_KEY) !== null);
@@ -88,6 +94,7 @@ export function AlliesPanel({ state }: { state: ClientState }) {
               const id = res.ids?.[0];
               if (id) {
                 select(id);
+                scrollPaneToTop();
                 const addAttacks = {
                   label: t("allies.addAttacks"),
                   onward: true,

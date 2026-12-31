@@ -17,6 +17,7 @@ import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
 import { AboutModal } from "./About";
 import { Memo } from "./shellParts";
+import { MapTurnBar, PlayerNeedBar } from "./MobileNext";
 import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
@@ -133,17 +134,18 @@ export function MobileShell({ state }: { state: ClientState }) {
             <Memo.TurnStatus state={state} />
           </div>
         )}
+        <PlayerNeedBar state={state} />
       </div>
 
       <main className="mobile-content">
         <div className={`mobile-map ${tab === "map" ? "" : "hidden"}`} data-tour="map">
           <BattleMap state={state} compact offscreen={tab !== "map"} />
+          {tab === "map" && <MapTurnBar state={state} />}
           <TourOffer gm={false} />
         </div>
         {tab === "sheet" && (
           <Pane>
             {/* Sem ninguém escolhido (ainda sem personagem), o painel vazio só ocuparia a tela. */}
-            <Memo.JoinFightBanner state={state} />
             {selectedId && <Memo.SelectedPanel state={state} />}
             <Memo.AlliesPanel state={state} />
           </Pane>
@@ -198,5 +200,9 @@ export function MobileShell({ state }: { state: ClientState }) {
 }
 
 function Pane({ children }: { children: ReactNode }) {
-  return <div className="mobile-pane">{children}</div>;
+  return (
+    <div className="mobile-pane" data-mobile-pane>
+      {children}
+    </div>
+  );
 }

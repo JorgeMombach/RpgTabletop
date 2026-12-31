@@ -9,7 +9,7 @@ import { useApp } from "../store";
 import { showMobileTab } from "./mobileTab";
 
 /** Liga a mira; no celular, já leva ao mapa, onde se toca no alvo (B-84). */
-function startAiming() {
+export function startAiming() {
   toggleAiming();
   const { aiming, state } = useApp.getState();
   if (aiming && isMobileLayoutNow(state?.self.role === "gm")) showMobileTab("map");

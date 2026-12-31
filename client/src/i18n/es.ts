@@ -2800,6 +2800,7 @@ export const es: Partial<Messages> = {
   "top.leave": "Salir",
   "top.leaveTip": "Salir de la sesión o cambiar de nombre. Al volver, tu personaje te espera.",
 
+  "mobile.attack": "Atacar",
   "mobile.tab.map": "Mapa",
   "mobile.tab.sheet": "Ficha",
   "mobile.tab.dice": "Dados",

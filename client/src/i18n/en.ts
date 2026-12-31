@@ -2785,6 +2785,7 @@ export const en: Partial<Messages> = {
   "top.leave": "Leave",
   "top.leaveTip": "Leave the session or change your name. When you come back, your character is waiting.",
 
+  "mobile.attack": "Attack",
   "mobile.tab.map": "Map",
   "mobile.tab.sheet": "Sheet",
   "mobile.tab.dice": "Dice",
