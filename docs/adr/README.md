@@ -37,3 +37,4 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-31 — Git Flow, e publicação por ambiente (dev e prod)](ADR-31-git-flow-e-cd-por-ambiente.md)
 - [ADR-32 — Disposição da tela: colunas ou mapa aberto](ADR-32-disposicao-da-tela.md)
 - [ADR-33 — Temas da interface por variáveis de CSS](ADR-33-temas-por-variaveis-de-css.md)
+- [ADR-34 — Numeração 0.x até o app começar a ser vendido](ADR-34-numeracao-0-x-ate-comecar-a-vender.md)

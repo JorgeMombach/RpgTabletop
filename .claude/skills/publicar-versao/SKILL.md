@@ -10,7 +10,7 @@ Versão nova na `master` publica sozinha (ADR-31). Passo a passo para pessoas, c
 ## Preparar (na branch que vai para a `master`: `develop`, `release/X.Y.Z` ou `hotfix/…`)
 
 1. Conferir que o `[Não lançado]` do CHANGELOG diz tudo que o usuário percebe (o comando recusa se estiver vazio).
-2. `npm run versao`: escolhe o número (`hotfix/*` → PATCH; `release/X.Y.Z` → o do nome; outras → MINOR se há *Adicionado*, *Alterado* ou *Removido*, senão PATCH) e atualiza `package.json`, lock e CHANGELOG (seção, data e links). À mão: `npm run versao correcao | novidade | quebra | X.Y.Z`.
+2. `npm run versao`: escolhe o número (`hotfix/*` → PATCH; `release/X.Y.Z` → o do nome; outras → MINOR se há *Adicionado*, *Alterado* ou *Removido*, senão PATCH) e atualiza `package.json`, lock e CHANGELOG (seção, data e links). À mão: `npm run versao correcao | novidade | X.Y.Z`. **Numeração 0.x (ADR-34):** da 2.28.0 vai para a **0.29.0**; 1.x e 2.x são a numeração antiga e contam como mais velhas; a 1.0.0 é recusada até o dono decidir (as tags `v1.0.0` e `v1.1.0` já existem).
 3. README: linha nova na tabela *Status* (`✅ vX.Y.Z`). SPEC: seção `### X.Y.Z — …` com o que a versão decidiu (como as anteriores).
 4. Backlog: itens `feito (vX.Y.Z)` saem de `docs/backlog.md` para `docs/historico/` (um arquivo por versão ou acrescentados ao último). O roteiro `docs/testes/X.Y.md` fica; a próxima versão começa o seu.
 5. Conferir: `npm run typecheck`, `npm test`, `npm run build` (e `npm run package` se tocou empacotamento).

@@ -3,7 +3,8 @@
 //     hotfix/*       correção (2.27.0 → 2.27.1)
 //     release/X.Y.Z  o número do nome da branch
 //     outras         novidade se o CHANGELOG tem Adicionado, Alterado ou Removido; senão, correção
-//     Para escolher à mão: npm run versao correcao | novidade | quebra | X.Y.Z
+//     Para escolher à mão: npm run versao correcao | novidade | X.Y.Z
+//     A numeração voltou para 0.x depois da 2.28.0 (ADR-34): a partir dela, a próxima é sempre a 0.29.0
 //   node scripts/versao.ts dev <branch> <execução> <commit>
 //                                   → só no CD de dev: grava a versão de teste (2.28.0-dev.57.g1a2b3c4), sem mexer no CHANGELOG
 //   node scripts/versao.ts pr <branch> <fork: true|false>
@@ -31,7 +32,13 @@ function requireVersion(version: string): VersionParts {
   return parts;
 }
 
+/** 1.x e 2.x saíram antes de a numeração voltar para 0.x (ADR-34): contam como mais velhas que qualquer 0.x. */
+function isOldNumbering([major]: VersionParts): boolean {
+  return major === 1 || major === 2;
+}
+
 function compareVersions(left: VersionParts, right: VersionParts): number {
+  if (isOldNumbering(left) !== isOldNumbering(right)) return isOldNumbering(left) ? -1 : 1;
   return left[0] - right[0] || left[1] - right[1] || left[2] - right[2];
 }
 
@@ -55,12 +62,16 @@ export function resolveNextVersion(input: { currentVersion: string; branch: stri
   const current = requireVersion(input.currentVersion);
   const [major, minor, patch] = current;
   const request = input.requested ?? requestFromBranch(input.branch, input.changelog);
+  if (request === "quebra") {
+    throw new Error("Antes da 1.0.0, mudança que quebra algo sai como novidade. A 1.0.0 é decisão do dono e pede renomear as tags antigas (ADR-34).");
+  }
+  if (isOldNumbering(current) && (request === "correcao" || request === "novidade")) return `0.${minor + 1}.0`;
   if (request === "correcao") return `${major}.${minor}.${patch + 1}`;
   if (request === "novidade") return `${major}.${minor + 1}.0`;
-  if (request === "quebra") return `${major + 1}.0.0`;
 
   const chosen = parseVersion(request);
-  if (!chosen) throw new Error(`Não entendi "${request}". Use correcao, novidade, quebra ou X.Y.Z.`);
+  if (!chosen) throw new Error(`Não entendi "${request}". Use correcao, novidade ou X.Y.Z.`);
+  if (isOldNumbering(chosen)) throw new Error(`A versão ${request} é da numeração antiga: agora é 0.x (ADR-34).`);
   if (compareVersions(chosen, current) <= 0) throw new Error(`A versão ${request} precisa ser maior que a atual (${input.currentVersion}).`);
   return request;
 }

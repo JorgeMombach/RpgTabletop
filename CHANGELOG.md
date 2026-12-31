@@ -2,9 +2,16 @@
 
 Mudanças de cada versão do Jamal's Tabletop (antes chamado Simulador de Encontros). Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+**A numeração voltou para 0.x:** depois da 2.28.0 vem a 0.29.0, porque o app ainda está em alfa. As versões 1.x e 2.x, mais abaixo, são as mais antigas.
+
 A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *Não lançado*; quem as move para a versão nova é o comando `npm run versao` ([docs/git-flow.md](docs/git-flow.md)).
 
 ## [Não lançado]
+
+### Alterado
+
+- **Número da versão:** o app volta para 0.x enquanto está em alfa. Esta versão é mais nova que a 2.28.0, e os arquivos salvos nas anteriores continuam abrindo.
+- **Nome mais curto nos arquivos para baixar:** `jamals-tabletop-0.29.0.exe` no Windows, `.AppImage` no Linux e `.dmg` no Mac, sem o sistema no nome.
 
 ## [2.28.0] - 2026-12-31
 
