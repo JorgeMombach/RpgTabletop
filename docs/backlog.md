@@ -26,7 +26,22 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.29**, com itens a escolher pelo dono, depois da 2.28.0, fechada em 2026-12-31 (itens em [historico/backlog-2.28.md](historico/backlog-2.28.md)). Entram nela as correções que saírem do teste do dono na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.29**, com itens a escolher pelo dono, depois da 2.28.0, fechada em 2026-12-31 (itens em [historico/backlog-2.28.md](historico/backlog-2.28.md)). Entram nela as correções que saírem do teste do dono na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. O próximo é o B-03 (instalador e aviso de versão nova), em fases. A B-73 (salvamento automático) vem depois dele. **A ordem no arquivo é a prioridade**, não o número.
+
+### B-03 — Instalador, aviso de versão nova e repositório público (G) · pronto para fazer (desenho aprovado em 2026-12-31; começar pela fase 1)
+- **Por quê (dono, 2026-12-31):** saber quando há versão nova e atualizar sem baixar tudo à mão, abrir mais rápido e poder fechar o repositório do código sem deixar ninguém sem download.
+- **Fases** (cada uma é uma sessão e uma branch; detalhes e *Pronto quando* em [design/instalador.md](design/instalador.md)):
+  1. Compactar o servidor no build (P).
+  2. Configurações do mestre em arquivo próprio (P).
+  3. Repositório público com os apps e o README de uso (M). Precisa do dono: criar o repositório e a chave.
+  4. Aviso de versão nova nos três sistemas (M). Só depois da 3.
+  5. Instalador DEV para Windows, em fluxo próprio (M).
+  6. Instalador de produção (P). Só com o aceite do dono depois da 5.
+- **Decidido:** sem certificado pago; instalador só no Windows; o portátil continua e só avisa, com link; o CI/CD de hoje não muda.
+- **Pronto quando:** o mestre no Windows atualiza de uma versão para outra pelo próprio app, e os outros são avisados.
+- **Testes:** os de cada fase; no fim, atualizar de verdade entre duas versões, com mesa aberta e com a internet caindo.
+- **Onde mexer:** `scripts/build.mjs`, `scripts/package.mjs`, `desktop/`, `client/src/sessionFile.ts`, `.github/workflows/` (só arquivos novos); skill `publicar-versao`; [ADR-18](adr/ADR-18-app-do-mestre-com-electron.md) e [ADR-31](adr/ADR-31-git-flow-e-cd-por-ambiente.md). A fase 3 pede ADR novo.
+- **Notas:** em aberto, a numeração a partir de 0.x: se o dono quiser, entra junto da fase 3.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -72,13 +87,6 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts`, `GroundLayer.tsx`; [design/renderizador-chao.md](design/renderizador-chao.md), [design/desempenho.md](design/desempenho.md).
 - **Notas:** fase 1 tentada em 2026-12-02 e **desfeita por decisão do dono** (o código não ficou; a cena `rpgDev.cena("terreno")` ficou): só o terreno em blocos presos ao mapa. `shared/src/groundTiles.ts` (degraus de √2 em pixels por casa, faixas de blocos; teste `server/test/groundTiles.test.ts`), `client/src/map/ground/terrainTiles.ts` (blocos de 256 px com borda de 1 px, teto 160, 6 blocos por desenho quando outro degrau cobre o lugar), `drawTerrain` no `GroundRenderer` montando a imagem do terreno com eles; chave `groundDiagnostics.skipTiles` (desenho antigo) e cena `rpgDev.cena("terreno")`. Visual igual (diferença média 0,37 e 0,18 em 255, sem emenda). **Medição A/B** (`docs/desempenho/2026-12-02-b21-fase1-ab.json`, notebook, cena pesada): zoom repetido, antigo p95 17 em 8 de 8; blocos p95 33 em 3 de 8. Arraste igual (p95 17 nos dois). Leitura: na cena pesada cada quadro animado já gasta quase todo o tempo da placa (água, luz, névoa, objetos, cópias), então espalhar os blocos novos depois do zoom empurra esses quadros para 33 ms; o desenho completo do terreno de hoje é um tranco só e cabe; e o arraste já era barato (gesto com menos pixels e o palco andando por CSS). Os blocos não pagam com o terreno de hoje; o gargalo por quadro é o do B-20. Se voltar: desenhar todos os blocos do degrau novo de uma vez (sem espalhar) ainda custa mais que o desenho de hoje (área com sobra e até 1,4× os pixels); só vale quando os passos por quadro (B-20) deixarem folga, ou para animar durante o gesto (B-09).
 
-### B-03 — Instalador com atualização (G) · em espera (custo, desde 2026-11-04)
-- **Por quê:** trocar o executável portátil por instalador com atualização automática ou opcional.
-- **Pronto quando:** a definir quando sair da espera. Sem certificado pago o Windows mostra aviso; no Mac, sem assinatura, a atualização automática provavelmente não funciona.
-- **Testes:** a definir (empacotamento: `npm run package`, checks de executáveis da CI).
-- **Onde mexer:** `scripts/package.mjs`, `desktop/`; skill `publicar-versao`; [adr/ADR-18-app-do-mestre-com-electron.md](adr/ADR-18-app-do-mestre-com-electron.md).
-- **Notas:** —
-
 ### B-73 — Salvamento automático a cada 5 minutos (e talvez login simples) (M) · em espera (depende do B-03)
 - **Por quê (dono, 2026-12-22):** "quando houver instalador, seguir com autosave (a cada 5 min). Talvez login (simplificado por ora?)".
 - **Perguntas para o desenho:**
@@ -96,7 +104,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** imagem Docker e chave de mestre já existem ([adr/ADR-13-docker-como-forma-secundaria-de-rodar.md](adr/ADR-13-docker-como-forma-secundaria-de-rodar.md), [adr/ADR-12-chave-de-mestre-como-alternativa-ao.md](adr/ADR-12-chave-de-mestre-como-alternativa-ao.md)).
 - **Notas:** junto com isto: permissão de mestre e jogadores escolhida ao criar a sala.
 
-### B-05 — Assinatura dos executáveis (P) · em espera (certificados pagos)
+### B-05 — Assinatura dos executáveis (P) · em espera (certificados pagos; o dono decidiu em 2026-12-31 não pagar por enquanto)
 - **Por quê:** tirar o aviso do SmartScreen no Windows e do Gatekeeper no Mac.
 - **Pronto quando:** a definir quando houver certificado.
 - **Testes:** release na CI com os executáveis assinados.
