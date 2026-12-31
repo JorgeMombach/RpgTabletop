@@ -1,6 +1,6 @@
 # Avaliação de UX (B-108)
 
-Desenho do agente que usa o app como quem nunca o viu e mede onde a pessoa se perde. Aprovado pelo dono em 2026-12-30. Estado: **em uso**. Feitas uma rodada como mestre, em 2026-12-30 ([relatório](../testes/ux/2026-12-30-primeiro-combate.md)), e uma como jogador no celular, em 2026-12-31 ([relatório](../testes/ux/2026-12-31-jogador-novo.md)).
+Desenho do agente que usa o app como quem nunca o viu e mede onde a pessoa se perde. Aprovado pelo dono em 2026-12-30. Estado: **em uso**. Feitas uma rodada como mestre, em 2026-12-30 ([relatório](../testes/ux/2026-12-30-primeiro-combate.md)), uma como jogador no celular ([relatório](../testes/ux/2026-12-31-jogador-novo.md)) e outra como mestre, preparando a sessão ([relatório](../testes/ux/2026-12-31-preparar-sessao.md)), as duas em 2026-12-31.
 
 ## Por quê
 
@@ -98,6 +98,7 @@ Erro de mira ou de arraste da ferramenta não conta como problema do app. Os nú
 | `.claude/skills/avaliar-ux/SKILL.md` | Perguntar antes, preparar, chamar, conferir e escrever |
 | `.claude/skills/avaliar-ux/circuitos/primeiro-combate.md` | Perfil e objetivos do piloto |
 | `.claude/skills/avaliar-ux/circuitos/jogador-novo.md` | Perfil e objetivos do jogador, no celular |
+| `.claude/skills/avaliar-ux/circuitos/preparar-sessao.md` | Perfil e objetivos do mestre que prepara a sessão |
 | `.claude/skills/avaliar-ux/mestre-de-teste.mjs` | O mestre automático do circuito do jogador |
 | `.claude/skills/avaliar-ux/medir-alvos.js` | O script que mede os botões pequenos da tela aberta |
 | `.claude/launch.json` | Entrada `ux`, com porta própria e o endereço de convite de teste |
