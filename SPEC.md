@@ -854,7 +854,13 @@ Primeira versão publicada pelo CD de prod; roteiro em [docs/testes/2.27.1.md](d
 - **No app de produção:** nada muda. A identidade DEV só aparece no que o CD de dev gera.
 - **Arquivos:** o formato de sessão e de cena não mudou.
 
-### Próxima versão — Menus mais claros e temas (branch `feat/temas-e-menus`)
+### 2.28.0 — Temas, menus mais claros e entrada mais rápida (branch `release/2.28.0`)
+Itens no histórico em [docs/historico/backlog-2.28.md](docs/historico/backlog-2.28.md); roteiro de teste, para depois do lançamento, em [docs/testes/2.28.md](docs/testes/2.28.md).
 - **Temas (B-106;** [docs/design/lapidacao.md](docs/design/lapidacao.md), [ADR-33](docs/adr/ADR-33-temas-por-variaveis-de-css.md)**):** Forja (padrão), Astrolábio, Biombo do mestre e Grimório, o visual do E20. A escolha é de cada aparelho; o mapa e os tokens não mudam.
 - **Disposição da tela (B-106;** [ADR-32](docs/adr/ADR-32-disposicao-da-tela.md)**):** no computador, *Colunas* (padrão) ou *Mapa aberto*, com o mapa na tela toda e os painéis por cima. Também é escolha de cada aparelho; nenhuma função existe só em uma das duas.
 - **Menus (B-106):** uma ação principal por painel e o resto em menus de três pontos; coluna da direita em duas abas; zoom no canto do mapa. Nenhuma função saiu.
+- **Próximo passo à vista (B-71, casos 1 a 15):** o app oferece o dano depois do ataque, sem dizer se acertou (ADR-06); lembra quem falta pôr no mapa e a iniciativa que falta rolar; e o mestre confere a visão de *Um jogador qualquer* sem ninguém na mesa, com os mesmos filtros do servidor.
+- **Avaliação de UX (B-108;** [docs/design/ux.md](docs/design/ux.md)**):** um agente usa o app como quem nunca o viu. Ele e o QA só rodam com o sim do dono.
+- **Mapa maior que Full HD (B-106;** [docs/design/desempenho.md](docs/design/desempenho.md)**):** com a placa no limite, o arraste perde um pouco de nitidez, e a água e o clima param durante o zoom.
+- **Entrar e abrir mais rápido (B-107):** os textos do client vão em gzip pronto do build; o `.exe` portátil vai em zip, abre em metade do tempo e pesa cerca de 165 MB.
+- **Arquivos:** o formato de sessão e de cena não mudou.

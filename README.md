@@ -301,3 +301,4 @@ A versão do app é o campo `version` do `package.json` raiz: aparece na interfa
 | Andares na mesma cena (porão, sótão, torre), com o grupo dividido e cada jogador vendo só o andar do próprio personagem; escadas que levam de um andar a outro; iniciativa dos inimigos escondida, nome da magia na área e telão que enquadra a luta | ✅ v2.26.0 |
 | Levar ao andar com um clique onde a pessoa chega, ir até quem está em outro andar pela iniciativa, escada que sugere o andar vizinho; cura no painel *Dados*, aviso do personagem caído e masmorra gerada que cada jogador descobre andando | ✅ v2.27.0 |
 | Manutenção: nova forma de gerar e publicar o app, sem mudança no jogo | ✅ v2.27.1 |
+| Quatro temas, mapa aberto na tela toda e menus mais simples; do ataque ao dano num clique, celular que diz o que falta e *Ver como jogador* com a mesa vazia; entrada dos jogadores e abertura do app no Windows mais rápidas | ✅ v2.28.0 |
