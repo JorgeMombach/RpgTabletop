@@ -58,7 +58,7 @@ jobs:
           echo "name=$(basename "$file")" >> "$GITHUB_OUTPUT"
           size=$(( $(wc -c < "$file") / 1024 / 1024 ))
           echo "$(basename "$file"): ${size} MB" | tee -a "$GITHUB_STEP_SUMMARY"
-          # Windows deu ~106 MB: quase tudo é o Electron (Chromium + Node).
+          # Windows deu ~157 MB (portátil em zip, que abre mais rápido): quase tudo é o Electron (Chromium + Node).
           test "$size" -le 200
 
       - name: Teste de fumaça (--server-only, sem node_modules)

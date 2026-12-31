@@ -4,6 +4,7 @@
 // Cada sistema gera o próprio pacote (a CI roda nos três).
 import { execSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
@@ -20,6 +21,29 @@ const productName = isDev ? "Jamal's Tabletop DEV" : "Jamal's Tabletop";
 
 function step(label) {
   console.log(`\n▸ ${label}`);
+}
+
+/**
+ * Põe no lançador do .exe portátil as macros de desktop/portatil.nsh. O electron-builder não tem opção para isso; a
+ * versão dele é fixa, e o build para se o roteiro mudar.
+ */
+function patchPortableLauncher() {
+  const { NsisTarget } = createRequire(import.meta.url)("app-builder-lib/out/targets/nsis/NsisTarget.js");
+  const computeFinalScript = NsisTarget.prototype.computeFinalScript;
+  NsisTarget.prototype.computeFinalScript = async function (originalScript, ...rest) {
+    if (!this.isPortable) return computeFinalScript.call(this, originalScript, ...rest);
+    let script = originalScript.replaceAll("\r\n", "\n");
+    for (const [line, replacement] of [
+      ["  RMDir /r $INSTDIR\n  SetOutPath $INSTDIR\n", (found) => `  !insertmacro usarAppAberto\n${found}`],
+      ['\tExecWait "$INSTDIR\\${APP_EXECUTABLE_FILENAME} $R0" $0\n', (found) => `  !insertmacro appAbriu\n${found}  !insertmacro appFechou\n`],
+    ]) {
+      if (script.split(line).length !== 2)
+        throw new Error(`O roteiro do portátil mudou no electron-builder; confira patchPortableLauncher. Não achei: ${line}`);
+      script = script.replace(line, replacement);
+    }
+    const include = `!include /CHARSET=UTF8 "${path.join(desktop, "portatil.nsh")}"\n`;
+    return computeFinalScript.call(this, include + script, ...rest);
+  };
 }
 
 step("client + servidor (scripts/build.mjs)");
@@ -59,6 +83,7 @@ if (run) {
 
 step(`empacotando v${version} (electron-builder → release/)`);
 const { build } = await import("electron-builder");
+patchPortableLauncher();
 const assets = path.join(root, "assets");
 await build({
   projectDir: desktop,
@@ -81,8 +106,10 @@ await build({
     portable: {
       artifactName: "jamals-tabletop-${version}-win-x64.${ext}",
       // Aparece enquanto extrai (alguns segundos): sem ela parecia que o clique não tinha funcionado e a pessoa
-      // abria de novo. Com ela, abrir com o app já aberto avisa em vez de extrair por cima em silêncio.
+      // abria de novo. Abrir com o app já aberto: desktop/portatil.nsh.
       splashImage: path.join(assets, "splash.bmp"),
+      // O lançador extrai o app inteiro a cada abertura. Em 7z ele abria em ~19 s; em zip, ~10 s, com 50 MB a mais (B-107).
+      useZip: true,
     },
     // Sem assinatura (identity null): o Gatekeeper pede "botão direito → Abrir" na primeira vez (ver README).
     mac: { target: [{ target: "dmg", arch: ["arm64"] }], icon: path.join(assets, "icon.png"), category: "public.app-category.games", identity: null },
