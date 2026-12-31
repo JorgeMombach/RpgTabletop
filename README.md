@@ -255,6 +255,8 @@ A versão do app é o campo `version` do `package.json` raiz: aparece na interfa
 
 ## Status
 
+O app está em **alfa**. Depois da 2.28.0, a numeração voltou para 0.x: a versão seguinte é a 0.29.0, e a 1.0.0 fica para quando ele estiver pronto.
+
 | Entregável | Status |
 |---|---|
 | E1–E7 — Simulador jogável (sessão, combatentes, dados, mapa, iniciativa, magias, ciclo da batalha) | ✅ v1.0.0 |

@@ -66,6 +66,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 - `master` é **protegida**: aprovação e checks verdes (`Testes (ubuntu-latest)`, `Testes (windows-latest)`, `Executáveis / win-x64`, `linux-x64`, `macos-arm64`, `Build e teste de fumaça`, `Origem e versão do PR`). Não renomear esses jobs.
 - **Merge na `master` com versão nova publica em produção** (`prod.yml`), sem pausa. Nunca criar tag à mão: ela é criada pela publicação.
 - PR para a `master` que mexe no app sem subir a versão é recusado. A versão sobe só na branch que vai para a `master`, nunca na `feat/…`.
+- **Numeração 0.x (ADR-34):** depois da **2.28.0** vem a **0.29.0** (não é engano nem volta: 1.x e 2.x são a numeração antiga, mais velhas que qualquer 0.x). Novidade → 0.30.0; correção → 0.29.1. A 1.0.0 é só com decisão do dono. Nunca planejar "2.29"; não renumerar histórico, CHANGELOG nem documentos antigos.
 - Depois de publicar, a `master` volta para a `develop` por merge, sem squash. Commits curtos, em português.
 - Não commitar `dist/`, `release/`, `node_modules/` nem `.dev/`.
 

@@ -96,11 +96,22 @@ Quem está na 2.28 ou antes precisa baixar à mão uma vez: essas versões não 
 
 É possível (2026-12-31, da 2.27.1 para a 2.28.0): com o app aberto o Windows não deixa mexer no `.exe`, mas com o antigo fechado o novo abre e apaga o antigo. Ficou de fora porque, com o instalador, serviria a pouca gente, e uma falha no meio deixaria a pessoa sem o app.
 
-## Em aberto: numeração a partir de 0.x
+## Numeração
 
-O dono quer que o número diga que o app ainda é um alfa. É viável, e o melhor momento é **junto da fase 3 e antes da fase 4**: o repositório público nasce em 0.x, e nenhum app sabe procurar atualização ainda. Depois da fase 4, o app acharia que 0.x é mais velha que a instalada. Proposta: a versão seguinte à 2.28.0 é a **0.29.0**.
+Decidida no [ADR-34](../adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md): a versão seguinte à 2.28.0 é a 0.29.0, e a regra já está em `scripts/versao.ts`. A fase 4 só pode sair em versão 0.x.
 
-- **Não quebra:** sessões, cenas e fichas salvas usam um número de formato próprio, e não a versão do app.
-- **Muda em `scripts/versao.ts`:** ele recusa número menor que o atual, no comando e no check do PR; o CD de prod não marcaria a 0.29.0 como a última; e *quebra* levaria à 1.0.0.
-- **Para resolver antes da 1.0 de verdade:** `v1.0.0`, `v1.1.0` e as `v2.x` já existem como tag. Mais perto da hora, renomear as antigas.
-- **Fica como está:** CHANGELOG e documentos antigos, com uma nota explicando o salto.
+## Nomes dos arquivos (a confirmar com o dono)
+
+O dono quer nomes sem o sistema e a arquitetura, e o instalador sem a versão. Proposta:
+
+| Arquivo | Hoje | Proposta |
+|---|---|---|
+| Portátil do Windows | `jamals-tabletop-2.28.0-win-x64.exe` | `jamals-tabletop-0.29.0.exe` |
+| Linux | `jamals-tabletop-2.28.0-linux-x64.AppImage` | `jamals-tabletop-0.29.0.AppImage` |
+| Mac | `jamals-tabletop-2.28.0-macos-arm64.dmg` | `jamals-tabletop-0.29.0.dmg` |
+| Instalador do Windows | não existe | `jamals-tabletop-instalador.exe` |
+
+- A extensão já separa os sistemas. Os dois `.exe` precisam de nomes diferentes, porque ficam na mesma release.
+- Sem a versão no nome, o instalador ganha um link fixo de download, que sempre traz a última.
+- Se um dia houver Mac Intel ou Linux ARM, só o novo leva a arquitetura no nome.
+- **Mexer em:** `scripts/package.mjs`, `scripts/release-notes.mjs`, o passo de `executables.yml` que procura o pacote pelo sistema e o README. Os jobs da CI (`Executáveis / win-x64`…) **não** mudam de nome: são checks obrigatórios.

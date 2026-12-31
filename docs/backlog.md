@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.29**, com itens a escolher pelo dono, depois da 2.28.0, fechada em 2026-12-31 (itens em [historico/backlog-2.28.md](historico/backlog-2.28.md)). Entram nela as correções que saírem do teste do dono na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. O próximo é o B-03 (instalador e aviso de versão nova), em fases. A B-73 (salvamento automático) vem depois dele. **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 0.29.0** (a numeração voltou para 0.x, [ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)), com itens a escolher pelo dono, depois da 2.28.0, fechada em 2026-12-31 (itens em [historico/backlog-2.28.md](historico/backlog-2.28.md)). Entram nela as correções que saírem do teste do dono na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. O próximo é o B-03 (instalador e aviso de versão nova), em fases. A B-73 (salvamento automático) vem depois dele. **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-03 — Instalador, aviso de versão nova e repositório público (G) · pronto para fazer (desenho aprovado em 2026-12-31; começar pela fase 1)
 - **Por quê (dono, 2026-12-31):** saber quando há versão nova e atualizar sem baixar tudo à mão, abrir mais rápido e poder fechar o repositório do código sem deixar ninguém sem download.
@@ -41,7 +41,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o mestre no Windows atualiza de uma versão para outra pelo próprio app, e os outros são avisados.
 - **Testes:** os de cada fase; no fim, atualizar de verdade entre duas versões, com mesa aberta e com a internet caindo.
 - **Onde mexer:** `scripts/build.mjs`, `scripts/package.mjs`, `desktop/`, `client/src/sessionFile.ts`, `.github/workflows/` (só arquivos novos); skill `publicar-versao`; [ADR-18](adr/ADR-18-app-do-mestre-com-electron.md) e [ADR-31](adr/ADR-31-git-flow-e-cd-por-ambiente.md). A fase 3 pede ADR novo.
-- **Notas:** em aberto, a numeração a partir de 0.x: se o dono quiser, entra junto da fase 3.
+- **Notas:** a numeração 0.x já foi decidida e feita ([ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Em aberto, os nomes dos arquivos para baixar (seção *Nomes dos arquivos* do desenho).
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
