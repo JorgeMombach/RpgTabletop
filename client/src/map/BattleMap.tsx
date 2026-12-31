@@ -2960,7 +2960,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       {gm && !readOnly && !photoArea && <ZoneAlerts compact={compact} fits={fits} viewNow={() => views.latest()} />}
       {gm && !readOnly && <KitHint compact={compact} />}
       {gm && !readOnly && <KitCard state={state} />}
-      {compact && !readOnly && <AimBar />}
+      {!readOnly && <AimBar compact={compact} />}
       {arrival && (
         <Paper className="map-hint top" px="md" py="sm" shadow="md">
           <MText size="sm" c="bronze.4" ta="center">

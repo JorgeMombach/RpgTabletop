@@ -883,10 +883,10 @@
   font-size: 16px;
 }
 
-/* O lugar é dos ataques: quem está na mira aparece no estandarte e no mapa, e na dica do ×. */
+/* O lugar é dos ataques: o alvo aparece cortado no botão, e inteiro na dica, no estandarte e no mapa. */
 @media (max-width: 1500px) {
-  .action-loose .aim-name {
-    display: none;
+  .action-loose .aim-btn {
+    max-width: 104px;
   }
 
   .action-row .action-halves[data-compact] > button {
@@ -916,6 +916,16 @@
 
   .action-spent .mantine-Chip-label {
     padding-inline: 8px;
+  }
+
+  /* Sem alvo, só o nome *Mirar*; com alvo, só a mira. */
+  .action-loose .aim-btn[data-aimed] .mantine-Button-label,
+  .action-loose .aim-btn:not([data-aimed]) .mantine-Button-section {
+    display: none;
+  }
+
+  .action-loose .aim-btn .mantine-Button-section {
+    margin: 0;
   }
 
   .action-loose .mantine-SegmentedControl-label {
