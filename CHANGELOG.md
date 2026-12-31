@@ -6,6 +6,39 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Temas:** *Configurações*, *Este dispositivo*, *Tema*. São quatro: **Forja** (ferro, bronze e brasa), **Astrolábio** (noite azul e latão), **Biombo do mestre** (papel e couro, claro) e **Grimório** (o visual de sempre). Cada um escolhe o seu, e o mapa e os tokens não mudam. O app abre na Forja.
+- Quem não tem retrato ganha um medalhão no estilo do tema, na cor e na forma do token.
+- Ataques da ficha à vista no painel *Dados*, com um botão para o acerto e outro para o dano: um clique rola.
+- **Cada dado com a sua forma** (d4, d6, d8, d10, d12, d20 e d100), na cor do tema: nos dados livres, nos botões de ataque e dano, na iniciativa e no log, onde o número que saiu aparece na face.
+- **Mapa aberto:** *Configurações*, *Este dispositivo*, *Disposição da tela*. O mapa ocupa a tela toda; a iniciativa vira estandartes no topo; a barra de baixo tem os ataques, os dados e as ações de quem está na vez; a ficha abre quando você escolhe alguém, e os outros painéis abrem pelas abas do topo. Vale para o mestre e para o jogador no computador. As *Colunas* continuam sendo o padrão.
+
+### Alterado
+
+- **Abas das colunas** redesenhadas: a escolhida acende na cor do tema.
+- **Coluna da direita** em duas abas: *Selecionado e dados* e *Chat e log*. Um ponto avisa quando chega algo no log.
+- **Iniciativa:** *Próximo turno* é o botão principal. *Turno anterior*, *Atrasar*, *Iniciativa de novo* e *Encerrar o combate* foram para o menu de três pontos ao lado; o de cada linha guarda rolar de novo, subir e descer.
+- **Letra:** maior nos painéis e nas janelas, com os algarismos alinhados, e uma fonte de título para cada tema.
+- **Botões** desenhados no estilo do tema: ferro chanfrado e lingote na Forja, latão com estrelas no Astrolábio, papel e couro com filete a ouro no Biombo.
+- **Log:** o total de cada rolagem numa placa grande, na cor do que foi rolado (ataque, dano ou cura), e menos linhas por rolagem.
+- **Ficha:** vida em número grande com o coração, dano em vermelho e cura em verde, a CA num escudo, e cada ataque numa placa que diz o que é acerto e o que é dano. As condições têm ícone.
+- **Iniciativa:** cada linha mostra o retrato (ou o medalhão) e o valor dentro de um d20.
+- **Vida:** dano e cura ficam à mão; vida temporária, desfazer e vida cheia, no menu de três pontos.
+- **Dados:** quantidade, modificador e fórmula ficam em *Mais opções*. *Pedir rolagem* foi para o título do painel.
+- **Topo:** em combate, a rodada e a vez ficam só na iniciativa, sem repetir na barra do topo.
+- **Topo:** os botões mostram o nome quando há espaço. *Tutoriais*, *Atalhos de teclado* e *Sobre* foram para o menu do seu nome.
+- **Campos e caixas de marcar** com contorno que se vê em todos os temas, explicações em letra maior (12 px) e a linha inteira da caixa como alvo do clique.
+- **Celular:** botões, campos, menus e janelas com tamanho de dedo; a busca mostra o nome inteiro da ação, sem as teclas; a letra dos campos não faz mais o iPhone aproximar a página.
+- Barras de rolagem das janelas na cor do tema, e o botão de fechar das janelas e avisos com nome para o leitor de tela.
+- **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
+- Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
+
+### Corrigido
+
+- Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
+- A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
+
 ## [2.27.1] - 2026-12-30
 
 ### Alterado

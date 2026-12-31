@@ -199,6 +199,8 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](docs/adr/ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 - [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](docs/adr/ADR-30-andares-dentro-da-cena.md)
 - [ADR-31 — Git Flow, e publicação por ambiente (dev e prod)](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)
+- [ADR-32 — Disposição da tela: colunas ou mapa aberto](docs/adr/ADR-32-disposicao-da-tela.md)
+- [ADR-33 — Temas da interface por variáveis de CSS](docs/adr/ADR-33-temas-por-variaveis-de-css.md)
 
 ---
 
@@ -493,7 +495,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 Repaginada da interface, que parecia genérica ("feita por IA"). Decidida num brainstorm com guia visual aprovado antes do código; a referência completa está em [docs/design/guia-visual.md](docs/design/guia-visual.md).
 - **Clima** taverna/grimório, intensidade equilibrada: clima nas bordas, títulos e ícones; conteúdo limpo e legível.
 - **Paleta** Grimório sombrio: tinta e couro escuros, bronze (ação principal e destaque), verde-cobre (secundária), sangue (perigo), texto em tons de pergaminho. Cores de combatentes e texturas de efeitos não mudam.
-- **Tipografia:** Cinzel só em títulos (marca, títulos de painel e de janela); Alegreya Sans no resto (substitui a Inter).
+- **Tipografia:** Cinzel só em títulos (marca, títulos de painel e de janela); Alegreya Sans no resto (substitui a Inter). Desde o B-106 cada tema tem a sua fonte de título (ADR-33).
 - **Componentes:** painel como "placa" de couro com cantoneiras de bronze e título em Cinzel com losango e filete; botões, selos, campos, barras de vida, condições, avisos e barras do topo e do mapa no novo estilo.
 - **Ícones:** biblioteca Tabler (embutida) no lugar de todos os emoji.
 - Mantidos: a marca do topo (agora com o d20 em bronze) e a tela de entrada.
@@ -851,3 +853,8 @@ Primeira versão publicada pelo CD de prod; roteiro em [docs/testes/2.27.1.md](d
 - **Git Flow e CD de prod e de dev ([ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)):** versão nova na `master` publica sozinha; o app de teste sai pelo botão, com identidade DEV.
 - **No app de produção:** nada muda. A identidade DEV só aparece no que o CD de dev gera.
 - **Arquivos:** o formato de sessão e de cena não mudou.
+
+### Próxima versão — Menus mais claros e temas (branch `feat/temas-e-menus`)
+- **Temas (B-106;** [docs/design/lapidacao.md](docs/design/lapidacao.md), [ADR-33](docs/adr/ADR-33-temas-por-variaveis-de-css.md)**):** Forja (padrão), Astrolábio, Biombo do mestre e Grimório, o visual do E20. A escolha é de cada aparelho; o mapa e os tokens não mudam.
+- **Disposição da tela (B-106;** [ADR-32](docs/adr/ADR-32-disposicao-da-tela.md)**):** no computador, *Colunas* (padrão) ou *Mapa aberto*, com o mapa na tela toda e os painéis por cima. Também é escolha de cada aparelho; nenhuma função existe só em uma das duas.
+- **Menus (B-106):** uma ação principal por painel e o resto em menus de três pontos; coluna da direita em duas abas; zoom no canto do mapa. Nenhuma função saiu.

@@ -9,6 +9,8 @@ import {
   IconEye,
   IconEyeOff,
   IconFlame,
+  IconHeartBroken,
+  IconHeartFilled,
   IconLock,
   IconMapPin,
   IconPencil,
@@ -89,12 +91,11 @@ export function HpBlock({ c, canEdit }: { c: Combatant; canEdit: boolean }) {
   if (canEdit) return <HpControl c={c} />;
   return (
     <Stack gap="xs">
-      <Text fz={24} fw={700} lh={1.1}>
-        {c.hp}{" "}
-        <Text span size="lg" c="dimmed" fw={400}>
-          / {c.hpMax}
-        </Text>
-      </Text>
+      <Group gap={6} wrap="nowrap" className="hp-line">
+        {c.hp <= 0 ? <IconHeartBroken size={24} className="hp-heart" aria-hidden /> : <IconHeartFilled size={24} className="hp-heart" aria-hidden />}
+        <span className="hp-now">{c.hp}</span>
+        <span className="hp-max">/ {c.hpMax}</span>
+      </Group>
       <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} thick boss={c.boss} />
     </Stack>
   );
@@ -340,7 +341,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
         <Group gap="sm" wrap="nowrap">
           <CombatantAvatar c={mobView} />
           <div style={{ minWidth: 0 }}>
-            <Text fw={600} truncate title={mobView.name}>
+            <Text fw={700} size="md" lh={1.2} truncate title={mobView.name}>
               {mobView.name}
             </Text>
             <Text size="xs" c="dimmed">
@@ -383,7 +384,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
       <Group gap="sm" wrap="nowrap">
         <CombatantAvatar c={c} />
         <div style={{ minWidth: 0, flex: 1 }}>
-          <Text fw={600} truncate title={c.name}>
+          <Text fw={700} size="md" lh={1.2} truncate title={c.name}>
             {c.name}
           </Text>
           <Text size="xs" c="dimmed" title={`${kind} · ${t("selected.initiative")} ${fmtMod(c.dexMod)}`}>
@@ -392,7 +393,7 @@ export function SelectedPanel({ state }: { state: ClientState }) {
         </div>
         {sheet ? (
           <Tooltip label={t("selected.sheetTip")}>
-            <Button leftSection={<IconBook2 size={14} />} onClick={() => openSheet(c.id)}>
+            <Button variant="default" leftSection={<IconBook2 size={14} />} onClick={() => openSheet(c.id)}>
               {t("selected.sheet")}
             </Button>
           </Tooltip>

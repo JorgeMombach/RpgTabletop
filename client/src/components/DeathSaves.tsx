@@ -1,9 +1,9 @@
 import { Button, Group, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconDice5 } from "@tabler/icons-react";
 import type { Combatant } from "@rpg/shared";
 import { act } from "../actions";
 import { useT } from "../i18n";
 import { useRollLock } from "../rollLock";
+import { DieIcon } from "./DieIcon";
 
 /**
  * Testes contra a morte de um personagem com 0 de vida: três marcas de sucesso e três de falha,
@@ -61,7 +61,7 @@ export function DeathSaves({ c, editable, gm }: { c: Combatant; editable: boolea
         <Tooltip label={lock.reason ? t(lock.reason) : t("death.rollTip")}>
           <Button
             variant="default"
-            leftSection={<IconDice5 size={14} />}
+            leftSection={<DieIcon faces={20} size={16} />}
             data-disabled={lock.blocked || undefined}
             onClick={() => !lock.blocked && act("dice:roll", { expr: "1d20", death: true, ...(gm ? { asId: c.id } : {}) })}
           >

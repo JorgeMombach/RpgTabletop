@@ -207,13 +207,13 @@ function CatalogRow({
             <SimpleGrid cols={6} spacing={2}>
               {ABILITIES.map((k) => (
                 <Stack key={k} gap={0} align="center" className="catalog-ability">
-                  <Text fz={10} c="dimmed" fw={700}>
+                  <Text fz={12} c="dimmed" fw={700}>
                     {t(`ability.${k}` as MessageKey)}
                   </Text>
                   <Text size="xs" fw={700}>
                     {e.abilities[k]}
                   </Text>
-                  <Text fz={10} c="dimmed">
+                  <Text fz={12} c="dimmed">
                     {fmtMod(Math.floor((e.abilities[k] - 10) / 2))}
                   </Text>
                 </Stack>

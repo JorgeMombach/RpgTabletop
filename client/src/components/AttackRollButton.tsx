@@ -7,6 +7,7 @@ import { useT } from "../i18n";
 import { buildExpr } from "../quickRoll";
 import { useRollLock } from "../rollLock";
 import { useApp } from "../store";
+import { DieIcon } from "./DieIcon";
 
 /**
  * Botão do acerto de um ataque ou magia da ficha: rola d20 + bônus com o nome e os alvos da mira. Mesma trava do painel
@@ -49,6 +50,7 @@ export function AttackRollButton({
         }}
         aria-label={`${name}: ${tip}`}
         style={{ flex: "none" }}
+        leftSection={<DieIcon faces={20} size={16} />}
       >
         {labelled ? `${t("magic.bonus")} ${fmtMod(bonus)}` : fmtMod(bonus)}
       </Button>

@@ -22,9 +22,9 @@ export function goToDice() {
   window.setTimeout(() => flashPanel("dice"));
 }
 
-/** Leva ao chat e ao log, que ficam no fim do painel *Dados*. */
+/** Leva ao chat e ao log: a aba deles na coluna da direita; no celular, o painel *Dados*. */
 export function goToLog() {
   if (isMobileLayoutNow(useApp.getState().state?.self.role === "gm")) showMobileTab("dice");
-  revealPanel("dice");
+  revealPanel(isMobileLayoutNow(useApp.getState().state?.self.role === "gm") ? "dice" : "log");
   window.setTimeout(() => logBox()?.scrollIntoView({ behavior: "smooth", block: "start" }), OPEN_MS);
 }

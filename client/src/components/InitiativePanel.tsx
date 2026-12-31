@@ -1,9 +1,11 @@
-import { ActionIcon, Alert, Badge, Box, Button, Checkbox, Divider, Group, NumberInput, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { ActionIcon, Badge, Button, Checkbox, Divider, Group, Menu, NumberInput, Stack, Text, Tooltip, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import {
   IconCaretRightFilled,
   IconChevronDown,
   IconChevronUp,
-  IconDice5,
+  IconClockPause,
+  IconDots,
+  IconFlagOff,
   IconPlayerTrackNext,
   IconPlayerTrackPrev,
   IconSwords,
@@ -18,18 +20,21 @@ import { isPlaced } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { aimFromList } from "../map/storeys/storeyActions";
-import { CombatantAvatar, HEX_CLIP } from "./CombatantAvatar";
+import { CombatantAvatar } from "./CombatantAvatar";
+import { DieIcon } from "./DieIcon";
+import { HpBar } from "./HpBar";
 import { Panel } from "./Panel";
 import { EmptyState } from "./EmptyState";
 import { StoreyTag } from "./StoreyTag";
 import { TurnClock } from "./TurnClock";
-import { TurnControls } from "./TurnControls";
+import { TurnControls, delayTargets } from "./TurnControls";
 import { HazardWarnings } from "./HazardWarnings";
 
-export function InitiativePanel({ state }: { state: ClientState }) {
+/** `inDrawer` = gaveta do mapa aberto: cada linha mostra a vida, e a vez (passar, ações gastas) fica na barra de baixo. */
+export function InitiativePanel({ state, inDrawer = false }: { state: ClientState; inDrawer?: boolean }) {
   const t = useT();
   const selectedId = useApp((s) => s.selectedId);
-  const [grouped, setGrouped] = useState(false);
+  const grouped = useApp((s) => s.initGrouped);
   const gm = state.self.role === "gm";
   const { combat } = state.battle;
 
@@ -48,8 +53,6 @@ export function InitiativePanel({ state }: { state: ClientState }) {
   const rollAll = async () => {
     for (const c of pending) await act("init:roll", { id: c.id });
   };
-  const rerollAll = () => void confirmRerollAll(grouped);
-  const endCombat = () => void confirmEndCombat();
 
   return (
     <Panel
@@ -68,59 +71,65 @@ export function InitiativePanel({ state }: { state: ClientState }) {
       }
     >
       {myTurn && (
-        <Alert variant="filled" p={6} styles={{ message: { textAlign: "center", fontWeight: 700 } }}>
+        // Aviso, não botão: sem fundo cheio, para ninguém clicar nele.
+        <Text className="your-turn" ff="heading" fw={700} fz={18} c="bronze.4" ta="center" role="status">
           {t("init.yourTurn")}
-        </Alert>
+        </Text>
       )}
 
-      {gm && (
+      {gm && !(inDrawer && combat.active) && (
         <Group gap="xs" wrap="wrap">
           {combat.active ? (
             <>
-              <Tooltip label={t("init.prev")}>
-                <Button variant="default" onClick={() => act("combat:prev", {})} aria-label={t("init.prev")}>
-                  <IconPlayerTrackPrev size={14} />
-                </Button>
-              </Tooltip>
               <Button
                 data-tour="combat-next"
+                size="sm"
                 style={{ flex: "1 1 120px" }}
-                rightSection={<IconPlayerTrackNext size={14} />}
+                rightSection={<IconPlayerTrackNext size={16} />}
                 onClick={() => act("combat:next", {})}
               >
                 {t("init.next")}
               </Button>
-              <Button data-tour="combat-end" variant="default" onClick={() => void endCombat()}>
-                {t("init.end")}
-              </Button>
-              <Tooltip label={t("init.rerollTip")}>
-                <Button variant="default" leftSection={<IconDice5 size={14} />} onClick={() => void rerollAll()}>
-                  {t("init.reroll")}
-                </Button>
-              </Tooltip>
+              <CombatMenu state={state} />
             </>
           ) : (
             <>
               <Tooltip label={inField === 0 ? t("init.rollMobsNone") : t("init.rollMobsTip")}>
-                <Button variant="default" disabled={inField === 0} leftSection={<IconDice5 size={14} />} onClick={() => act("init:rollMobs", { grouped })}>
+                <Button
+                  variant="default"
+                  disabled={inField === 0}
+                  leftSection={<DieIcon faces={20} size={16} />}
+                  onClick={() => act("init:rollMobs", { grouped })}
+                >
                   {t("init.rollMobs")}
                 </Button>
               </Tooltip>
-              <Button data-tour="combat-start" style={{ flex: "1 1 120px" }} disabled={order.length === 0} onClick={() => act("combat:start", {})}>
+              <Button
+                // na gaveta, a principal é a da barra
+                variant={inDrawer ? "default" : undefined}
+                data-tour="combat-start"
+                style={{ flex: "1 1 120px" }}
+                disabled={order.length === 0}
+                onClick={() => act("combat:start", {})}
+              >
                 {combat.round > 0 ? t("init.resume", { round: combat.round }) : t("init.start")}
               </Button>
             </>
           )}
         </Group>
       )}
-      {combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && <TurnControls state={state} current={byId.get(currentId)!} />}
+      {!inDrawer && combat.active && currentId && byId.get(currentId) && canEdit(byId.get(currentId)!) && (
+        <TurnControls state={state} current={byId.get(currentId)!} />
+      )}
       {combat.active && <HazardWarnings state={state} />}
       {gm && fallen > 0 && (
         <Button variant="default" leftSection={<IconTrash size={14} />} onClick={() => void removeFallen()}>
           {t("mobs.clearFallen", { n: fallen })}
         </Button>
       )}
-      {gm && !combat.active && inField > 0 && <Checkbox checked={grouped} onChange={(e) => setGrouped(e.currentTarget.checked)} label={t("init.grouped")} />}
+      {gm && !combat.active && inField > 0 && (
+        <Checkbox checked={grouped} onChange={(e) => useApp.setState({ initGrouped: e.currentTarget.checked })} label={t("init.grouped")} />
+      )}
 
       {order.length === 0 ? (
         <EmptyState icon={IconSwords} title={t("empty.init")} text={gm ? t("init.emptyGm") : t("init.emptyPlayer")} />
@@ -139,6 +148,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
                 // Na ordem, todo mundo já tem valor: mudar ou rolar de novo é com o mestre (iniciativa se rola uma vez).
                 editable={gm}
                 gm={gm}
+                vitals={inDrawer}
               />
             );
             if (members.length === 1) return row(members[0], start, members[0].id === currentId);
@@ -162,7 +172,7 @@ export function InitiativePanel({ state }: { state: ClientState }) {
           <Stack gap={6}>
             {/* Personagem com invocações: um dado por criatura, sem clicar em cada uma (B-84). */}
             {!gm && pending.length > 1 && (
-              <Button variant="default" leftSection={<IconDice5 size={14} />} onClick={() => void rollAll()}>
+              <Button variant="default" leftSection={<DieIcon faces={20} size={16} />} onClick={() => void rollAll()}>
                 {t("init.rollAll", { n: pending.length })}
               </Button>
             )}
@@ -173,6 +183,50 @@ export function InitiativePanel({ state }: { state: ClientState }) {
         </>
       )}
     </Panel>
+  );
+}
+
+/** O que se usa de vez em quando no combate, ao lado do *Próximo turno*: um botão só, em vez de quatro iguais. */
+export function CombatMenu({ state }: { state: ClientState }) {
+  const t = useT();
+  const later = delayTargets(state);
+  return (
+    <Menu position="bottom-end" withinPortal>
+      <Menu.Target>
+        <Tooltip label={t("init.more")}>
+          <ActionIcon data-tour="combat-end" variant="default" size={36} aria-label={t("init.more")}>
+            <IconDots size={18} />
+          </ActionIcon>
+        </Tooltip>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Item leftSection={<IconPlayerTrackPrev size={14} />} onClick={() => act("combat:prev", {})}>
+          {t("init.prev")}
+        </Menu.Item>
+        {later.length > 0 && (
+          <Menu.Sub>
+            <Menu.Sub.Target>
+              <Menu.Sub.Item leftSection={<IconClockPause size={14} />}>{t("turn.delay")}</Menu.Sub.Item>
+            </Menu.Sub.Target>
+            <Menu.Sub.Dropdown mah={320} style={{ overflowY: "auto" }}>
+              <Menu.Label>{t("turn.delayLabel")}</Menu.Label>
+              {later.map((c) => (
+                <Menu.Item key={c.id} onClick={() => act("combat:delay", { afterId: c.id })}>
+                  {c.name}
+                </Menu.Item>
+              ))}
+            </Menu.Sub.Dropdown>
+          </Menu.Sub>
+        )}
+        <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rerollTip")} onClick={() => void confirmRerollAll()}>
+          {t("init.reroll")}
+        </Menu.Item>
+        <Menu.Divider />
+        <Menu.Item color="red" leftSection={<IconFlagOff size={14} />} onClick={() => void confirmEndCombat()}>
+          {t("init.endFull")}
+        </Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   );
 }
 
@@ -207,21 +261,19 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
       onDoubleClick={() => openSheet(head.id)}
     >
       <Group gap={4} wrap="nowrap">
-        <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
-          {current && <IconCaretRightFilled size={12} />}
-        </Text>
-        <Box w={8} h={8} bg={head.color} style={{ borderRadius: 2, flex: "none" }} aria-hidden />
+        <CombatantAvatar c={head} size={28} />
+        {current && <IconCaretRightFilled size={14} color="var(--mantine-color-bronze-4)" style={{ flex: "none" }} aria-label={t("init.onTurn")} />}
         <Text size="sm" fw={current ? 600 : 400} truncate title={members.map((c) => c.name).join(", ")} style={{ flex: 1, minWidth: 0 }}>
           {name}
         </Text>
         <Tooltip label={t("init.groupTip", { n: members.length })}>
-          <Text size="sm" fw={700} miw={36} ta="center">
-            {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : head.initHidden ? "—" : head.initiative}
-          </Text>
+          <span className="init-value">
+            <InitDie value={head.initHidden ? "—" : (head.initiative ?? "")} rolling={rolling} />
+          </span>
         </Tooltip>
         <Tooltip label={open ? t("init.groupClose") : t("init.groupOpen")}>
           <ActionIcon
-            size="sm"
+            size={24}
             aria-label={open ? t("init.groupClose") : t("init.groupOpen")}
             aria-expanded={open}
             onClick={(e) => {
@@ -240,6 +292,23 @@ function GroupRow({ members, current, selected, children }: { members: Combatant
   );
 }
 
+/** O valor da iniciativa dentro de um d20; enquanto o dado rola, ele gira sem número. */
+function InitDie({ value, rolling }: { value: string | number; rolling: boolean }) {
+  const t = useT();
+  if (rolling)
+    return (
+      <span className="init-held" role="img" aria-label={t("init.rolling")}>
+        <DieIcon faces={20} size={32} />
+      </span>
+    );
+  return (
+    <>
+      <DieIcon faces={20} size={32} value={value} />
+      <VisuallyHidden>{value}</VisuallyHidden>
+    </>
+  );
+}
+
 function InitRow(props: {
   c: CombatantView;
   index: number;
@@ -249,8 +318,9 @@ function InitRow(props: {
   mine: boolean;
   editable: boolean;
   gm: boolean;
+  vitals: boolean;
 }) {
-  const { c, index, last, current, selected, mine, editable, gm } = props;
+  const { c, index, last, current, selected, mine, editable, gm, vitals } = props;
   const t = useT();
   const [editing, setEditing] = useState<string | number | null>(null);
   const down = isDown(c);
@@ -274,16 +344,8 @@ function InitRow(props: {
       onDoubleClick={stop(() => openSheet(c.id))}
     >
       <Group gap={4} wrap="nowrap">
-        <Text component="span" c="bronze.4" w={12} style={{ display: "flex", flex: "none" }} aria-label={current ? t("init.onTurn") : undefined}>
-          {current && <IconCaretRightFilled size={12} />}
-        </Text>
-        <Box
-          w={8}
-          h={8}
-          bg={c.color}
-          style={{ borderRadius: c.type === "mob" ? 2 : "50%", clipPath: c.type === "npc" ? HEX_CLIP : undefined, flex: "none" }}
-          aria-hidden
-        />
+        <CombatantAvatar c={c} size={28} />
+        {current && <IconCaretRightFilled size={14} color="var(--mantine-color-bronze-4)" style={{ flex: "none" }} aria-label={t("init.onTurn")} />}
         <Text size="sm" fw={current ? 600 : 400} truncate title={c.name} style={{ flex: 1, minWidth: 0 }}>
           {c.name}
           {mine && (
@@ -317,46 +379,53 @@ function InitRow(props: {
                 : (c.initRoll !== null ? `d20: ${c.initRoll}` : t("init.typed")) + (editable ? ` · ${t("init.clickEdit")}` : "")
             }
           >
-            <Button variant="subtle" color="gray" size="compact-sm" fw={700} miw={36} disabled={!editable} onClick={stop(() => setEditing(c.initiative ?? ""))}>
-              {rolling ? <IconDice5 size={14} className="init-held" aria-label={t("init.rolling")} /> : c.initHidden ? "—" : c.initiative}
-            </Button>
+            <UnstyledButton className="init-value" disabled={!editable} onClick={stop(() => setEditing(c.initiative ?? ""))}>
+              <InitDie value={c.initHidden ? "—" : (c.initiative ?? "")} rolling={rolling} />
+            </UnstyledButton>
           </Tooltip>
         )}
 
-        {/* Rolar de novo e mudar a ordem: só com o mouse em cima ou a linha escolhida (B-32). */}
-        <span className="row-actions">
-          {editable && (
-            <Tooltip label={t("init.rollAgainTip")}>
-              <ActionIcon size="sm" aria-label={t("init.rollAgainOf", { name: c.name })} onClick={stop(() => void act("init:roll", { id: c.id }))}>
-                <IconDice5 size={16} />
-              </ActionIcon>
-            </Tooltip>
-          )}
-          {gm && (
-            // Empilhados para sobrar largura para o nome em colunas estreitas.
-            <Stack gap={0}>
-              <Tooltip label={t("init.upTip")}>
-                <ActionIcon
-                  size={16}
+        {/* Rolar de novo e mudar a ordem: um botão só, com o mouse em cima ou a linha escolhida (B-32, B-106). */}
+        {gm && editable && (
+          <span className="row-actions" onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()}>
+            <Menu position="bottom-end" withinPortal>
+              <Menu.Target>
+                <ActionIcon size={24} aria-label={t("init.moreOf", { name: c.name })}>
+                  <IconDots size={16} />
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown>
+                <Menu.Item leftSection={<DieIcon faces={20} size={16} />} title={t("init.rollAgainTip")} onClick={() => void act("init:roll", { id: c.id })}>
+                  {t("init.rollAgain")}
+                </Menu.Item>
+                <Menu.Item
+                  leftSection={<IconChevronUp size={14} />}
                   disabled={index === 0}
-                  aria-label={t("init.up")}
-                  onClick={stop(() => void act("init:move", { id: c.id, toIndex: index - 1 }))}
+                  onClick={() => void act("init:move", { id: c.id, toIndex: index - 1 })}
                 >
-                  <IconChevronUp size={12} stroke={2.5} />
-                </ActionIcon>
-              </Tooltip>
-              <Tooltip label={t("init.downTip")}>
-                <ActionIcon size={16} disabled={last} aria-label={t("init.down")} onClick={stop(() => void act("init:move", { id: c.id, toIndex: index + 1 }))}>
-                  <IconChevronDown size={12} stroke={2.5} />
-                </ActionIcon>
-              </Tooltip>
-            </Stack>
-          )}
-        </span>
+                  {t("init.upTip")}
+                </Menu.Item>
+                <Menu.Item leftSection={<IconChevronDown size={14} />} disabled={last} onClick={() => void act("init:move", { id: c.id, toIndex: index + 1 })}>
+                  {t("init.downTip")}
+                </Menu.Item>
+              </Menu.Dropdown>
+            </Menu>
+          </span>
+        )}
       </Group>
-      <StoreyTag c={c} indent={26} />
+      <StoreyTag c={c} indent={34} />
+      {vitals && c.hp !== undefined && c.hpMax !== undefined && (
+        <Group gap={8} wrap="nowrap" pl={34} mt={2}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} boss={c.boss} />
+          </div>
+          <Text size="xs" c={down ? "red.4" : "dimmed"} ta="right" miw={42} style={{ flex: "none" }}>
+            {c.hp}/{c.hpMax}
+          </Text>
+        </Group>
+      )}
       {c.conditions.length > 0 && (
-        <Text size="xs" c="bronze.4" truncate pl={26} title={c.conditions.map(fmtCondition).join(", ")}>
+        <Text size="xs" c="bronze.4" truncate pl={34} title={c.conditions.map(fmtCondition).join(", ")}>
           {c.conditions.map(fmtCondition).join(" · ")}
         </Text>
       )}
@@ -405,7 +474,7 @@ function PendingRow({ c, selected }: { c: CombatantView; selected: boolean }) {
       </Tooltip>
       <Tooltip label={t("init.rollTip")}>
         <ActionIcon variant="default" size="md" aria-label={t("init.rollOf", { name: c.name })} onClick={() => act("init:roll", { id: c.id })}>
-          <IconDice5 size={16} />
+          <DieIcon faces={20} size={18} />
         </ActionIcon>
       </Tooltip>
     </Group>

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { flashPanel } from "./Panel";
+import { inOpenLayout, openDrawerOf, setDrawer } from "./open/openView";
 import { GM_MODES, GM_TABS, MODE_TABS, panelHome, type GmMode, type GmTab } from "./gmLayout";
 
 /*
@@ -64,6 +65,8 @@ export function showGm(mode: GmMode, tab: GmTab = useGmView.getState().tabs[mode
 
 export function setGmMode(mode: GmMode) {
   showGm(mode);
+  // Mapa aberto: preparar é com os painéis à mão; jogar é com o mapa livre.
+  if (inOpenLayout()) setDrawer(mode === "prepare" ? useGmView.getState().tabs.prepare : null);
 }
 
 export const useGmMode = () => useGmView((view) => view.mode);
@@ -72,7 +75,11 @@ export const currentGmMode = () => useGmView.getState().mode;
 /** Só troca o modo e a aba para onde o painel mora (sem casa: não muda nada e devolve `null`). */
 export function showPanelHome(anchor: string) {
   const home = panelHome(anchor, useGmView.getState().mode);
-  if (home) showGm(home.mode, home.tab);
+  // No mapa aberto as gavetas valem nos dois modos: só os painéis do jogo trocam o modo (a barra e a vez moram nele).
+  if (inOpenLayout()) {
+    if (home?.mode === "play") showGm("play", home.tab);
+    openDrawerOf(anchor);
+  } else if (home) showGm(home.mode, home.tab);
   return home;
 }
 

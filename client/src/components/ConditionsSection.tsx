@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { act } from "../actions";
 import { conditionLabel, conditionName, fmtCondition } from "../format";
 import { useT } from "../i18n";
+import { CONDITION_ICONS, CONDITION_OTHER } from "../map/gameIcons";
 import { useUnsaved } from "../useUnsaved";
 
 /** Condições do combatente. O app só anota: nenhum efeito é aplicado (ADR-06). */
@@ -58,15 +59,21 @@ export function ConditionsSection({ c, editable }: { c: CombatantView; editable:
                 variant="light"
                 // Concentração em bronze; as demais em verde-cobre (guia visual E20).
                 color={isConcentration(k.name) ? "bronze" : "copper"}
-                radius="xl"
-                size="md"
+                size="lg"
+                fz={13}
+                className="condition-chip"
+                leftSection={
+                  <svg viewBox="0 0 512 512" width={16} height={16} aria-hidden>
+                    <path d={CONDITION_ICONS[k.name] ?? CONDITION_OTHER} fill="currentColor" />
+                  </svg>
+                }
                 tt="none"
                 maw="100%"
                 pr={editable ? 2 : undefined}
                 rightSection={
                   editable && (
                     <ActionIcon
-                      size="xs"
+                      size={24}
                       variant="transparent"
                       color={isConcentration(k.name) ? "bronze" : "copper"}
                       aria-label={t("conditions.removeOf", { name: conditionLabel(k.name) })}

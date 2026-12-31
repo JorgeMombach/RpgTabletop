@@ -347,7 +347,7 @@ export const COMMANDS = [
       "group:remove",
     ],
   },
-  { id: "panel.log", label: "dice.goToLog", words: "words.chat", group: "panels", covers: ["chat:send"] },
+  { id: "panel.log", label: "dice.goToLog", words: "words.chat", group: "panels", panel: { anchor: "log" }, covers: ["chat:send"] },
   { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];
 
