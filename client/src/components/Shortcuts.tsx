@@ -1,4 +1,5 @@
-import { ActionIcon, Badge, Group, Kbd, Modal, SimpleGrid, Stack, Text, Tooltip } from "@mantine/core";
+import { closesMenu } from "../menuEscape";
+import { Badge, Group, Kbd, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
 import { IconKeyboard } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { Fragment, memo, useEffect } from "react";
@@ -25,6 +26,7 @@ const ARROW_WIDGET =
  * focada que já as usa (B-65): sem isso, mexer na largura da coluna pelo teclado também andava o token escolhido.
  */
 export function typingOrDialog(e: KeyboardEvent): boolean {
+  if (closesMenu(e)) return true;
   const el = e.target instanceof HTMLElement ? e.target : null;
   if (isTextField(el)) return true;
   if (e.key.startsWith("Arrow") && (e.defaultPrevented || el?.closest(ARROW_WIDGET))) return true;
@@ -41,7 +43,7 @@ const isTextField = (el: Element | null) =>
   (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el instanceof HTMLInputElement && !CLICK_INPUTS.has(el.type)));
 /** Esc para o mapa: não vale com uma janela ou lista aberta, que se fecha com ele. */
 export const escapesMap = (e: KeyboardEvent) =>
-  e.key === "Escape" && !dialogOpen() && !(e.target instanceof Element && e.target.getAttribute("data-mantine-stop-propagation") === "true");
+  e.key === "Escape" && !closesMenu(e) && !dialogOpen() && !(e.target instanceof Element && e.target.getAttribute("data-mantine-stop-propagation") === "true");
 const dialogOpen = () => !!document.querySelector(".mantine-Modal-content, .token-menu");
 
 /**
@@ -76,18 +78,6 @@ export function Shortcuts({ state }: { state: ClientState }) {
     return () => window.removeEventListener("keydown", down);
   }, [gm, active]);
   return <ShortcutsHelp gm={gm} />;
-}
-
-/** Botão da barra do topo que abre a ajuda. */
-export function ShortcutsButton() {
-  const t = useT();
-  return (
-    <Tooltip label={t("keys.button")}>
-      <ActionIcon variant="subtle" color="gray" size="lg" onClick={() => useShortcutsHelp.setState({ open: true })} aria-label={t("keys.title")}>
-        <IconKeyboard size={18} />
-      </ActionIcon>
-    </Tooltip>
-  );
 }
 
 /** A ajuda monta todas as linhas: em `memo`, para não refazer tudo (fechada) a cada envio do servidor. */

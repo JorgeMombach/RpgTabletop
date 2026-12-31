@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { useMemo } from "react";
 import type { DrawMode, FogShape, WallMode } from "./optionLabels";
+import { DEFAULT_THEME, parseTheme, type ThemeId } from "./themes/themes";
+import { DEFAULT_SCREEN_LAYOUT, parseScreenLayout, type ScreenLayout } from "./screenLayout";
 import type { ScatterSet } from "./map/scatter";
 import {
   WALL_THICKNESS,
@@ -73,7 +75,7 @@ export interface Rect {
 
 /**
  * Preferências deste navegador: animação dos dados e log destacado (E22); efeitos reduzidos (E26, L6); câmera seguindo a
- * vez (L6); medidor de fps e qualidade do mapa (docs/design/desempenho.md).
+ * vez (L6); medidor de fps e qualidade do mapa (docs/design/desempenho.md); tema da interface.
  */
 const PREFS_KEY = "rpg.dicePrefs";
 type DicePrefs = {
@@ -84,6 +86,10 @@ type DicePrefs = {
   pingLook: boolean;
   showFps: boolean;
   mapQuality: MapQuality;
+  /** Tema da interface (B-106). */
+  theme: ThemeId;
+  /** Colunas dos lados, ou o mapa na tela toda (ADR-32). */
+  screenLayout: ScreenLayout;
   /** Seletor de andares recolhido, e o contorno do andar de baixo (B-88, mestre). */
   storeysFolded: boolean;
   storeyGuide: boolean;
@@ -106,6 +112,8 @@ function readSavedPrefs(): DicePrefs {
       pingLook: p.pingLook === true,
       showFps: p.showFps === true,
       mapQuality: parseMapQuality(p.mapQuality),
+      theme: parseTheme(p.theme),
+      screenLayout: parseScreenLayout(p.screenLayout),
       storeysFolded: p.storeysFolded === true,
       storeyGuide: p.storeyGuide !== false,
     };
@@ -118,6 +126,8 @@ function readSavedPrefs(): DicePrefs {
       pingLook: false,
       showFps: false,
       mapQuality: "auto",
+      theme: DEFAULT_THEME,
+      screenLayout: DEFAULT_SCREEN_LAYOUT,
       storeysFolded: false,
       storeyGuide: true,
     };
@@ -178,6 +188,10 @@ export interface AppStore extends DicePrefs {
    * coerentes é o próprio store (abaixo do `create`).
    */
   groupIds: string[];
+  /** Conta cada escolha: clicar de novo em quem já está escolhido também traz a ficha à vista. */
+  picks: number;
+  /** Uma rolagem de iniciativa por template: vale nas duas disposições da tela e em *Iniciativa de novo*. */
+  initGrouped: boolean;
   /**
    * Mira do ataque (B-30), só neste navegador: os alvos escolhidos (valem para as rolagens seguintes de ataque e dano)
    * e se o próximo clique num token mira em vez de selecionar.
@@ -357,6 +371,8 @@ export const useApp = create<AppStore>(() => ({
   fogBrush: 3,
   selectedId: null,
   groupIds: NO_GROUP,
+  picks: 0,
+  initGrouped: false,
   aimIds: [],
   aimEffectId: null,
   aiming: false,
@@ -446,9 +462,10 @@ export function setVolume(patch: Partial<{ volume: number; muted: boolean }>) {
 
 export function setDicePrefs(patch: Partial<DicePrefs>) {
   useApp.setState(patch);
-  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality } = useApp.getState();
+  const { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme, screenLayout, storeysFolded, storeyGuide } = useApp.getState();
+  const prefs: DicePrefs = { diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality, theme, screenLayout, storeysFolded, storeyGuide };
   try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify({ diceAnim, logDetached, reduceFx, followTurn, pingLook, showFps, mapQuality }));
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
   } catch {
     // sem armazenamento (aba anônima…): vale só nesta aba
   }
@@ -466,7 +483,7 @@ useApp.subscribe((app, before) => {
 
 /** Seleciona um só (ou ninguém): desfaz o grupo. */
 export function select(id: string | null) {
-  useApp.setState({ selectedId: id, groupIds: NO_GROUP });
+  useApp.setState((s) => ({ selectedId: id, groupIds: NO_GROUP, picks: s.picks + 1 }));
 }
 
 /** Aplica uma mudança no grupo; devolve se mudou algo. */

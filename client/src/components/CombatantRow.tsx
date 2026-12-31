@@ -1,5 +1,5 @@
 import { Box, Group, Stack, Text } from "@mantine/core";
-import { IconEyeOff, IconFlame, IconPaw, IconSkull, IconWand } from "@tabler/icons-react";
+import { IconEyeOff, IconFlame, IconMapPinOff, IconPaw, IconSkull, IconWand } from "@tabler/icons-react";
 import type { Combatant } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { DRAG_MIME } from "../map/BattleMap";
@@ -32,7 +32,17 @@ export function CombatantRow({ c, selected, suffix, draggable: canDrag, trailing
   const down = c.hp <= 0;
   // Vida que muda pisca na lista (L7).
   const pulse = usePulse(c.hp);
-  const status = down ? (c.type === "mob" ? t("hp.downMob") : t("hp.down")) : `${c.hp}/${c.hpMax}`;
+  // Vida atual forte e a máxima apagada: o número que muda se acha de relance.
+  const status = down ? (
+    t(c.type === "mob" ? "hp.downMob" : "hp.down")
+  ) : (
+    <>
+      <Text span size="sm" fw={700} c="var(--mantine-color-text)">
+        {c.hp}
+      </Text>
+      /{c.hpMax}
+    </>
+  );
   const hint = draggable && !c.pos ? t("row.dragHint") : undefined;
   const summoner = useApp((s) => (c.summonerId && s.state ? allCombatants(s.state).find((o) => o.id === c.summonerId)?.name : undefined));
   const rounds = c.summonRounds !== undefined ? t("common.rounds", { n: c.summonRounds }) : null;
@@ -57,7 +67,7 @@ export function CombatantRow({ c, selected, suffix, draggable: canDrag, trailing
         <CombatantAvatar c={c} size={28} />
         <Stack gap={4} style={{ flex: 1, minWidth: 0 }}>
           <Group gap={6} wrap="nowrap" justify="space-between">
-            <Text size="sm" truncate title={full} style={{ minWidth: 0 }}>
+            <Text size="sm" fw={500} truncate title={full} style={{ minWidth: 0 }}>
               {down && c.type === "mob" && <IconSkull size={14} style={{ verticalAlign: -2, marginRight: 4 }} aria-label={t("hp.downMob")} />}
               {c.hidden && <IconEyeOff size={14} style={{ verticalAlign: -2, marginRight: 4 }} aria-label={t("kind.hidden")} />}
               {c.animal && <IconPaw size={14} style={{ verticalAlign: -2, marginRight: 4 }} aria-label={t("kind.animal")} />}
@@ -91,17 +101,18 @@ export function CombatantRow({ c, selected, suffix, draggable: canDrag, trailing
                   · {t("kind.hidden")}
                 </Text>
               )}
-              {draggable && !c.pos && (
-                <Text span size="xs" c="dimmed">
-                  {" "}
-                  · {t("row.offMap")}
-                </Text>
-              )}
             </Text>
             <Text key={pulse.pulseKey} size="xs" c={down ? "red.4" : "dimmed"} className={pulse.className} style={{ flex: "none" }}>
               {status}
             </Text>
           </Group>
+          {/* Linha própria: ao lado do nome, a coluna estreita cortava justo isto (B-71). */}
+          {draggable && !c.pos && (
+            <Text size="xs" c="dimmed" truncate>
+              <IconMapPinOff size={12} style={{ verticalAlign: -2, marginRight: 4 }} aria-hidden />
+              {t("row.offMap")}
+            </Text>
+          )}
           <StoreyTag c={c} />
           <HpBar hp={c.hp} hpMax={c.hpMax} tempHp={c.tempHp} boss={c.boss} />
         </Stack>

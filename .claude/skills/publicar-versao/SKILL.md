@@ -28,21 +28,23 @@ Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *
 | Arquivo | Papel |
 |---|---|
 | `workflows/prod.yml` | Push na `master` ou botão. `plan` compara o `package.json` com as releases publicadas; só com versão nova rodam `test`, `executables`, `docker` e, depois de todos, `publish` (rascunho → imagem `X.Y.Z` → release no ar → `X.Y` e `latest`, que não voltam para trás). A imagem publicada é a mesma que foi testada |
-| `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (14 dias) e, se pedido, imagem `:dev` |
+| `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (7 dias) e, se pedido, imagem `:dev` |
 | `workflows/pr-master.yml` | Check *Origem e versão do PR* |
 | `workflows/executables.yml` | Reusado por CI, prod e dev (`targets`, `dev`) |
-| `workflows/ci.yml`, `docker.yml` | PRs e push em `master`, `develop`, `release/**`, `hotfix/**` |
+| `workflows/ci.yml` | PR: testes no Linux e no Windows; PR para a `master`: também os 3 apps. Push na `develop`: testes só no Linux |
+| `workflows/docker.yml` | Só PR para a `master` (e botão) |
 | `actions/verificar`, `actions/fumaca-docker` | Passos comuns (testes; fumaça da imagem) |
 
 - As regras (número, plano de prod, versão de dev, check do PR) ficam em `scripts/versao.ts`, com testes em `server/test/versao.test.ts`. O CD roda esse arquivo direto no Node 24, sem `npm ci`: só módulos do Node e tipos que dá para apagar (sem `enum`, sem importar outro `.ts`).
-- **Nomes de job que são checks obrigatórios:** não renomear (lista no `CLAUDE.md`).
+- **Nomes de job que são checks obrigatórios:** não renomear (lista no `CLAUDE.md`). Para um deles não rodar, filtrar no gatilho (`on:`), não com `if` no job: job pulado conta como aprovado.
+- PR aberto para a `develop` e trocado para a `master` não gera os apps nem o Docker sozinho: os checks ficam esperando até um push novo (ou fechar e reabrir o PR).
 - Caminho novo que entra no app: acrescentar em `APP_PATHS`, senão o check deixa passar sem versão nova.
 - **App DEV:** a versão `X.Y.Z-dev.N.g<commit>` é a única marca. Dela saem nome, pasta de dados, faixa (`DevRibbon`) e extensão do Claude Desktop, por `APP_IDENTITY` (`shared/src/version.ts`); `scripts/package.mjs` repete o nome. Nunca commitar essa versão. Nome do app em código novo: usar `APP_IDENTITY.name` quando decidir pasta ou identidade.
 
 ## Armadilhas de empacotamento
 
-- **App do mestre só para o SO atual:** `npm run package` gera o pacote do sistema em que roda; Linux/macOS saem da CI. Limite na CI: 200 MB (Windows ~106 MB, quase tudo Electron). Teste de fumaça com `--server-only` (sobe sem janela).
-- **`.exe` portátil do Windows:** a cada abertura o lançador apaga e reextrai o app numa pasta **fixa** de `%TEMP%`; aberto de novo com o app rodando, apaga tudo que não está travado. Por isso o front vai **dentro do `app.asar`** e não em `extraResources`; não pôr arquivos que o app lê depois de aberto soltos em `resources/`. `unpackDirName: false` não resolve (o electron-builder 26 ignora o `false`).
+- **App do mestre só para o SO atual:** `npm run package` gera o pacote do sistema em que roda; Linux/macOS saem da CI. Limite na CI: 200 MB (Windows ~157 MB, quase tudo Electron). Teste de fumaça com `--server-only` (sobe sem janela).
+- **`.exe` portátil do Windows:** a cada abertura o lançador apaga e reextrai o app numa pasta **fixa** de `%TEMP%`; aberto de novo com o app rodando, apaga tudo que não está travado. Por isso o front vai **dentro do `app.asar`** e não em `extraResources`; não pôr arquivos que o app lê depois de aberto soltos em `resources/`. `unpackDirName: false` não resolve (o electron-builder 26 ignora o `false`). Desde o B-107 vai em zip (`useZip`; o 7z extraía e copiava tudo de novo, o dobro do tempo), e `desktop/portatil.nsh` traz o app aberto para a frente em vez de extrair por cima. `patchPortableLauncher` põe essas macros no roteiro do electron-builder: ao subir a versão dele, refaça os testes de abrir de novo (mesa aberta, dois cliques umas 8 vezes, porque é corrida, logo depois de fechar, lançador morto).
 - **Nome do app no Mac:** `executableName` renomeia também o `.app`; por isso fica só em `win`/`linux` em `scripts/package.mjs`.
 - **Electron no npm 11:** o npm bloqueia o script que baixa o binário do Electron; para `npm run app` local, rodar uma vez `node node_modules/electron/install.js`. Versões de `electron`/`electron-builder` fixas (sem `^`) em `desktop/package.json`.
 - **Docker:** sem loopback de mestre (`GM_LOOPBACK=0`) nem detecção de IP (`DETECT_ADDRESSES=0`); convites vêm de `PUBLIC_URLS`.

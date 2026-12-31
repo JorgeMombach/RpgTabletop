@@ -1,10 +1,28 @@
-import { ActionIcon, Button, Checkbox, Modal, NumberInput, SegmentedControl, Select, Slider, Stack, Switch, Text, Tooltip } from "@mantine/core";
+import {
+  ActionIcon,
+  Button,
+  Checkbox,
+  Modal,
+  NumberInput,
+  Radio,
+  SegmentedControl,
+  Select,
+  SimpleGrid,
+  Slider,
+  Stack,
+  Switch,
+  Text,
+  Tooltip,
+} from "@mantine/core";
 import { IconGauge, IconSettings } from "@tabler/icons-react";
 import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { act } from "../actions";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
+import { useMobileLayout } from "../layout";
+import { SCREEN_LAYOUTS, SCREEN_LAYOUT_HINT, SCREEN_LAYOUT_LABEL, parseScreenLayout } from "../screenLayout";
+import { THEME_HINT, THEME_IDS, THEME_LABEL, parseTheme } from "../themes/themes";
 import { AiSettings } from "./AiSettings";
 import { runPerformanceTest } from "./PerformanceTest";
 import { useShallow } from "zustand/react/shallow";
@@ -39,7 +57,7 @@ export function SettingsButton({ state, size = "lg" }: { state: ClientState; siz
   return (
     <>
       <Tooltip label={t(state.self.role === "gm" ? "settings.tip" : "settings.tipPlayer")}>
-        <ActionIcon variant="default" size={size} aria-label={t("settings.title")} onClick={() => openSettings()}>
+        <ActionIcon variant="subtle" color="gray" size={size} aria-label={t("settings.title")} onClick={() => openSettings()}>
           <IconSettings size={18} />
         </ActionIcon>
       </Tooltip>
@@ -54,7 +72,8 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
   const t = useT();
   const gm = state.self.role === "gm";
   const asked = useSettingsOpen((s) => s.tab);
-  const [tab, setTab] = useState<SettingsTab>(gm ? (asked ?? "table") : "device");
+  // A parte escolhida fica na store: trocar a disposição da tela monta a janela de novo, e ela tem que voltar no mesmo lugar.
+  const tab: SettingsTab = gm ? (asked ?? "table") : "device";
   return (
     <Stack gap="md">
       {gm && (
@@ -66,7 +85,7 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
             { value: "ai", label: t("settings.ai") },
           ]}
           value={tab}
-          onChange={(v) => setTab(v as SettingsTab)}
+          onChange={(v) => useSettingsOpen.setState({ tab: v as SettingsTab })}
           aria-label={t("settings.title")}
         />
       )}
@@ -175,14 +194,72 @@ function DeviceSettings({ gm, onClose }: { gm: boolean; onClose: () => void }) {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const { volume, muted } = useVolume();
-  const { diceAnim, reduceFx, followTurn, showFps, mapQuality } = useApp(
-    useShallow((s) => ({ diceAnim: s.diceAnim, reduceFx: s.reduceFx, followTurn: s.followTurn, showFps: s.showFps, mapQuality: s.mapQuality })),
+  const mobile = useMobileLayout(gm);
+  const { diceAnim, reduceFx, followTurn, showFps, mapQuality, theme, screenLayout } = useApp(
+    useShallow((s) => ({
+      diceAnim: s.diceAnim,
+      reduceFx: s.reduceFx,
+      followTurn: s.followTurn,
+      showFps: s.showFps,
+      mapQuality: s.mapQuality,
+      theme: s.theme,
+      screenLayout: s.screenLayout,
+    })),
   );
   return (
     <Stack gap="lg">
       <Text size="xs" c="dimmed">
         {t("settings.deviceHint")}
       </Text>
+      <Section title={t("settings.theme")} hint={t("settings.themeHint")}>
+        <Radio.Group value={theme} onChange={(value) => setDicePrefs({ theme: parseTheme(value) })} aria-label={t("settings.theme")}>
+          <SimpleGrid cols={2} spacing="sm">
+            {THEME_IDS.map((id) => (
+              <Radio.Card key={id} value={id} className="theme-card" data-theme-card={id}>
+                <span className="theme-swatch" aria-hidden>
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span style={{ minWidth: 0 }}>
+                  <Text span display="block" size="sm" fw={700}>
+                    {t(THEME_LABEL[id])}
+                  </Text>
+                  <Text span display="block" size="xs" c="dimmed" lh={1.3}>
+                    {t(THEME_HINT[id])}
+                  </Text>
+                </span>
+              </Radio.Card>
+            ))}
+          </SimpleGrid>
+        </Radio.Group>
+      </Section>
+      {/* No celular do jogador a tela é outra (abas): a escolha não vale lá. */}
+      {!mobile && (
+        <Section title={t("settings.layout")} hint={t("settings.layoutHint")}>
+          <Radio.Group value={screenLayout} onChange={(value) => setDicePrefs({ screenLayout: parseScreenLayout(value) })} aria-label={t("settings.layout")}>
+            <SimpleGrid cols={2} spacing="sm">
+              {SCREEN_LAYOUTS.map((id) => (
+                <Radio.Card key={id} value={id} className="theme-card" data-layout-card={id}>
+                  <span className="layout-swatch" aria-hidden>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <Text span display="block" size="sm" fw={700}>
+                      {t(SCREEN_LAYOUT_LABEL[id])}
+                    </Text>
+                    <Text span display="block" size="xs" c="dimmed" lh={1.3}>
+                      {t(SCREEN_LAYOUT_HINT[id])}
+                    </Text>
+                  </span>
+                </Radio.Card>
+              ))}
+            </SimpleGrid>
+          </Radio.Group>
+        </Section>
+      )}
       <Select
         label={t("lang.label")}
         data={(Object.keys(LANGS) as Lang[]).map((l) => ({ value: l, label: LANGS[l] }))}

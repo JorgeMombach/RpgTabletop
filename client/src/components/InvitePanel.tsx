@@ -1,14 +1,18 @@
 import { Accordion, ActionIcon, Button, Code, Collapse, CopyButton, Group, Image, Stack, Text, TextInput, Tooltip } from "@mantine/core";
-import { IconDeviceTv, IconQrcode } from "@tabler/icons-react";
-import type { HostInfo } from "@rpg/shared";
+import { IconDeviceTv, IconEye, IconQrcode } from "@tabler/icons-react";
+import { ANY_PLAYER, type HostInfo } from "@rpg/shared";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { BIG_SCREEN_QUERY } from "../bigscreen/bigScreenMode";
 import { openBigScreen } from "../bigscreen/openBigScreen";
+import { inviteReach, type InviteReach } from "../inviteReach";
 import { CAN_POP_OUT } from "../logWindow";
+import { NewAllyLink } from "./NewAllyLink";
 import { Panel } from "./Panel";
-import { useT } from "../i18n";
+import { useT, type MessageKey } from "../i18n";
 import { tourSignal } from "../tour/runTrail";
+import { useApp } from "../store";
+import { viewAs } from "../viewAs";
 
 /** QR code do endereço, para o jogador apontar a câmera do celular (E12). Gerado aqui mesmo, sem internet. */
 function QrImage({ value }: { value: string }) {
@@ -77,6 +81,9 @@ function CopyRow({ value, label, forPlayers = false }: { value: string; label?: 
   );
 }
 
+/** Para quem o endereço serve (B-71): o nome da rede sozinho não dizia. */
+const REACH: Record<InviteReach, MessageKey> = { home: "invite.reachHome", vpn: "invite.reachVpn", set: "invite.reachSet" };
+
 const ADDRESS_KEY = "rpg.inviteAddress";
 
 /**
@@ -134,10 +141,17 @@ export function InvitePanel({ host }: { host: HostInfo }) {
       ) : (
         <Stack gap="xs">
           {host.addresses.map((a) => (
-            <CopyRow key={a.url} value={a.url} label={a.label} forPlayers />
+            <CopyRow key={a.url} value={a.url} label={t(REACH[inviteReach(a)], { network: a.label })} forPlayers />
           ))}
+          {host.addresses.every((a) => inviteReach(a) === "home") && (
+            <Text size="xs" c="dimmed">
+              {t("invite.farAway")}
+            </Text>
+          )}
         </Stack>
       )}
+      <NewAllyLink />
+      <PreviewAsPlayer />
       <Accordion variant="contained" chevronPosition="left">
         <Accordion.Item value="bigScreen">
           <Accordion.Control icon={<IconDeviceTv size={16} />}>
@@ -181,5 +195,19 @@ export function InvitePanel({ host }: { host: HostInfo }) {
         </Accordion.Item>
       </Accordion>
     </Panel>
+  );
+}
+
+/** Mesa vazia: quem prepara a sessão confere aqui o que os jogadores vão ver (B-71, caso 11). Com alguém, há o olho em *Jogadores*. */
+function PreviewAsPlayer() {
+  const t = useT();
+  const empty = useApp(({ state }) => !state?.players.some(({ role }) => role === "player"));
+  if (!empty) return null;
+  return (
+    <Tooltip label={t("viewAs.anyoneTip")} multiline maw={280}>
+      <Button variant="default" leftSection={<IconEye size={14} />} onClick={() => viewAs(ANY_PLAYER)}>
+        {t("viewAs.pick")}
+      </Button>
+    </Tooltip>
   );
 }

@@ -224,6 +224,8 @@ export function CombatantForm({
             max={LIMITS.dexMod.max}
             allowDecimal={false}
             value={dexMod}
+            // O zero de fábrica sai ao digitar: 2 virava 02.
+            onFocus={(event) => event.currentTarget.select()}
             onChange={(v) => {
               setDexMod(v);
               setInitFollowsDex(false);
@@ -231,7 +233,7 @@ export function CombatantForm({
           />
         </Group>
 
-        <UnstyledButton onClick={() => setShowAbilities((s) => !s)} aria-expanded={showAbilities}>
+        <UnstyledButton mih={24} onClick={() => setShowAbilities((s) => !s)} aria-expanded={showAbilities}>
           <Group gap={4}>
             <IconChevronDown size={14} className={`chevron ${showAbilities ? "" : "collapsed"}`} aria-hidden />
             <Text size="sm" fw={500}>

@@ -1,11 +1,14 @@
-# CI de todo PR e das branches do Git Flow (master, develop, release/*, hotfix/*): formatação, typecheck, testes e build (Linux e Windows) e o app do mestre dos 3 sistemas.
-# A imagem Docker é validada à parte em docker.yml.
+# CI, sem repetir trabalho no caminho até a master (ADR-31):
+#   - todo PR: formatação, typecheck, testes e build no Linux e no Windows
+#   - PR para a master: também o app do mestre dos 3 sistemas (a imagem Docker é validada em docker.yml)
+#   - push na develop: só no Linux; é o único aviso quando o merge é feito na mão, sem PR
+# A master não roda de novo depois do merge: o PR já testou, e o CD de prod testa outra vez antes de publicar.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [master, develop, "release/**", "hotfix/**"]
+    branches: [develop]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -17,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -27,4 +30,5 @@ jobs:
 
   executables:
     name: Executáveis
+    if: github.event_name == 'pull_request' && github.base_ref == 'master'
     uses: ./.github/workflows/executables.yml

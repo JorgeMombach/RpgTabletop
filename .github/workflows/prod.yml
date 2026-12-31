@@ -83,7 +83,7 @@ jobs:
     if: needs.plan.outputs.publish == 'true'
     uses: ./.github/workflows/executables.yml
     with:
-      retention-days: 30
+      retention-days: 3
 
   docker:
     name: Imagem Docker prod
@@ -121,7 +121,7 @@ jobs:
         with:
           name: imagem-docker
           path: imagem.tar.gz
-          retention-days: 7
+          retention-days: 3
           compression-level: 0
           if-no-files-found: error
 

@@ -6,6 +6,68 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+## [2.28.0] - 2026-12-31
+
+### Adicionado
+
+- **Temas:** *Configurações*, *Este dispositivo*, *Tema*. São quatro: **Forja** (ferro, bronze e brasa), **Astrolábio** (noite azul e latão), **Biombo do mestre** (papel e couro, claro) e **Grimório** (o visual de sempre). Cada um escolhe o seu, e o mapa e os tokens não mudam. O app abre na Forja.
+- Quem não tem retrato ganha um medalhão no estilo do tema, na cor e na forma do token.
+- Ataques da ficha à vista no painel *Dados*, com um botão para o acerto e outro para o dano: um clique rola.
+- **Cada dado com a sua forma** (d4, d6, d8, d10, d12, d20 e d100), na cor do tema: nos dados livres, nos botões de ataque e dano, na iniciativa e no log, onde o número que saiu aparece na face.
+- **Mapa aberto:** *Configurações*, *Este dispositivo*, *Disposição da tela*. O mapa ocupa a tela toda; a iniciativa vira estandartes no topo; a barra de baixo tem os ataques, os dados e as ações de quem está na vez; a ficha abre quando você escolhe alguém, e os outros painéis abrem pelas abas do topo. Vale para o mestre e para o jogador no computador. As *Colunas* continuam sendo o padrão.
+
+### Alterado
+
+- A primeira abertura da mesa ficou mais rápida para os jogadores, principalmente no celular: a página chega comprimida, com cerca de um terço do tamanho.
+- **App do mestre no Windows** abre em cerca de metade do tempo. Em troca, o arquivo para baixar fica maior (de 114 para 165 MB).
+- **Windows:** abrir o `.exe` com o app já aberto traz a mesa para a frente, em menos de 1 segundo; antes, um aviso pedia para fechar o app.
+- **Abas das colunas** redesenhadas: a escolhida acende na cor do tema.
+- **Coluna da direita** em duas abas: *Selecionado e dados* e *Chat e log*. Um ponto avisa quando chega algo no log.
+- **Iniciativa:** *Próximo turno* é o botão principal. *Turno anterior*, *Atrasar*, *Iniciativa de novo* e *Encerrar o combate* foram para o menu de três pontos ao lado; o de cada linha guarda rolar de novo, subir e descer.
+- **Letra:** maior nos painéis e nas janelas, com os algarismos alinhados, e uma fonte de título para cada tema.
+- **Botões** desenhados no estilo do tema: ferro chanfrado e lingote na Forja, latão com estrelas no Astrolábio, papel e couro com filete a ouro no Biombo.
+- **Log:** o total de cada rolagem numa placa grande, na cor do que foi rolado (ataque, dano ou cura), e menos linhas por rolagem.
+- **Ficha:** vida em número grande com o coração, dano em vermelho e cura em verde, a CA num escudo, e cada ataque numa placa que diz o que é acerto e o que é dano. As condições têm ícone.
+- **Iniciativa:** cada linha mostra o retrato (ou o medalhão) e o valor dentro de um d20.
+- **Vida:** dano e cura ficam à mão; vida temporária, desfazer e vida cheia, no menu de três pontos.
+- **Dados:** quantidade, modificador e fórmula ficam em *Mais opções*. *Pedir rolagem* foi para o título do painel.
+- **Topo:** em combate, a rodada e a vez ficam só na iniciativa, sem repetir na barra do topo.
+- **Topo:** os botões mostram o nome quando há espaço. *Tutoriais*, *Atalhos de teclado* e *Sobre* foram para o menu do seu nome.
+- **Campos e caixas de marcar** com contorno que se vê em todos os temas, explicações em letra maior (12 px) e a linha inteira da caixa como alvo do clique.
+- **Celular:** botões, campos, menus e janelas com tamanho de dedo; a busca mostra o nome inteiro da ação, sem as teclas; a letra dos campos não faz mais o iPhone aproximar a página.
+- Barras de rolagem das janelas na cor do tema, e o botão de fechar das janelas e avisos com nome para o leitor de tela.
+- **Criar personagem, mestre:** o passo *Convidar jogadores* e o painel *Convidar* têm *Ou crie você um personagem*, que abre o cadastro.
+- **Colocar no mapa:** o aviso de personagem criado traz *Colocar no mapa* ao lado de *Pôr ataques*, e quem está fora do mapa tem o botão à vista em *Selecionado* e na ficha, não mais dentro de *Mais*. O clique seguinte no mapa diz onde a pessoa aparece.
+- Nas listas, *fora do mapa* ganhou uma linha própria e não é mais cortado.
+- **Do ataque ao dano:** depois do ataque, um aviso traz *Rolar dano* e, com alguém na mira, *Errou*. O dano sai com o mesmo alvo e, num 20 natural, já dobrado. O aviso some se a vez passar ou se você rolar outra coisa.
+- **Mirar:** o botão tem nome, fica ao lado dos ataques da ficha e mostra quem está na mira. Com a mira ligada, o mapa diz o que fazer, também no computador.
+- **Construir:** a seta recolhe as opções sem largar a ferramenta, para pintar o mapa embaixo delas. No *Mapa aberto*, as opções ficam na frente dos estandartes.
+- **Convidar:** cada endereço diz para quem serve (a mesma rede ou a mesma VPN). Sem uma VPN, o painel explica como jogar com quem está em outra casa.
+- **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
+- Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
+- **Celular, jogador:** uma faixa no topo diz o que falta e já traz o botão: *Rolar iniciativa*, em qualquer aba e mesmo antes de o combate começar, e *Colocar no mapa*, enquanto o personagem está fora dele.
+- **Celular, na sua vez:** *Atacar* e *Passar a vez* no pé do mapa.
+- **Rolar ataque** já vem com o primeiro ataque da ficha, bônus incluído, e o botão diz qual é: *Atacar com Arco curto*. Outro bônus digitado volta a ser uma rolagem solta.
+- **Dados livres:** com quantidade ou modificador ligados, o próprio botão diz o que vai rolar: *3d20+5*.
+- **Pedir rolagem** está na busca (Ctrl+K), nas duas disposições.
+- **Reforços e emboscadas:** enquanto houver inimigo fora do mapa, *Iniciativa* e *Bestiário* mostram *Colocar no mapa* com quantos faltam e quantos são ocultos; cada clique no mapa põe um. O aviso de criados também diz quando são ocultos.
+- **Ver como jogador** funciona com a mesa vazia, para conferir a cena antes da sessão: em *Convidar*, na *Névoa* e na busca. Com gente na mesa, dá para escolher também *Um jogador qualquer*.
+- **À noite,** o mapa clareia para o mestre também enquanto ele põe alguém no mapa.
+- **Relógio do céu:** tem um X e sai da frente quando você pega uma ferramenta ou vai pôr alguém no mapa.
+- **Mapa aberto:** numa ordem comprida, cada ponta dos estandartes diz quantos ficaram de fora, e o clique leva até eles.
+- O mapa se enquadra de novo quando a janela muda de tamanho, se você não tiver mexido nele.
+- **Celular:** ataques, valor da iniciativa e *Ação*, *Movimento* e *Reação* do tamanho do dedo; a ficha abre no começo depois de criar o personagem.
+- No cadastro, tocar no bônus de iniciativa seleciona o zero, e digitar 2 não vira mais 02.
+
+### Corrigido
+
+- **Inimigos iguais:** com o primeiro do grupo caído, a ordem e a vez passam para o seguinte de pé. Escolher um do grupo no mapa faz ele agir.
+- **Mapa grande em computador simples:** arrastar e dar zoom ficou liso em tela maior que Full HD. Quando a placa está no limite, o mapa fica um pouco menos nítido enquanto você arrasta, e a água e o clima param durante o zoom.
+- **Espalhar objetos** rente à moldura põe o que cabe; antes, uma árvore fora da borda descartava a pincelada inteira.
+- O aviso *O mestre pediu…* some quando você rola ou quando o mestre cancela o pedido.
+- Esc com um menu ou o relógio aberto fecha só ele: a pessoa escolhida no mapa continua escolhida.
+- A lista de *Andares* recolhida e as paredes do andar vizinho escondidas continuam assim depois de recarregar a página.
+
 ## [2.27.1] - 2026-12-30
 
 ### Alterado
@@ -977,7 +1039,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.1...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.28.0...HEAD
+[2.28.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.1...v2.28.0
 [2.27.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...v2.27.0
 [2.26.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.25.0...v2.26.0

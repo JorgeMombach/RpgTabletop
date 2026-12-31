@@ -1,4 +1,4 @@
-import { Menu, SimpleGrid, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { Menu, SimpleGrid, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconEye, IconEyeOff } from "@tabler/icons-react";
 import { ABILITIES, abilityMod, type Ability, type Combatant } from "@rpg/shared";
 import { act } from "../actions";
@@ -16,14 +16,14 @@ function AcCell({ c }: { c: Combatant }) {
   const t = useT();
   return (
     <Tooltip label={t("stats.acTitle")}>
-      <Stack gap={0} align="center" className="ability-cell ac-cell">
-        <Text size="xs" c="bronze.4" fw={700}>
-          {t("form.ac")}
-        </Text>
-        <Text fw={700} lh={1.1}>
-          {c.ac}
-        </Text>
-      </Stack>
+      {/* escudo: a CA não se confunde com um atributo */}
+      <div className="ac-cell">
+        <svg viewBox="0 0 40 56" preserveAspectRatio="none" aria-hidden>
+          <path d="M20 1.5C26 5 32 6.5 38.500 6.500V28C38.500 41 30 49.500 20 54.500 10 49.500 1.500 41 1.500 28V6.500C8 6.500 14 5 20 1.500Z" />
+        </svg>
+        <span className="ability-name">{t("form.ac")}</span>
+        <span className="ability-mod">{c.ac}</span>
+      </div>
     </Tooltip>
   );
 }
@@ -49,23 +49,17 @@ export function StatsSection({ c, canRoll, gm }: { c: Combatant; canRoll: boolea
 
   if (c.ac === undefined && filled.length === 0) return null;
   return (
-    <SimpleGrid cols={7} spacing={4}>
+    <SimpleGrid cols={7} spacing={4} className="abilities">
       {c.ac !== undefined && <AcCell c={c} />}
       {filled.map((k) => {
         const score = c.abilities![k]!;
         const mod = fmtMod(abilityMod(score));
         const body = (
-          <Stack gap={0} align="center" className="ability-cell">
-            <Text size="xs" c="dimmed" fw={600}>
-              {t(`ability.${k}`)}
-            </Text>
-            <Text fw={700} lh={1.1}>
-              {mod}
-            </Text>
-            <Text size="xs" c="dimmed">
-              {score}
-            </Text>
-          </Stack>
+          <div className="ability-cell">
+            <span className="ability-name">{t(`ability.${k}`)}</span>
+            <span className="ability-mod">{mod}</span>
+            <span className="ability-score">{score}</span>
+          </div>
         );
         if (canRoll && secretChoice) {
           return (

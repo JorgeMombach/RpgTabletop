@@ -56,9 +56,20 @@ git push
 
 Os testes rodam na `develop` depois do push. Eles avisam, mas não impedem o merge: se ficarem vermelhos, conserte antes de seguir.
 
+## O que roda em cada momento
+
+| Momento | Testes no Linux | Testes no Windows | Apps dos 3 sistemas | Docker |
+|---|---|---|---|---|
+| PR para a `develop` | sim | sim | | |
+| Push ou merge na `develop` | sim | | | |
+| PR para a `master` | sim | sim | sim | sim |
+| Merge na `master` com versão nova (CD prod) | sim | sim | sim | sim |
+
+Os apps e o Docker ficam para o fim porque demoram, principalmente o do Mac, que espera máquina livre no GitHub. Mexeu em empacotamento? Gere o app pelo **CD dev** antes de abrir o PR para a `master`.
+
 ## Testar num app de verdade (dev)
 
-No GitHub, em **Actions → CD dev → Run workflow**, escolha a branch e o sistema. Quando terminar, o app fica no fim da página da execução, em **Artifacts**, por 14 dias (é preciso estar logado no GitHub).
+No GitHub, em **Actions → CD dev → Run workflow**, escolha a branch e o sistema. Quando terminar, o app fica no fim da página da execução, em **Artifacts**, por 7 dias (é preciso estar logado no GitHub).
 
 O app de dev se chama *Jamal's Tabletop DEV* e mostra uma faixa vermelha com a versão e o commit, também para os jogadores. Ele guarda os dados numa pasta própria e pode ficar aberto junto com o de produção. A opção do Docker publica a imagem com a tag `dev`.
 
@@ -107,7 +118,7 @@ Não crie tags à mão: elas não publicam nada, e uma tag com o número da pró
 
 Nada vai ao ar antes de os testes, os apps e a imagem passarem.
 
-- **Falha passageira** (rede, máquina do GitHub): na página da execução, *Re-run failed jobs*.
+- **Falha passageira** (rede, máquina do GitHub): na página da execução, *Re-run failed jobs*. Depois de 3 dias os arquivos já gerados expiram; aí é *Re-run all jobs*.
 - **Defeito de verdade:** conserte por um `hotfix/…`. Como ele mexe no app, sai com o número seguinte, e o que falhou fica sem release.
 - **"A tag já existe em outro commit":** apague a tag com `git push origin --delete vX.Y.Z` e rode o **CD prod** de novo pelo botão, na `master`.
 

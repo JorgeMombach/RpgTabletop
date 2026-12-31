@@ -1,6 +1,6 @@
 # QA que joga (B-83)
 
-Desenho do agente que testa o app como quem joga. Aprovado pelo dono em 2026-12-26. Piloto e os outros oito circuitos rodados no mesmo dia, na 2.21.0; estado: **rodada completa feita**, achados no B-84, feito na 2.22. Em 2026-12-28 rodou o décimo circuito, *emboscada*, com as novidades da 2.24: achados no B-97 do [backlog](../backlog.md). Em 2026-12-29, o décimo primeiro, *andares* (grupo dividido): bugs corrigidos na 2.26 e sobras no B-103.
+Desenho do agente que testa o app como quem joga. Aprovado pelo dono em 2026-12-26. Piloto e os outros oito circuitos rodados no mesmo dia, na 2.21.0; estado: **rodada completa feita**, achados no B-84, feito na 2.22. Em 2026-12-28 rodou o décimo circuito, *emboscada*, com as novidades da 2.24: achados no B-97 do [backlog](../backlog.md). Em 2026-12-29, o décimo primeiro, *andares* (grupo dividido): bugs corrigidos na 2.26 e sobras no B-103. Em 2026-12-30, o décimo segundo, *aparencia* (temas e disposições da tela): achados no B-106.
 
 ## Por quê
 
@@ -13,6 +13,7 @@ O dono encontra bugs toda vez que joga: os testes do servidor conferem regras, n
 - Testa o **app de produção** (`npm run build` + `node dist/server.cjs`) no navegador, só pela tela.
 - Caminho feliz, caminhos tortos e exploração livre.
 - Entrega um relatório. **Não corrige nada** e não cria item no backlog: quem decide é o dono.
+- **Só roda com o sim do dono** (2026-12-30), pelo gasto de tokens: a sessão pergunta antes, com o circuito e o gasto estimado. A regra é a mesma da [avaliação de UX](ux.md).
 - Não substitui os testes do servidor, nem o de desempenho.
 - Fica de fora: som, fluidez e sensação das animações, celular de verdade (B-62 em espera) e as janelas próprias do Electron.
 

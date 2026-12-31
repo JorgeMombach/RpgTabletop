@@ -35,3 +35,5 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-29 — MCP dentro do servidor do mestre, só para montar cenas](ADR-29-mcp-dentro-do-servidor-do-mestre.md)
 - [ADR-30 — Andares dentro da cena, e cada pessoa recebe só o dela](ADR-30-andares-dentro-da-cena.md)
 - [ADR-31 — Git Flow, e publicação por ambiente (dev e prod)](ADR-31-git-flow-e-cd-por-ambiente.md)
+- [ADR-32 — Disposição da tela: colunas ou mapa aberto](ADR-32-disposicao-da-tela.md)
+- [ADR-33 — Temas da interface por variáveis de CSS](ADR-33-temas-por-variaveis-de-css.md)

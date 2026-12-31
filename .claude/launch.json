@@ -28,6 +28,24 @@
         "--no-detect-addresses"
       ],
       "port": 3997
+    },
+    {
+      "name": "ux",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "dist/server.cjs",
+        "--port",
+        "3996",
+        "--no-open",
+        "--no-gm-loopback",
+        "--gm-key",
+        "mestre-de-teste-ux",
+        "--no-detect-addresses",
+        "--public-urls",
+        "http://192.168.0.10:3996"
+      ],
+      "port": 3996,
+      "url": "http://ux.localhost:3996"
     }
   ]
 }

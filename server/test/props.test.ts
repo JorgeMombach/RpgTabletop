@@ -55,6 +55,25 @@ describe("objetos no mapa", () => {
     for (const item of mushrooms) assert.ok(item.size >= 0.48 && item.size <= 0.72, `cogumelo com ${item.size}`);
   });
 
+  it("espalhar rente à moldura: só o que cairia fora sai, e o servidor aceita o resto (B-71, caso 15)", async () => {
+    const { g } = await setup();
+    const { map } = ctx.server.store.game.battle.storeys[0];
+    const frame = { cols: 12, rows: 10, style: "wood" as const };
+    map.frame = frame;
+    // Pincel 5 × 5 com o centro na primeira fileira: duas fileiras passam da borda.
+    const cells = new Set<string>();
+    for (let col = 0; col < 12; col++) for (let row = -2; row < 3; row++) cells.add(`${col},${row}`);
+    let state = 7;
+    const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+    const loose = scatter("forest", cells, 1, [], random, "square");
+    assert.ok(loose.some(({ row }) => row < 0));
+    assert.equal(errorOf(await act(g, "prop:addMany", { items: loose })), "Fora da moldura.");
+    const kept = scatter("forest", cells, 1, [], random, "square", [], frame);
+    assert.ok(kept.length > 0);
+    assert.equal(idsOf(await act(g, "prop:addMany", { items: kept })).length, kept.length);
+    delete map.frame;
+  });
+
   it("o mestre põe objetos; o tipo dá a camada e se bloqueia a visão; jogador e tipo inválido são recusados", async () => {
     const { g, ana } = await setup();
     const [arvore] = idsOf(await act(g, "prop:add", { kind: "tree", col: 3.456, row: 2, seed: 42 }));

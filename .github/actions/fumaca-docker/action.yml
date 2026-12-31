@@ -58,6 +58,8 @@ runs:
         curl -fsS http://localhost:3000/healthz
         echo
         curl -fsS http://localhost:3000/ | grep -q '<div id="root">'
+        # o build deixou os .gz prontos (B-107)
+        curl -fsS -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:3000/ | grep -qi '^content-encoding: gzip'
         curl -fsS "http://localhost:3000/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'
         docker logs sim | grep -q "gm=$GM_KEY"
 

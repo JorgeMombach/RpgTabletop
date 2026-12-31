@@ -3,7 +3,7 @@ import { IconEye, IconEyeOff, IconUserSearch } from "@tabler/icons-react";
 import Konva from "konva";
 import { useEffect, useMemo, useRef } from "react";
 import { Layer, Shape } from "react-konva";
-import { brushCells, LIMITS, type FogRect, type FogState, type GridPos, type MapConfig } from "@rpg/shared";
+import { ANY_PLAYER, brushCells, LIMITS, type FogRect, type FogState, type GridPos, type MapConfig } from "@rpg/shared";
 import { act } from "../actions";
 import { confirmAction } from "../confirm";
 import { playerLabel } from "../format";
@@ -168,7 +168,14 @@ function ViewAsMenu() {
   const t = useT();
   const state = useApp((s) => s.state);
   const players = (state?.players ?? []).filter((player) => player.role === "player");
-  if (!state || players.length === 0) return null;
+  if (!state) return null;
+  // Ninguém na mesa (B-71, caso 11): quem prepara a sessão também confere, sem ter quem escolher.
+  if (players.length === 0)
+    return (
+      <Button size="compact-xs" variant="default" leftSection={<IconUserSearch size={12} />} onClick={() => viewAs(ANY_PLAYER)}>
+        {t("viewAs.pick")}
+      </Button>
+    );
   return (
     <Menu position="top" withinPortal>
       <Menu.Target>
@@ -182,6 +189,7 @@ function ViewAsMenu() {
             {playerLabel(state, player.id)}
           </Menu.Item>
         ))}
+        <Menu.Item onClick={() => viewAs(ANY_PLAYER)}>{t("viewAs.anyone")}</Menu.Item>
       </Menu.Dropdown>
     </Menu>
   );
@@ -201,7 +209,7 @@ export function FogOptions({ fog, onRevealMap }: { fog: FogState; onRevealMap: (
   }
 
   return (
-    <Paper className="map-options" p="xs" shadow="md" radius="md">
+    <Paper className="map-options" p="sm" shadow="md" radius="md">
       <Group gap="xs" wrap="wrap" align="center">
         <Checkbox size="xs" label={t("fog.enabled")} checked={fog.enabled} onChange={(e) => void act("fog:set", { enabled: e.currentTarget.checked })} />
         <Tooltip label={t("fog.visionTip")} multiline w={280}>

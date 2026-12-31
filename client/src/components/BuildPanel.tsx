@@ -5,6 +5,7 @@ import {
   IconBox,
   IconBrush,
   IconBuildingBridge2,
+  IconChevronDown,
   IconFlame,
   IconFrame,
   IconHome,
@@ -82,6 +83,9 @@ const TOOLS: Record<BuildTool, { text: MessageKey; tip: MessageKey; icon: typeof
 export const useFrameOpen = create<{ open: boolean }>(() => ({ open: false }));
 const setFrameOpen = (open: boolean) => useFrameOpen.setState({ open });
 
+/** Opções recolhidas (B-71): só o título fica, e a ferramenta continua na mão para usar o mapa que elas tapavam. */
+const useOptionsFolded = create<{ folded: boolean }>(() => ({ folded: false }));
+
 /** Barra de construir aberta pelo martelo no modo *Jogar* (no *Preparar* ela fica sempre à vista). */
 const useBuildDock = create<{ open: boolean }>(() => ({ open: false }));
 
@@ -130,6 +134,9 @@ export const BuildDock = memo(function BuildDock({ viewNow }: { viewNow: () => M
   const tool = useApp((s) => s.tool);
   const frameOpen = useFrameOpen((s) => s.open);
   const frameShown = frameOpen && !isBuildTool(tool);
+  const folded = useOptionsFolded((s) => s.folded);
+  // Outra ferramenta (ou a moldura) abre com as opções à vista: é nelas que se escolhe o que pôr.
+  useEffect(() => useOptionsFolded.setState({ folded: false }), [tool, frameShown]);
   // Ferramenta escolhida (na barra ou pela tecla) fecha a moldura de vez: o Esc de volta a Mover não a reabre.
   // No *Jogar*, a barra aberta pela tecla fica aberta até o martelo, como se tivesse sido aberta por ele.
   useEffect(() => {
@@ -214,19 +221,35 @@ export const BuildDock = memo(function BuildDock({ viewNow }: { viewNow: () => M
             </Stack>
           </Paper>
           {title && (
-            <Paper ref={options} className="build-options plaque" p="sm" shadow="md" radius="md">
-              <Group justify="space-between" wrap="nowrap" mb={6}>
+            <Paper ref={options} className="build-options plaque" data-folded={folded || undefined} p="sm" shadow="md" radius="md">
+              <Group justify="space-between" wrap="nowrap" mb={folded ? 0 : 6}>
                 <Text ff="heading" fw={700} size="sm" c="bronze.4" truncate>
                   {title}
                 </Text>
-                <CloseButton
-                  size="sm"
-                  aria-label={t("common.close")}
-                  onClick={() => {
-                    setFrameOpen(false);
-                    setTool("move");
-                  }}
-                />
+                <Group gap={2} wrap="nowrap" style={{ flex: "none" }}>
+                  <Tooltip label={t(folded ? "build.unfoldTip" : "build.foldTip")}>
+                    <ActionIcon
+                      size={24}
+                      variant="subtle"
+                      color="gray"
+                      aria-label={t(folded ? "build.unfold" : "build.fold")}
+                      aria-expanded={!folded}
+                      onClick={() => useOptionsFolded.setState({ folded: !folded })}
+                    >
+                      <IconChevronDown size={16} style={{ transform: folded ? undefined : "rotate(180deg)" }} />
+                    </ActionIcon>
+                  </Tooltip>
+                  <Tooltip label={t("build.closeTip")}>
+                    <CloseButton
+                      size={24}
+                      aria-label={t("common.close")}
+                      onClick={() => {
+                        setFrameOpen(false);
+                        setTool("move");
+                      }}
+                    />
+                  </Tooltip>
+                </Group>
               </Group>
               <div className="build-options-body">
                 <BuildOptions tool={tool} frameShown={frameShown} />

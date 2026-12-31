@@ -1,0 +1,85 @@
+{
+  "what": "Mapa aberto (open) em tela grande depois da correção do gesto (B-106); o antes está em 2026-12-31-b106-disposicoes.json",
+  "layout": "open",
+  "when": "2026-12-31T16:46:18.833Z",
+  "version": "2.27.1",
+  "screen": {
+    "width": 1920,
+    "height": 1080,
+    "dpr": 1.25
+  },
+  "gpu": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x0000164C) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "scenarios": {
+    "zoom": {
+      "frames": 73,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 33.4,
+      "heapMb": 135,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    },
+    "pan": {
+      "frames": 96,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.9,
+      "heapMb": 130.4,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    },
+    "fastPan": {
+      "frames": 210,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 33.4,
+      "heapMb": 130.8,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    },
+    "keyPan": {
+      "frames": 90,
+      "medianMs": 16.7,
+      "p95Ms": 16.8,
+      "worstMs": 16.8,
+      "heapMb": 140,
+      "gl": {
+        "textures": 100,
+        "buffers": 100,
+        "programs": 129,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    },
+    "forestWind": {
+      "frames": 300,
+      "medianMs": 16.7,
+      "p95Ms": 16.9,
+      "worstMs": 17.1,
+      "heapMb": 170,
+      "gl": {
+        "textures": 103,
+        "buffers": 100,
+        "programs": 130,
+        "framebuffers": 15
+      },
+      "resolutionMin": 0.7
+    }
+  },
+  "connections": null
+}

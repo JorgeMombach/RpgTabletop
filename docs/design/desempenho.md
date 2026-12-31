@@ -63,6 +63,11 @@ O dono quer que **o desempenho melhore de fato**, com o zoom como prioridade. Ta
   - durante o gesto (rodinha ou pinça até cerca de 150 ms depois do último passo), as imagens já desenhadas acompanham a escala nova, esticadas, sem refazer nada na placa;
   - parado o gesto, um desenho completo na resolução nova;
   - é o que mapas como os de navegação fazem: fluido no gesto, nítido ao parar.
+- **Placa no limite (B-106, 2026-12-31):** o regulador não conta os quadros do gesto, e num mapa maior que Full HD a placa integrada perdia quadros só nele. Quando a Automática já baixou do teto do aparelho (`strainedMap`, em `shared/src/resolution.ts`):
+  - o arraste desenha com 45% dos pixels de cada lado, em vez de 60%;
+  - a água e o clima param durante o zoom e voltam no fim: aproximando, cada quadro da animação refazia o último desenho nítido;
+  - em 100%, na Leve, na Nítida, no telão e no telefone no teto dele, nada muda.
+  - Testado e descartado: diminuir o canvas durante o gesto. Quase não ajudou em 85% e deu um tranco de cerca de 100 ms.
 - **Deixar o desenho completo mais barato:** necessário de qualquer forma para o arrasto e as animações, mas sozinho não chega a 25 ms com 8 a 12 cópias de tela cheia por quadro.
 - **Refazer só parte das camadas:** cada camada depende da escala (relevo por pixel, paredes, luz), então todas mudam no zoom. Não resolve.
 

@@ -6,7 +6,8 @@ import { CombatantAvatar } from "../components/CombatantAvatar";
 import { groupsOf } from "../components/InitiativePanel";
 import { TurnClock } from "../components/TurnClock";
 import { IS_BIG_SCREEN } from "../bigscreen/bigScreenMode";
-import { allCombatants, isDown } from "../format";
+import { leadOf } from "../combatants";
+import { allCombatants, hpColor, isDown } from "../format";
 import { useT } from "../i18n";
 import { StoreyTag } from "../components/StoreyTag";
 import { aimFromList, useStoreyToVisit, visitCombatant } from "./storeys/storeyActions";
@@ -117,8 +118,8 @@ function TrackBlock({
   const max = known.reduce((n, c) => n + c.hpMax!, 0);
   const ratio = max > 0 ? hp / max : null;
   const down = members.every(isDown);
-  // Num grupo, a câmera vai para o primeiro que está no mapa.
-  const target = members.find((c) => c.pos) ?? head;
+  // Num grupo, a câmera e a mira vão para o primeiro de pé que está no mapa.
+  const target = leadOf(members);
   // Em outro andar (B-88): a dica diz qual, e a peça ganha uma marca.
   const storey = useApp(({ state }) => (state ? storeyAway(state, target) : undefined));
   const focus = useFocus(target, onFocus);
@@ -156,7 +157,7 @@ function TrackBlock({
           )}
           {ratio !== null && (
             <span className="init-chip-hp">
-              <i style={{ width: `${ratio * 100}%`, background: ratio > 0.5 ? "#7fc06a" : ratio > 0.25 ? "#e0b050" : "#d0443a" }} />
+              <i style={{ width: `${ratio * 100}%`, background: hpColor(ratio) }} />
             </span>
           )}
           {current && <span className="init-chip-plate">{name}</span>}
@@ -166,8 +167,8 @@ function TrackBlock({
   );
 }
 
-/** O clique na trilha: escolhe e leva a câmera até a pessoa, indo antes ao andar dela, se for outro. */
-function useFocus(target: CombatantView, onFocus: (c: CombatantView) => void): () => void {
+/** O clique na trilha e nos estandartes do mapa aberto: mira, com a mira ligada; senão escolhe e leva a câmera até a pessoa, indo antes ao andar dela, se for outro. */
+export function useFocus(target: CombatantView, onFocus: (c: CombatantView) => void): () => void {
   const away = useStoreyToVisit(target);
   return () => {
     if (aimFromList([target])) return;
@@ -178,7 +179,7 @@ function useFocus(target: CombatantView, onFocus: (c: CombatantView) => void): (
 }
 
 /** O token do mapa (moldura e retrato do kit visual) num canvas pequeno. */
-function TokenCanvas({ c, size, down, back = false }: { c: CombatantView; size: number; down: boolean; back?: boolean }) {
+export function TokenCanvas({ c, size, down, back = false }: { c: CombatantView; size: number; down: boolean; back?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const avatar = useImage(c.avatar);
   const kind: FrameKind = c.type === "npc" ? "npc" : c.type === "mob" ? "mob" : "ally";

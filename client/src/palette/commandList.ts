@@ -196,6 +196,7 @@ export const COMMANDS = [
   { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true, covers: ["init:rerollAll"] },
   { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true, covers: ["init:rollMobs"] },
   { id: "combat.clearFallen", label: "cmd.clearFallen", group: "combat", gm: true, covers: ["mob:remove"] },
+  { id: "combat.askRoll", label: "dice.ask", words: "words.askRoll", group: "combat", gm: true, covers: ["roll:request", "roll:cancel"] },
   { id: "combat.pass", label: "turn.pass", group: "combat", covers: ["combat:pass"] },
 
   // Geral.
@@ -347,7 +348,7 @@ export const COMMANDS = [
       "group:remove",
     ],
   },
-  { id: "panel.log", label: "dice.goToLog", words: "words.chat", group: "panels", covers: ["chat:send"] },
+  { id: "panel.log", label: "dice.goToLog", words: "words.chat", group: "panels", panel: { anchor: "log" }, covers: ["chat:send"] },
   { id: "panel.dice", label: "dice.title", group: "panels", panel: { anchor: "dice" }, covers: ["dice:roll", "roll:request", "roll:cancel", "reaction:use"] },
 ] as const satisfies readonly CommandDef[];
 

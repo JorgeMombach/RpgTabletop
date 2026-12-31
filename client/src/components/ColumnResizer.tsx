@@ -228,7 +228,7 @@ export function ColumnResizer({ side, width, max, collapsed, onResize, onCollaps
       <Tooltip label={label} position={side === "left" ? "right" : "left"}>
         <ActionIcon
           className="col-toggle"
-          size={22}
+          size={24}
           variant="default"
           aria-label={label}
           aria-expanded={!collapsed}

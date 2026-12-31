@@ -26,7 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 2.28**, com itens a escolher pelo dono, depois da 2.27.0, fechada em 2026-12-29 (itens em [historico/backlog-2.27.md](historico/backlog-2.27.md)). Entram nela as correções que saírem do teste do dono na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
+**Próxima versão: 2.29**, com itens a escolher pelo dono, depois da 2.28.0, fechada em 2026-12-31 (itens em [historico/backlog-2.28.md](historico/backlog-2.28.md)). Entram nela as correções que saírem do teste do dono na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. A B-73 (salvamento automático) espera o instalador (B-03). **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -40,7 +40,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - *Mapa do mundo* sem mapa abria uma janela enorme e vazia: agora abre pequena.
   - Pedras de rua no *Piso*, que abre em *Cômodo* e pede parede: foram para o *Terreno*, com pincel ([design/pisos.md](design/pisos.md)).
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
-- **Casos abertos:** nenhum; o dono segue testando.
+- **Casos resolvidos na 2.28.0:** 1 a 15, das três avaliações de UX, e o convite que diz para quem serve cada endereço ([historico/backlog-2.28.md](historico/backlog-2.28.md)). Nenhum caso aberto; o próximo é o 16. Avaliação nova: skill `avaliar-ux`, só com o sim do dono.
 
 ### B-99 — Catálogos dizem de que sistema são (P) · parte 1 feita (v2.25.0); parte 2 em espera (segundo sistema)
 - **Por quê (dono, 2026-12-28):** o catálogo de magias é todo de D&D (classes, níveis, escolas), mas a tela não diz isso, nem que usar é opcional. O app não é só para D&D: um dia pode ter magias e inimigos de outros sistemas, e eles não devem ficar misturados.

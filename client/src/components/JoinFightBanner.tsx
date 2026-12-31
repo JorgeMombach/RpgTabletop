@@ -1,13 +1,14 @@
 import { Alert, Button, Group, Stack, Text, Tooltip } from "@mantine/core";
-import { IconDice5, IconMapPin, IconSwords } from "@tabler/icons-react";
+import { IconMapPin, IconSwords } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { act } from "../actions";
+import { joiningFight } from "../placeOffer";
 import { isPlaced } from "../combatants";
 import { turnLocked } from "../format";
 import { useT } from "../i18n";
-import { useMobileLayout } from "../layout";
+import { toast } from "../notify";
 import { setPlacing } from "../store";
-import { placeOnMap } from "./SelectedPanel";
+import { DieIcon } from "./DieIcon";
 
 /**
  * Jogador que chega com o combate andando: o personagem sem iniciativa ou fora do mapa ganha uma faixa
@@ -15,10 +16,7 @@ import { placeOnMap } from "./SelectedPanel";
  */
 export function JoinFightBanner({ state }: { state: ClientState }) {
   const t = useT();
-  const mobile = useMobileLayout(false);
-  if (state.self.role === "gm" || !state.battle.combat.active) return null;
-  // Invocados entram pela vez de quem invocou: só os personagens.
-  const pending = state.allies.filter((a) => a.ownerId === state.self.id && !a.summonerId && (a.initiative === null || !isPlaced(a)));
+  const pending = joiningFight(state);
   if (pending.length === 0) return null;
   const moveLocked = turnLocked(state, "moveOnTurn");
 
@@ -33,7 +31,7 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
             </Text>
             <Group gap="xs" wrap="wrap">
               {c.initiative === null && (
-                <Button size="compact-sm" leftSection={<IconDice5 size={14} />} onClick={() => void act("init:roll", { id: c.id })}>
+                <Button size="compact-sm" leftSection={<DieIcon faces={20} size={16} />} onClick={() => void act("init:roll", { id: c.id })}>
                   {t("joinFight.rollInit")}
                 </Button>
               )}
@@ -44,7 +42,7 @@ export function JoinFightBanner({ state }: { state: ClientState }) {
                     variant={c.initiative === null ? "default" : "filled"}
                     leftSection={<IconMapPin size={14} />}
                     data-disabled={moveLocked || undefined}
-                    onClick={() => !moveLocked && (mobile ? setPlacing({ ids: [c.id] }) : placeOnMap(state, c.id))}
+                    onClick={() => (moveLocked ? toast({ kind: "info", text: t("rules.moveLocked") }) : setPlacing({ ids: [c.id] }))}
                   >
                     {t("selected.onMap")}
                   </Button>
