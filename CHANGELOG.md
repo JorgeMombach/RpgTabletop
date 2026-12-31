@@ -40,6 +40,11 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Convidar:** cada endereço diz para quem serve (a mesma rede ou a mesma VPN). Sem uma VPN, o painel explica como jogar com quem está em outra casa.
 - **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
 - Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
+- **Celular, jogador:** uma faixa no topo diz o que falta e já traz o botão: *Rolar iniciativa*, em qualquer aba e mesmo antes de o combate começar, e *Colocar no mapa*, enquanto o personagem está fora dele.
+- **Celular, na sua vez:** *Atacar* e *Passar a vez* no pé do mapa.
+- **Rolar ataque** já vem com o primeiro ataque da ficha, bônus incluído, e o botão diz qual é: *Atacar com Arco curto*. Outro bônus digitado volta a ser uma rolagem solta.
+- **Celular:** ataques, valor da iniciativa e *Ação*, *Movimento* e *Reação* do tamanho do dedo; a ficha abre no começo depois de criar o personagem.
+- No cadastro, tocar no bônus de iniciativa seleciona o zero, e digitar 2 não vira mais 02.
 
 ### Corrigido
 
