@@ -100,18 +100,19 @@ Quem está na 2.28 ou antes precisa baixar à mão uma vez: essas versões não 
 
 Decidida no [ADR-34](../adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md): a versão seguinte à 2.28.0 é a 0.29.0, e a regra já está em `scripts/versao.ts`. A fase 4 só pode sair em versão 0.x.
 
-## Nomes dos arquivos (a confirmar com o dono)
+## Nomes dos arquivos
 
-O dono quer nomes sem o sistema e a arquitetura, e o instalador sem a versão. Proposta:
+Decididos pelo dono em 2026-12-31. Os três primeiros já valem a partir da 0.29.0; o instalador entra na fase 6.
 
-| Arquivo | Hoje | Proposta |
+| Arquivo | Até a 2.28.0 | Agora |
 |---|---|---|
 | Portátil do Windows | `jamals-tabletop-2.28.0-win-x64.exe` | `jamals-tabletop-0.29.0.exe` |
 | Linux | `jamals-tabletop-2.28.0-linux-x64.AppImage` | `jamals-tabletop-0.29.0.AppImage` |
 | Mac | `jamals-tabletop-2.28.0-macos-arm64.dmg` | `jamals-tabletop-0.29.0.dmg` |
-| Instalador do Windows | não existe | `jamals-tabletop-instalador.exe` |
+| Instalador do Windows | não existe | `jamals-tabletop.exe` |
 
-- A extensão já separa os sistemas. Os dois `.exe` precisam de nomes diferentes, porque ficam na mesma release.
+- Só a versão no nome separa o portátil do instalador: o README e a página de download têm que dizer qual é qual, com o instalador primeiro.
 - Sem a versão no nome, o instalador ganha um link fixo de download, que sempre traz a última.
+- **Atenção na fase 6:** o CD de prod junta e conta os arquivos por `jamals-tabletop-*`, que não pega `jamals-tabletop.exe`.
 - Se um dia houver Mac Intel ou Linux ARM, só o novo leva a arquitetura no nome.
-- **Mexer em:** `scripts/package.mjs`, `scripts/release-notes.mjs`, o passo de `executables.yml` que procura o pacote pelo sistema e o README. Os jobs da CI (`Executáveis / win-x64`…) **não** mudam de nome: são checks obrigatórios.
+- Os jobs da CI (`Executáveis / win-x64`…) não mudaram: são checks obrigatórios.

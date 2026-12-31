@@ -103,8 +103,9 @@ await build({
     // Windows e Linux: binário sem apóstrofo (jamals-tabletop). No Mac fica o nome do app: lá `executableName`
     // também renomeia o pacote (.app), e o README manda o usuário procurar "Jamal's Tabletop.app".
     win: { target: [{ target: "portable", arch: ["x64"] }], icon: path.join(assets, "icon.ico"), executableName: "jamals-tabletop" },
+    // Nomes sem o sistema: a extensão já diz qual é. O portátil leva a versão porque não se atualiza sozinho.
     portable: {
-      artifactName: "jamals-tabletop-${version}-win-x64.${ext}",
+      artifactName: "jamals-tabletop-${version}.${ext}",
       // Aparece enquanto extrai (alguns segundos): sem ela parecia que o clique não tinha funcionado e a pessoa
       // abria de novo. Abrir com o app já aberto: desktop/portatil.nsh.
       splashImage: path.join(assets, "splash.bmp"),
@@ -113,9 +114,9 @@ await build({
     },
     // Sem assinatura (identity null): o Gatekeeper pede "botão direito → Abrir" na primeira vez (ver README).
     mac: { target: [{ target: "dmg", arch: ["arm64"] }], icon: path.join(assets, "icon.png"), category: "public.app-category.games", identity: null },
-    dmg: { artifactName: "jamals-tabletop-${version}-macos-arm64.${ext}", title: "${productName} ${version}" },
+    dmg: { artifactName: "jamals-tabletop-${version}.${ext}", title: "${productName} ${version}" },
     linux: { target: [{ target: "AppImage", arch: ["x64"] }], icon: path.join(assets, "icon.png"), category: "Game", executableName: "jamals-tabletop" },
-    appImage: { artifactName: "jamals-tabletop-${version}-linux-x64.${ext}" },
+    appImage: { artifactName: "jamals-tabletop-${version}.${ext}" },
   },
 });
 console.log("\n✓ pacote em release/\n");

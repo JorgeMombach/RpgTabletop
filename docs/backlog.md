@@ -41,7 +41,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o mestre no Windows atualiza de uma versão para outra pelo próprio app, e os outros são avisados.
 - **Testes:** os de cada fase; no fim, atualizar de verdade entre duas versões, com mesa aberta e com a internet caindo.
 - **Onde mexer:** `scripts/build.mjs`, `scripts/package.mjs`, `desktop/`, `client/src/sessionFile.ts`, `.github/workflows/` (só arquivos novos); skill `publicar-versao`; [ADR-18](adr/ADR-18-app-do-mestre-com-electron.md) e [ADR-31](adr/ADR-31-git-flow-e-cd-por-ambiente.md). A fase 3 pede ADR novo.
-- **Notas:** a numeração 0.x já foi decidida e feita ([ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Em aberto, os nomes dos arquivos para baixar (seção *Nomes dos arquivos* do desenho).
+- **Notas:** a numeração 0.x já foi decidida e feita ([ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Os nomes curtos dos arquivos também estão feitos; o do instalador está decidido (seção *Nomes dos arquivos* do desenho).
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.

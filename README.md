@@ -14,15 +14,15 @@ Não precisa instalar nada além do app (os jogadores nem isso: só o navegador)
 
    | Sistema | Arquivo |
    |---|---|
-   | Windows | `jamals-tabletop-<versão>-win-x64.exe` (portátil: não instala) |
-   | Linux | `jamals-tabletop-<versão>-linux-x64.AppImage` |
-   | macOS (Apple Silicon) | `jamals-tabletop-<versão>-macos-arm64.dmg` |
+   | Windows | `jamals-tabletop-<versão>.exe` (portátil: não instala) |
+   | Linux | `jamals-tabletop-<versão>.AppImage` |
+   | macOS (Apple Silicon) | `jamals-tabletop-<versão>.dmg` |
 
 2. **Dois cliques** no arquivo. Abre a janela do Jamal's Tabletop: o servidor sobe sozinho e a mesa aparece já como mestre (no Windows, o `.exe` leva alguns segundos para preparar o app a cada abertura: aparece um dado na tela enquanto isso; não precisa clicar de novo).
    - **Windows — "O Windows protegeu o computador"** (SmartScreen): o app não tem assinatura digital paga. Clique em **Mais informações → Executar assim mesmo**. Só na primeira vez.
    - **Windows — "Permitir acesso à rede?"** (Firewall): marque **Redes privadas** e clique em **Permitir**. Sem isso os jogadores não conseguem entrar. Atenção: a rede do **Tailscale** é sempre *Privada*, mesmo que a rede da sua casa apareça como *Pública* — se o Windows sugerir só "Redes públicas", marque também **Redes privadas**.
    - **macOS:** abra o `.dmg` e arraste o **Jamal's Tabletop** para *Aplicativos*. O app não tem assinatura da Apple, então o macOS bloqueia a primeira abertura ("não foi possível verificar" ou "está danificado"). Para liberar, rode no Terminal `xattr -cr "/Applications/Jamal's Tabletop.app"` e abra de novo; ou, depois da primeira tentativa, vá em *Ajustes do Sistema → Privacidade e Segurança* e clique em **Abrir Mesmo Assim** (o antigo "botão direito → Abrir" não funciona mais nas versões recentes do macOS).
-   - **Linux:** `chmod +x jamals-tabletop-*-linux-x64.AppImage` e execute.
+   - **Linux:** `chmod +x jamals-tabletop-*.AppImage` e execute.
 3. Passe para os jogadores o endereço do painel **Convidar jogadores** (botão *Copiar*, ou o **QR code** para eles apontarem a câmera do celular). Jogando pela internet, todos precisam estar no mesmo Tailscale (veja abaixo).
 4. **Deixe o app aberto** durante o jogo. Fechar encerra a sessão para todos; se houver alterações não salvas, o app pergunta antes: **Salvar e sair** (grava o arquivo da sessão, por padrão em *Documentos/Jamal's Tabletop*), **Sair sem salvar** ou **Cancelar**.
 
@@ -131,7 +131,7 @@ No Docker ou pela linha de comando, defina `MCP_KEY` (veja *Opções*); a extens
 
 ## Opções
 
-Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-2.0.0-win-x64.exe --port 4000`) ou como variável de ambiente; o argumento vence. `--help` lista tudo.
+Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-0.29.0.exe --port 4000`) ou como variável de ambiente; o argumento vence. `--help` lista tudo.
 
 | Argumento | Variável | Padrão | Uso |
 |---|---|---|---|

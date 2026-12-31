@@ -11,6 +11,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 ### Alterado
 
 - **Número da versão:** o app volta para 0.x enquanto está em alfa. Esta versão é mais nova que a 2.28.0, e os arquivos salvos nas anteriores continuam abrindo.
+- **Nome mais curto nos arquivos para baixar:** `jamals-tabletop-0.29.0.exe` no Windows, `.AppImage` no Linux e `.dmg` no Mac, sem o sistema no nome.
 
 ## [2.28.0] - 2026-12-31
 

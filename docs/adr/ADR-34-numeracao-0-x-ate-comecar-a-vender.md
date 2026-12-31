@@ -13,6 +13,10 @@
   - Continuar na 2.x com a palavra "alfa": o número continuaria dizendo outra coisa.
 - **Consequências:**
   - O aviso de versão nova (B-03, fase 4) só pode sair em versão 0.x, e nunca comparar com as antigas como se fossem maiores.
-  - As tags `v1.0.0` e `v1.1.0` já existem. Antes da 1.0.0 de verdade é preciso renomear as antigas e tirar a regra da numeração antiga; até lá, o comando recusa a 1.0.0.
+  - As tags `v1.0.0` e `v1.1.0` já existem, e as 2.x também. Até isso ser resolvido, o comando recusa a 1.0.0. **Para lançá-la:**
+    1. Trocar as releases e tags antigas (1.x e 2.x) por nomes como `antiga-v1.0.0`, no mesmo commit. O CD ignora tag que não é `vX.Y.Z`.
+    2. Tirar a regra da numeração antiga de `scripts/versao.ts` e dos testes, e acertar os links do CHANGELOG.
+    3. Conferir as imagens Docker antigas com as mesmas tags no GHCR.
+    4. Fechar a versão com `npm run versao 1.0.0`. No repositório público, que nasce em 0.x, não há nada a renomear.
   - Arquivos de sessão, cena e ficha não mudam: usam um número de formato próprio.
   - Falta testar se o Claude Desktop aceita trocar a extensão do app (`.mcpb`) por uma de número menor. Se não aceitar, é remover e instalar de novo.

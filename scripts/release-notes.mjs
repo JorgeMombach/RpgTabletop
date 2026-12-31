@@ -27,7 +27,7 @@ const section = match[1]
   .join("\n")
   .trim();
 
-const exe = (os) => `jamals-tabletop-${version}-${os}`;
+const file = `jamals-tabletop-${version}`;
 console.log(`${section}
 
 ## Para quem vai mestrar
@@ -36,9 +36,9 @@ Baixe o app do seu sistema em **Assets** (abaixo) e abra com dois cliques: a mes
 
 | Sistema | Arquivo |
 |---|---|
-| Windows | \`${exe("win-x64")}.exe\` (portátil: não instala) |
-| Linux | \`${exe("linux-x64")}.AppImage\` (rode \`chmod +x\` antes) |
-| macOS (Apple Silicon) | \`${exe("macos-arm64")}.dmg\` |
+| Windows | \`${file}.exe\` (portátil: não instala) |
+| Linux | \`${file}.AppImage\` (rode \`chmod +x\` antes) |
+| macOS (Apple Silicon) | \`${file}.dmg\` |
 
 - **Windows:** na primeira vez, o SmartScreen avisa "O Windows protegeu o computador" (o app não tem assinatura paga): clique em **Mais informações → Executar assim mesmo**. No aviso do Firewall, permita em **Redes privadas**.
 - **macOS:** abra o \`.dmg\` e arraste o app para *Aplicativos*. Sem assinatura da Apple, a primeira abertura é bloqueada: rode \`xattr -cr "/Applications/Jamal's Tabletop.app"\` no Terminal (ou *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*).
