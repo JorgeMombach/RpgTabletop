@@ -41,13 +41,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
   - Pedras de rua no *Piso*, que abre em *Cômodo* e pede parede: foram para o *Terreno*, com pincel ([design/pisos.md](design/pisos.md)).
   - *Moldura* escondida entre as peças e sem explicação: aparece no mapa vazio, no *+ Cena* e no topo do *Construir* ([design/moldura.md](design/moldura.md)).
 - **Casos abertos** (escolhidos pelo dono em 2026-12-30, do [piloto de UX](testes/ux/2026-12-30-primeiro-combate.md); nenhum começado, e o "como" é proposta, a acertar com o dono antes de fazer):
-  1. **Do ataque ao dano:** depois do ataque, nada mostra o próximo passo, e *Rolar dano* fica fora da vista no painel *Dados*. Proposta: um aviso como o *falta aplicar*, com o botão *Rolar dano*, sem dizer se acertou (ADR-06).
+  1. **Do ataque ao dano:** depois do ataque, nada mostra o próximo passo, e *Rolar dano* fica fora da vista no painel *Dados*. Proposta: um aviso como o *falta aplicar*, com o botão *Rolar dano*, sem dizer se acertou (ADR-06). **Com a tela nova (B-106), já veio em parte:** ataque da ficha tem acerto e dano em botões vizinhos, à vista no topo dos *Dados*; continua sem aviso, e o ataque digitado à mão segue como antes. Rever na tela antes de fazer.
   2. **Achar onde criar personagem:** está em *Jogar*, no fim da coluna, e quem monta a mesa procura em *Preparar*. Proposta: citar no cartão *Preparar a mesa* e trocar o texto de *Aliados* vazio.
   3. **Pôr o aliado no mapa:** ele nasce fora, com *Colocar no mapa* dentro de *Mais*. Proposta: o aviso de criado ganha *Colocar no mapa*, com o "clique onde aparece" dos inimigos.
   4. **Pintar sem o painel na frente:** o painel de *Construir* cobre parte do mapa, e fechá-lo larga a ferramenta. Proposta: recolher sem largar.
   5. **Dizer como mirar:** a mira é só um ícone. Proposta: o nome *Mirar* no botão e "Clique no alvo" enquanto está ligada.
 
-### B-106 — Avaliação de UX por um agente (M) · em andamento (`feat/avaliacao-ux`): primeira rodada do piloto feita, casos na B-71; falta decidir se segue
+### B-108 — Avaliação de UX por um agente (M) · em andamento (`feat/avaliacao-ux`): primeira rodada do piloto feita, casos na B-71; falta decidir se segue
 - **Por quê (dono, 2026-12-30):** ele olha o app com cabeça de desenvolvedor (o botão funciona e não tem bug, está ótimo) e sabe onde tudo está; o usuário final, não. O agente levanta os casos da B-71 usando o app como quem nunca o viu.
 - **Pronto quando:** o piloto (mestre novo no app, primeiro combate, duas rodadas) rodou, o relatório saiu com até cinco casos sugeridos para a B-71 e o dono decidiu se segue.
 - **Testes:** não se aplica ao app, que não muda; a prova é o próprio piloto (critério em [design/ux.md](design/ux.md)).

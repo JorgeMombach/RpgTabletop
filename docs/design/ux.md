@@ -1,4 +1,4 @@
-# Avaliação de UX (B-106)
+# Avaliação de UX (B-108)
 
 Desenho do agente que usa o app como quem nunca o viu e mede onde a pessoa se perde. Aprovado pelo dono em 2026-12-30. Estado: **primeira rodada do piloto feita** em 2026-12-30 ([relatório](../testes/ux/2026-12-30-primeiro-combate.md)); falta o dono decidir se roda a segunda, segue ou para.
 

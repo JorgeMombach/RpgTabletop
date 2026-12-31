@@ -1,6 +1,6 @@
 # Avaliação de UX: meu primeiro combate (2026-12-30)
 
-Piloto da [avaliação de UX](../../design/ux.md) (B-106), na 2.27.1, com **uma rodada**.
+Piloto da [avaliação de UX](../../design/ux.md) (B-108), na 2.27.1, com **uma rodada**.
 
 ## Resumo
 
