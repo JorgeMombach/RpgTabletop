@@ -28,7 +28,7 @@ Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *
 | Arquivo | Papel |
 |---|---|
 | `workflows/prod.yml` | Push na `master` ou botão. `plan` compara o `package.json` com as releases publicadas; só com versão nova rodam `test`, `executables`, `docker` e, depois de todos, `publish` (rascunho → imagem `X.Y.Z` → release no ar → `X.Y` e `latest`, que não voltam para trás). A imagem publicada é a mesma que foi testada |
-| `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (14 dias) e, se pedido, imagem `:dev` |
+| `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (7 dias) e, se pedido, imagem `:dev` |
 | `workflows/pr-master.yml` | Check *Origem e versão do PR* |
 | `workflows/executables.yml` | Reusado por CI, prod e dev (`targets`, `dev`) |
 | `workflows/ci.yml` | PR: testes no Linux e no Windows; PR para a `master`: também os 3 apps. Push na `develop`: testes só no Linux |

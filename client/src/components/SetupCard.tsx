@@ -1,9 +1,10 @@
-import { Anchor, Badge, Group, Progress, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { Anchor, Badge, Button, Group, Progress, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { openGmPanel } from "./gmMode";
 import { startTrail } from "../tour/runTrail";
+import { NewAllyLink } from "./NewAllyLink";
 import { Panel } from "./Panel";
 import { chooseGridOnly, skipSetup, useSetupFlags } from "./setupFlags";
 
@@ -19,7 +20,7 @@ interface Step {
  * Cartão "Preparar a mesa" (L8), só do mestre, no topo da aba Combate: Mapa → Monstros → Convidar jogadores.
  * Cada passo leva à aba e ao painel certos; os passos se marcam sozinhos pelo estado da mesa (convidar
  * conta feito se algum jogador entrou ou já existe personagem, de uma sessão carregada). Some quando os
- * três estão feitos ou com "Pular".
+ * três estão feitos, com "Pular" ou quando o combate começa (o topo da coluna fica para a iniciativa).
  */
 export function SetupCard({ state }: { state: ClientState }) {
   const t = useT();
@@ -43,7 +44,7 @@ export function SetupCard({ state }: { state: ClientState }) {
     },
   ];
   const doneCount = steps.filter((s) => s.done).length;
-  if (flags.skipped || doneCount === steps.length || state.self.role !== "gm") return null;
+  if (flags.skipped || state.battle.combat.active || doneCount === steps.length || state.self.role !== "gm") return null;
   const next = steps.find((s) => !s.done)?.id;
 
   return (
@@ -69,28 +70,20 @@ export function SetupCard({ state }: { state: ClientState }) {
               </Text>
               <Text size="xs" c="dimmed" lh={1.3}>
                 {t(s.hint)}
-                {s.id === "map" && !s.done && (
-                  <>
-                    {" "}
-                    <Anchor
-                      component="span"
-                      size="xs"
-                      c="bronze.4"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        chooseGridOnly();
-                      }}
-                    >
-                      {t("setup.gridOnly")}
-                    </Anchor>
-                  </>
-                )}
               </Text>
             </span>
             <IconChevronRight size={14} className="setup-go" aria-hidden />
           </UnstyledButton>
         ))}
       </Stack>
+      {/* Personagem criado também completa o passo dos jogadores (B-71). Alinhado ao texto dele. */}
+      {!steps[2].done && <NewAllyLink indent={47} />}
+      {/* Botão próprio, fora do passo: dentro dele o teclado não alcançava. */}
+      {!steps[0].done && (
+        <Button variant="default" onClick={chooseGridOnly}>
+          {t("setup.gridOnly")}
+        </Button>
+      )}
       {/* B-34: o tutorial ensina o mesmo caminho, numa cena de exemplo. */}
       <Text size="xs" c="dimmed">
         {t("tour.setupFirst")}{" "}

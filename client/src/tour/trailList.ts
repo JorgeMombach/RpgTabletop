@@ -73,7 +73,7 @@ export interface TourStep {
   light?: boolean;
   /** Trilha do jogador no celular: a aba de baixo onde o lugar mora (o passo leva até ela). */
   tab?: MobileTab;
-  /** Lugar no celular, quando é outro (o personagem entra no mapa pelo *Mais* da ficha, e não pelo arraste). */
+  /** Lugar no celular, quando é outro (o personagem entra no mapa pelo *Colocar no mapa* da ficha, e não pelo arraste). */
   mobileTarget?: TourTarget;
   /** Texto no celular, quando o do computador fala de mouse ou de tecla. */
   mobileText?: MessageKey;
@@ -195,7 +195,7 @@ export const TRAILS = [
     steps: [
       { target: "panel:allies", text: "tour.j1.s1", tab: "sheet", wait: "hasCharacter" },
       { target: "panel:selected", text: "tour.j1.s2", tab: "sheet", go: "selectOwnCharacter" },
-      { target: "map", text: "tour.j1.s3", mobileTarget: "selected-more", mobileText: "tour.j1.s3Mobile", light: true, tab: "sheet", wait: "characterOnMap" },
+      { target: "map", text: "tour.j1.s3", mobileTarget: "selected-place", mobileText: "tour.j1.s3Mobile", light: true, tab: "sheet", wait: "characterOnMap" },
     ],
   },
   {

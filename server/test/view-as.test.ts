@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ClientState } from "@rpg/shared";
+import { ANY_PLAYER, type ClientState } from "@rpg/shared";
 import { act, join, useServer, type Client } from "./helpers";
 
 // Passo 11 (backlog, "Mesa completa"): o mestre vê o mapa como um jogador, sem abrir outra aba.
@@ -40,6 +40,28 @@ describe("ver como jogador", () => {
     assert.equal(await p, null);
   });
 
+  it("com a mesa vazia, o mestre vê como quem entra sem personagem, e ninguém aparece na lista (B-71, caso 11)", async () => {
+    const g: Client = await client();
+    await join(g, "Mestre");
+    const before = ctx.server.store.players.size;
+    assert.ok((await act(g, "mob:add", { name: "Bandido", hpMax: 11, dexMod: 0 })).ok);
+    assert.ok((await act(g, "mob:add", { name: "Emboscado", hpMax: 11, dexMod: 0, hidden: true })).ok);
+    let preview = nextPreview(g);
+    g.emit("view:as", ANY_PLAYER);
+    const seen = await preview;
+    assert.equal(seen?.self.role, "player");
+    const bandit = seen?.battle.mobs.find(({ name }) => name === "Bandido");
+    assert.ok(bandit);
+    assert.equal(bandit.hp, undefined, "nem a vida do inimigo");
+    assert.ok(!seen?.battle.mobs.some(({ name }) => name === "Emboscado"));
+    assert.equal(seen?.host, undefined);
+    assert.ok(!seen?.players.some(({ id }) => id === ANY_PLAYER));
+    assert.equal(ctx.server.store.players.size, before);
+    preview = nextPreview(g);
+    g.emit("view:as", null);
+    assert.equal(await preview, null);
+  });
+
   it("jogador não pede a visão de outro: o servidor ignora", async () => {
     const ana: Client = await client("10.81.0.2");
     await join(ana, "Ana-2");
@@ -49,6 +71,7 @@ describe("ver como jogador", () => {
     let got = false;
     ana.on("view:preview", () => (got = true));
     ana.emit("view:as", biaId);
+    ana.emit("view:as", ANY_PLAYER);
     await act(ana, "chat:send", { text: "oi" });
     await new Promise((r) => setTimeout(r, 100));
     assert.equal(got, false);

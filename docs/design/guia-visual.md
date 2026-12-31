@@ -1,5 +1,7 @@
 # Guia visual — Grimório sombrio (E20)
 
+> Desde o B-106 o app tem quatro temas ([ADR-33](../adr/ADR-33-temas-por-variaveis-de-css.md)). As cores deste guia são as do tema *Grimório*; as dos outros estão em `client/src/themes/themes.css`. As regras de componentes, fontes e espaço valem para todos.
+
 Identidade visual do Jamal's Tabletop, aprovada no E20. Referência viva (pranchas de fundamentos, componentes e tela do mestre): [Guia visual E20](https://claude.ai/artifact/3TGZPQiqzPR3wXAnUEBFzM) — privado; compartilhe pelo menu *Share* da página para outras pessoas abrirem.
 
 **Clima:** taverna/grimório, intensidade **equilibrada** — o clima mora nas bordas, títulos e ícones; o conteúdo (listas, números, campos) continua limpo e legível por horas de jogo. Tema sempre escuro. Tudo embutido no app (fontes e ícones), funciona offline.
@@ -39,7 +41,11 @@ Campos de texto ficam um tom **abaixo** do painel (`#15121A`), para parecerem "a
 | Texto de interface | **Alegreya Sans** | 400 · 14 |
 | Dicas e rótulos | Alegreya Sans | 400 · 12 |
 
-Cinzel **só** em títulos (nunca em botões ou texto corrido). Escala 12/14/16/20/24; espaçamentos em múltiplos de 4 px.
+Cinzel **só** em títulos (nunca em botões ou texto corrido). Escala 13/15/17/20/24 (mínimo de 12 px em selos); espaçamentos em múltiplos de 4 px.
+
+**Fonte de título por tema** (B-106, `--heading-font`): Grimório, Cinzel; Forja, Grenze Gotisch; Astrolábio, Marcellus SC; Biombo, Almendra. Caixa alta só na Cinzel e na Marcellus (`--title-case`): as outras não se leem assim. Título pequeno (divisória, estado vazio) usa a classe `heading-caps`. Os algarismos são sempre alinhados (`lining-nums`); a Alegreya os traz com subida e descida.
+
+**Dados** (`components/DieIcon.tsx`, formas em `dieShapes.ts`): cada dado com a silhueta dele, na cor do tema (`--die`, `--die-edge`, `--die-ink`). Usar no lugar do dado genérico sempre que se souber qual é; `mainDie(fórmula)` diz qual representa uma fórmula. Com `value`, mostra o número que saiu.
 
 ## Componentes
 

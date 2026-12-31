@@ -1,4 +1,15 @@
-import { PROP_DEFAULTS, propClearance, randomPointIn, touchesWall, type GridKind, type MapProp, type PropKind, type Wall } from "@rpg/shared";
+import {
+  PROP_DEFAULTS,
+  pointInsideFrame,
+  propClearance,
+  randomPointIn,
+  touchesWall,
+  type GridKind,
+  type MapProp,
+  type PropKind,
+  type SceneFrame,
+  type Wall,
+} from "@rpg/shared";
 
 /**
  * Pincel de espalhar (cenário, passo 3): distribui objetos nas casas pintadas, sem encavalar. Cada conjunto diz o
@@ -161,6 +172,8 @@ export function scatter(
   kind: GridKind | undefined,
   /** Paredes: quem cairia em cima de uma fica de fora (o servidor recusaria o lote). */
   walls: Wall[] = [],
+  /** Moldura: quem cairia fora também fica de fora, e o resto da pincelada vale (B-71, caso 15). */
+  frame?: SceneFrame,
   max = 300,
 ): ScatterProp[] {
   const picks = SETS[set];
@@ -192,6 +205,7 @@ export function scatter(
       // em centésimos, como o servidor guarda (e confere a parede)
       const sentCol = Math.round(col * 100) / 100;
       const sentRow = Math.round(row * 100) / 100;
+      if (!pointInsideFrame(frame, sentCol, sentRow)) continue;
       if (touchesWall({ x: sentCol, y: sentRow }, propClearance(pick.kind, size), walls)) continue;
       placed.push({ col, row, r: room });
       out.push({ kind: pick.kind, col: sentCol, row: sentRow, size, rotation: Math.floor(random() * 360), seed: Math.floor(random() * 2 ** 16) });

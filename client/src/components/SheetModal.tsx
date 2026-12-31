@@ -16,6 +16,7 @@ import { ConditionsSection } from "./ConditionsSection";
 import { DeathSaves } from "./DeathSaves";
 import { DescriptionSection } from "./DescriptionSection";
 import { EditForm, HpBlock, kindText, MoreActions } from "./SelectedPanel";
+import { PlaceButton } from "./PlaceButton";
 import { SheetTabs } from "./SheetTabs";
 import { useItemCatalog } from "./ItemCatalogWindow";
 import { useSpellCatalog } from "./SpellCatalogWindow";
@@ -43,10 +44,11 @@ export function SheetModal({ state }: { state: ClientState }) {
   const close = () => useApp.setState({ sheetId: null });
   /** Fechar, Esc e clique fora: com algo não salvo, pergunta antes. */
   const leave = async () => {
-    if (!(await leaveForms(sheetForms))) return;
+    if (!(await leaveForms(sheetForms))) return false;
     // As moedas gravam ao sair do campo: com Esc, o campo ainda está em uso.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     close();
+    return true;
   };
   // Removido (ou deixou de ser deste jogador) com a ficha aberta: fecha.
   useEffect(() => {
@@ -62,14 +64,21 @@ export function SheetModal({ state }: { state: ClientState }) {
       padding={0}
       classNames={{ content: "sheet-window" }}
     >
-      <UnsavedFormsContext.Provider value={sheetForms}>
-        {c && <SheetBody key={c.id} state={state} c={c} onClose={() => void leave()} />}
-      </UnsavedFormsContext.Provider>
+      <UnsavedFormsContext.Provider value={sheetForms}>{c && <SheetBody key={c.id} state={state} c={c} onClose={leave} />}</UnsavedFormsContext.Provider>
     </Modal>
   );
 }
 
-function SheetBody({ state, c, onClose }: { state: ClientState; c: Combatant; onClose: () => void }) {
+function SheetBody({
+  state,
+  c,
+  onClose,
+}: {
+  state: ClientState;
+  c: Combatant;
+  /** `false`: havia algo não salvo e a pessoa ficou. */
+  onClose: () => Promise<boolean>;
+}) {
   const t = useT();
   const gm = state.self.role === "gm";
   const canEdit = gm || c.ownerId === state.self.id;
@@ -82,7 +91,7 @@ function SheetBody({ state, c, onClose }: { state: ClientState; c: Combatant; on
       <Group gap="md" wrap="nowrap">
         <CombatantAvatar c={c} size={52} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Text ff="heading" fw={700} fz={24} c="bronze.4" truncate title={c.name}>
+          <Text ff="heading" fw={700} fz={28} lh={1.2} c="bronze.4" truncate title={c.name}>
             {c.name}
           </Text>
           <Text size="sm" c="dimmed">
@@ -108,7 +117,7 @@ function SheetBody({ state, c, onClose }: { state: ClientState; c: Combatant; on
             </Button>
           </Tooltip>
         )}
-        <Button variant="default" onClick={onClose}>
+        <Button variant="default" onClick={() => void onClose()}>
           {t("common.close")}
         </Button>
       </Group>
@@ -120,6 +129,7 @@ function SheetBody({ state, c, onClose }: { state: ClientState; c: Combatant; on
       ) : (
         <div className="sheet-grid">
           <Stack gap="md">
+            <PlaceButton state={state} c={c} leave={onClose} />
             <HpBlock c={c} canEdit={canEdit} />
             {c.type === "ally" && c.hp <= 0 && <DeathSaves c={c} editable={canEdit} gm={gm} />}
             <StatsSection c={c} canRoll={canEdit} gm={gm} />

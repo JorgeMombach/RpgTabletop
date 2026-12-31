@@ -26,7 +26,7 @@ export function EmptyState({
       </span>
       <Stack gap={4} align={compact ? "flex-start" : "center"} style={{ minWidth: 0 }}>
         {title && !compact && (
-          <Text ff="heading" fz={12} fw={700} tt="uppercase" c="dark.1" style={{ letterSpacing: "0.06em" }}>
+          <Text className="heading-caps" c="dark.1">
             {title}
           </Text>
         )}

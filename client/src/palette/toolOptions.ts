@@ -82,6 +82,8 @@ import {
   type SettingsTab,
   type WallMode,
 } from "../optionLabels";
+import { SCREEN_LAYOUT_LABEL, SCREEN_LAYOUTS } from "../screenLayout";
+import { THEME_IDS, THEME_LABEL } from "../themes/themes";
 import type { CommandId } from "./commandList";
 
 /**
@@ -563,11 +565,15 @@ export const OPTION_FAMILIES: readonly OptionFamily[] = [
     pickers: [
       "components/Settings.tsx:lang.label",
       "components/Settings.tsx:volume.overall",
+      "components/Settings.tsx:settings.theme",
+      "components/Settings.tsx:settings.layout",
       "components/Settings.tsx:settings.mapQuality",
       "components/Settings.tsx:settings.title",
     ],
     options: [
       { id: "lang", label: "lang.label", words: ["words.lang"], target: settings("device") },
+      { id: "theme", label: "settings.theme", words: THEME_IDS.map((id) => THEME_LABEL[id]), target: settings("device") },
+      { id: "layout", label: "settings.layout", words: SCREEN_LAYOUTS.map((id) => SCREEN_LAYOUT_LABEL[id]), target: settings("device") },
       { id: "volume", label: "volume.overall", target: settings("device") },
       { id: "quality", label: "settings.mapQuality", words: MAP_QUALITIES.map((quality) => QUALITY_LABEL[quality]), target: settings("device") },
     ],
@@ -651,8 +657,10 @@ export const OPTIONS_NOT_IN_PALETTE: Record<string, string> = {
   "components/TransferAllyModal.tsx:transfer.to": PEOPLE,
   "components/DicePanel.tsx:dice.as": PEOPLE,
   "components/DicePanel.tsx:dice.askWho": PEOPLE,
+  "components/open/ActionBar.tsx:dice.mode": "Normal, vantagem ou desvantagem: a mesma escolha do painel Dados, sempre à vista na barra do mapa aberto.",
+  "components/open/OpenDrawer.tsx:open.show": "Luta ou elenco, na gaveta Combate: a busca abre a parte certa pelo nome do painel.",
+  "components/DicePanel.tsx:{label ?? placeholder}": "Atributo ou perícia da rolagem que a pessoa está montando.",
   "components/DicePanel.tsx:dice.damageOrHeal": "O que o campo ao lado rola; sozinho, não faz nada.",
-  "components/DicePanel.tsx:{label}": "Atributo ou perícia da rolagem que a pessoa está montando.",
   "components/FixEffectModal.tsx:effects.caster": PEOPLE,
   "components/CombatantForm.tsx:form.size": FIELD,
   "components/ElementSelect.tsx:element.field": FIELD,

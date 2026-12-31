@@ -44,6 +44,8 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | Onde | Papel |
 |---|---|
 | `main.tsx`, `App.tsx` | Entrada; `?bench` liga `window.rpgBench`; em dev, `window.rpgDev` (`dev/devTools.ts`) |
+| `components/open/`, `open.css`, `screenLayout.ts` | *Mapa aberto* (ADR-32): `OpenShell` (a tela), `OpenDrawer` (gaveta e abas do topo), `Pennants` (estandartes), `ActionBar` (barra de quem age), `LastLines`, `openView.ts` (o que está aberto) |
+| `components/shellParts.tsx` | O que as duas disposições dividem: barra do topo, janelas e painéis memorizados |
 | `components/Shell.tsx`, `MobileShell.tsx`, `GmTabs.tsx`, `gmLayout.ts`, `gmMode.ts` | Layout do mestre (colunas, modos Preparar e Jogar, abas) e do jogador no celular; `gmLayout.ts` diz o modo e a aba de cada painel; `gmMode.ts` guarda o modo e leva até um painel (`openGmPanel`) |
 | `tour/` | Tutorial guiado (B-34): `trailList.ts` (trilhas como dado: lugar, texto, condição; o teste `tour.test.ts` importa), `runTrail.ts` (store, condições, cena de exemplo e limpeza), `TourLayer.tsx` (recorte, caixa do passo, botão do topo, janela e aviso da primeira vez). Lugar destacado = `data-panel` do `Panel` ou `data-tour` no elemento |
 | `components/BuildPanel.tsx` | Barra *Construir* na borda esquerda do mapa (`BuildDock`) e a placa de opções; o martelo do *Jogar* fica em `BattleMap` (`BuildHammer`) |

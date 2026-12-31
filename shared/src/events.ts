@@ -878,7 +878,10 @@ export type ClientToServerEvents = ActionEvents & {
   "kit:export": (kitId: string, ack: (res: { ok: true; file: KitFile } | ActionFailure) => void) => void;
   /** Mestre: o que houve desde o último resumo da sessão (B-95), para montar o rascunho do diário. */
   "journal:recap": (ack: (res: { ok: true; moments: SessionMoment[] } | ActionFailure) => void) => void;
-  /** Mestre: ver o mapa como um jogador (Passo 11); `null` volta à visão do mestre. Chega em `view:preview`. */
+  /**
+   * Mestre: ver o mapa como um jogador (Passo 11), ou como quem entra sem personagem (`ANY_PLAYER`); `null` volta à visão do
+   * mestre. Chega em `view:preview`.
+   */
   "view:as": (playerId: string | null) => void;
   /** Mestre: as coleções do catálogo de monstros (Passo 12). */
   "catalog:list": (ack: (res: { ok: true; collections: CatalogCollection[] } | ActionFailure) => void) => void;
@@ -972,6 +975,9 @@ export interface HpHit {
 }
 
 export const NAME_MAX_LENGTH = 32;
+
+/** *Ver como jogador* sem escolher ninguém (B-71, caso 11): o que vê quem entra na mesa sem personagem. Os ids são UUID. */
+export const ANY_PLAYER = "any-player";
 
 export const LIMITS = {
   hpMax: { min: 1, max: 9999 },

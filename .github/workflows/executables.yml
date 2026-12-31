@@ -10,7 +10,7 @@ on:
       retention-days:
         description: Dias que os pacotes ficam disponíveis como artefato
         type: number
-        default: 7
+        default: 1
       targets:
         description: Sistemas a gerar (lista em JSON)
         type: string

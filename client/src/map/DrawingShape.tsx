@@ -56,7 +56,7 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
   }
 
   return (
-    <Paper className="map-options" p="xs" shadow="md" radius="md">
+    <Paper className="map-options" p="sm" shadow="md" radius="md">
       <Group gap="xs" wrap="wrap" align="center">
         <SegmentedControl
           size="xs"
@@ -73,7 +73,7 @@ export function DrawOptions({ drawings, gm, selfId }: { drawings: Drawing[]; gm:
                 component="button"
                 type="button"
                 color={c}
-                size={20}
+                size={24}
                 role="radio"
                 aria-checked={drawColor === c}
                 aria-label={c}
