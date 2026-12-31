@@ -50,10 +50,12 @@
   --track-h: 100px;
 }
 
+/* Acima dos estandartes (B-71): em combate, eles cobriam parte das opções. */
 .shell.open .build-dock {
   top: 12px;
   bottom: 0;
   left: 0;
+  z-index: 5;
 }
 
 .shell.open .pause-veil {

@@ -1077,6 +1077,20 @@ abbr.abbr {
   overflow-y: auto;
 }
 
+/* Mirar: com alvo, o botão mostra o nome dele. */
+.aim-btn {
+  max-width: 150px;
+}
+
+/* Recolhida (B-71): o corpo continua montado, com as escolhas, mas sai da frente do mapa. */
+.build-options[data-folded] {
+  width: auto;
+}
+
+.build-options[data-folded] .build-options-body {
+  display: none;
+}
+
 /* Escolha de objetos (B-76): quadradinhos mais claros que a placa, senão cerca, flechas e jarros somem nela. */
 .build-options .prop-tile {
   height: 46px;
