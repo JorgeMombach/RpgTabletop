@@ -34,6 +34,10 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Criar personagem, mestre:** o passo *Convidar jogadores* e o painel *Convidar* têm *Ou crie você um personagem*, que abre o cadastro.
 - **Colocar no mapa:** o aviso de personagem criado traz *Colocar no mapa* ao lado de *Pôr ataques*, e quem está fora do mapa tem o botão à vista em *Selecionado* e na ficha, não mais dentro de *Mais*. O clique seguinte no mapa diz onde a pessoa aparece.
 - Nas listas, *fora do mapa* ganhou uma linha própria e não é mais cortado.
+- **Do ataque ao dano:** depois do ataque, um aviso traz *Rolar dano* e, com alguém na mira, *Errou*. O dano sai com o mesmo alvo e, num 20 natural, já dobrado. O aviso some se a vez passar ou se você rolar outra coisa.
+- **Mirar:** o botão tem nome, fica ao lado dos ataques da ficha e mostra quem está na mira. Com a mira ligada, o mapa diz o que fazer, também no computador.
+- **Construir:** a seta recolhe as opções sem largar a ferramenta, para pintar o mapa embaixo delas. No *Mapa aberto*, as opções ficam na frente dos estandartes.
+- **Convidar:** cada endereço diz para quem serve (a mesma rede ou a mesma VPN). Sem uma VPN, o painel explica como jogar com quem está em outra casa.
 - **Mapa:** o zoom saiu da barra de ferramentas e foi para o canto de baixo, à esquerda.
 - Letras de pelo menos 12 px nos painéis, e botões maiores no celular.
 
