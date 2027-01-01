@@ -35,7 +35,7 @@ description: Passo a passo para mexer no servidor e no contrato do Jamal's Table
 
 ## Opção de configuração nova
 
-- `server/src/config.ts` (+ `HELP`), tabela *Opções* do README e teste em `server/test/distribution.test.ts`.
+- `server/src/config.ts` (+ `HELP`), tabela *Opções* do `publico/README.md` e teste em `server/test/distribution.test.ts`.
 
 ## Testes do servidor
 

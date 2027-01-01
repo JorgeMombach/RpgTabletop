@@ -5,6 +5,17 @@ import { localizeError, t } from "./i18n";
 import { socket } from "./socket";
 import { useApp } from "./store";
 
+/** Versão mais nova que a do app (`desktop/src/newVersion.ts`). */
+export interface NewVersion {
+  version: string;
+  /** A página da versão, com o que mudou. */
+  notesUrl: string;
+  /** O arquivo do sistema do mestre. */
+  downloadUrl: string;
+  /** App instalado: ele mesmo baixa e instala ao fechar (`desktop/src/updater.ts`). */
+  installsOnClose?: boolean;
+}
+
 /** Ponte do app do mestre (Electron, `desktop/src/preload.ts`); `undefined` no navegador. */
 export interface DesktopBridge {
   guardClose(onRequest: () => void): void;
@@ -12,6 +23,9 @@ export interface DesktopBridge {
   saveSession(json: string, fileName: string): Promise<{ ok: boolean }>;
   openSoundsFolder(): void;
   focusBigScreen(): void;
+  findNewVersion(): Promise<NewVersion | null>;
+  /** Só no instalado; `false` = não conseguiu baixar. */
+  downloadUpdate(onProgress: (percent: number) => void): Promise<boolean>;
 }
 
 export const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;

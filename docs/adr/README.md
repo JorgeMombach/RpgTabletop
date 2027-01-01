@@ -38,3 +38,5 @@ Decisão nova: o próximo número livre, `ADR-NN-assunto-curto.md`, com o mesmo 
 - [ADR-32 — Disposição da tela: colunas ou mapa aberto](ADR-32-disposicao-da-tela.md)
 - [ADR-33 — Temas da interface por variáveis de CSS](ADR-33-temas-por-variaveis-de-css.md)
 - [ADR-34 — Numeração 0.x até o app começar a ser vendido](ADR-34-numeracao-0-x-ate-comecar-a-vender.md)
+- [ADR-35 — Repositório público só para os downloads](ADR-35-repositorio-publico-so-para-os-downloads.md)
+- [ADR-36 — Instalador do Windows que se atualiza](ADR-36-instalador-do-windows-que-se-atualiza.md)

@@ -53,6 +53,8 @@ const bridge = await build({
   define: { __SNAPSHOT__: JSON.stringify(await snapshot()) },
   legalComments: "none",
   logLevel: "warning",
+  // Como o servidor (scripts/compactar.mjs), sem guardar o mapa: a ponte é pequena.
+  minify: true,
 });
 
 const manifest = {

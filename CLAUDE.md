@@ -28,7 +28,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 - Correção ou regra nova: teste que falha antes e passa depois.
 - Mudança que aparece na tela: conferida no app, com foto de antes e depois para o dono aprovar (skill `teste-visual`).
 - Mudança no desenho do mapa ou que pode pesar: medida com o teste de desempenho, só os cenários tocados (skill `desempenho`). **Desempenho é prioridade**: o alvo inclui PC com placa de vídeo integrada.
-- Documentação no mesmo PR: linha no `## [Não lançado]` do [CHANGELOG.md](CHANGELOG.md) (*Adicionado*, *Alterado*, *Corrigido*, *Removido*) para o que o usuário percebe; [README.md](README.md) se mudou como se usa; item no roteiro da versão em `docs/testes/<versão>.md`; decisão nova de estrutura ou produto vira ADR.
+- Documentação no mesmo PR: linha no `## [Não lançado]` do [CHANGELOG.md](CHANGELOG.md) (*Adicionado*, *Alterado*, *Corrigido*, *Removido*) para o que o usuário percebe; [publico/README.md](publico/README.md) se mudou como se usa (vai para o repositório dos downloads: sem nada de código nem link para este; o `README.md` da raiz é o do código); item no roteiro da versão em `docs/testes/<versão>.md`; decisão nova de estrutura ou produto vira ADR.
 
 ## Regras de produto (não quebrar)
 
@@ -55,7 +55,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 
 - Contrato: `shared/src/events.ts` (`ActionPayloads`, `LIMITS`) e `shared/src/types.ts`. Handlers em `server/src/actions/*.ts`; client chama por `act()` (`client/src/actions.ts`).
 - Subir o servidor é sempre `startServer()` (`server/src/start.ts`): linha de comando, Docker e Electron usam a mesma função.
-- App do mestre: a página fala com o Electron só pela ponte `window.desktop` (`desktop/src/preload.ts`; no client, `desktop` em `client/src/sessionFile.ts`, `undefined` no navegador). O preload roda em sandbox: só `require("electron")`.
+- App do mestre: a página fala com o Electron só pela ponte `window.desktop` (`desktop/src/preload.ts`; no client, `desktop` em `client/src/sessionFile.ts`, `undefined` no navegador). O preload roda em sandbox: só `require("electron")`. Chave nova no `localStorage`: dizer em `desktop/src/preferences.ts` se é configuração (vai para o arquivo do app) ou da mesa.
 - Mapa: `client/src/map/BattleMap.tsx` (palco Konva) e `client/src/map/ground/GroundRenderer.ts` (passes WebGL2 do chão, luz, névoa, clima, objetos).
 - Textos de interface, mensagens de erro e comentários em **português**; siga o estilo e a densidade de comentários do código ao redor.
 - Quebras de linha **LF** (`.gitattributes`).

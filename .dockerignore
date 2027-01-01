@@ -9,4 +9,5 @@ Dockerfile
 docker-compose.yml
 .dockerignore
 release
+mapas
 desktop/dist

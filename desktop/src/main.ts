@@ -7,6 +7,10 @@ import { APP_IDENTITY, APP_VERSION } from "@rpg/shared";
 import { ConfigError, HELP, parseConfig, type Config } from "../../server/src/config";
 import { fileMemory } from "../../server/src/mcp/memory";
 import { startServer, type RunningServer } from "../../server/src/start";
+import { findNewVersion } from "./newVersion";
+import { parsePreferences } from "./preferences";
+import { readPreferences, writePreferences } from "./preferencesFile";
+import { downloadUpdate, findUpdate, isInstalled } from "./updater";
 
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
 const serverOnly = args.includes("--server-only");
@@ -37,6 +41,11 @@ function logCrash(what: string) {
   } catch {
     // sem disco ou sem permissão: o registro não derruba nada
   }
+}
+
+/** O erro e por onde ele passou, numa linha só; `npm run traduzir-erro` mostra o arquivo e a linha do código. */
+function errorTrail(error: Error): string {
+  return (error.stack ?? error.message).replace(/\s*\n\s*/g, " | ");
 }
 
 /** O front compilado: dentro do pacote fica em `app.asar/public` (ver scripts/package.mjs); em dev, em `dist/public` da raiz. */
@@ -173,6 +182,32 @@ function sessionsDir(): string {
   return path.join(app.getPath("documents"), APP_IDENTITY.name);
 }
 
+/** Configurações do mestre (preload.ts). O Electron exige uma resposta às mensagens que esperam por ela. */
+function preferencesFile(): string {
+  return path.join(app.getPath("userData"), "configuracoes.json");
+}
+ipcMain.on("read-preferences", (event) => (event.returnValue = readPreferences(preferencesFile())));
+ipcMain.on("write-preferences", (event, preferences: unknown) => {
+  try {
+    writePreferences(preferencesFile(), parsePreferences(preferences));
+  } catch (error) {
+    logCrash(`não gravou as configurações: ${(error as Error).message}`);
+  }
+  event.returnValue = true;
+});
+
+ipcMain.handle("find-new-version", () => (isInstalled() ? findUpdate() : findNewVersion(APP_VERSION, process.platform)));
+ipcMain.handle("download-update", async (event) => {
+  try {
+    await downloadUpdate((percent) => {
+      if (!event.sender.isDestroyed()) event.sender.send("update-progress", percent);
+    });
+    return true;
+  } catch (error) {
+    logCrash(`não baixou a atualização: ${(error as Error).message.split("\n")[0]}`);
+    return false;
+  }
+});
 ipcMain.on("close-guard", () => (rendererGuardsClose = true));
 ipcMain.on("close-confirmed", () => {
   allowClose = true;
@@ -234,7 +269,7 @@ if (!serverOnly && !app.requestSingleInstanceLock()) {
   crashReporter.start({ uploadToServer: false });
   // Outros processos do app (placa de vídeo, rede…) e erros no processo principal: só o registro.
   app.on("child-process-gone", (_event, details) => logCrash(`o processo ${details.type} caiu: ${details.reason} (código ${details.exitCode})`));
-  process.on("uncaughtExceptionMonitor", (error) => logCrash(`erro no processo principal: ${error.message}`));
+  process.on("uncaughtExceptionMonitor", (error) => logCrash(`erro no processo principal: ${errorTrail(error)}`));
   void app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     if (serverOnly) return void runServerOnly();

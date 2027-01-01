@@ -1,6 +1,7 @@
 # Saídas de build e dependências
 dist/
 release/
+mapas/
 node_modules/
 client/dist/
 .dev/
