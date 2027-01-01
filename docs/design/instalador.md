@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 e 2, na branch `feat/instalador`, que leva o B-03 inteiro.
+Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 e 2, e a 3 do lado do código, na branch `feat/instalador`, que leva o B-03 inteiro.
 
 ## Por quê
 
@@ -47,7 +47,7 @@ Cada uma cabe numa sessão e numa branch.
 - Na primeira vez, aproveita o que já está no `localStorage`. Arquivo estragado: volta ao padrão, sem travar.
 - **Pronto quando:** com a 3000 ocupada, o app abre com tudo no lugar.
 
-### 3. Repositório público (M)
+### 3. Repositório público (M) · o código está pronto; faltam o repositório e a chave ([ADR-35](../adr/ADR-35-repositorio-publico-so-para-os-downloads.md))
 
 - **Do dono:** criar o repositório (sugestão: `jamals-tabletop`) e uma chave de acesso limitada a ele, com escrita de conteúdo, guardada no ambiente `prod` do repositório do código.
 - Fluxo novo, que roda depois do **CD prod** e copia para lá a release já publicada (apps, `SHA256SUMS.txt` e notas). Se falhar, a publicação de hoje não é afetada, e dá para rodar de novo pelo botão.
@@ -79,7 +79,6 @@ Cada uma cabe numa sessão e numa branch.
 
 Pode ser depois da fase 4, sem quebrar nada. Na hora:
 
-- tirar a parte de uso do README do código;
 - apagar os artefatos antigos da CI (uns 9 GB, com o prazo velho; vencem até o fim de janeiro de 2027). Os prazos de hoje já são curtos: 1 dia na CI, 3 no CD de prod e 7 no de dev;
 - decidir se a imagem Docker continua pública. O dono tende a fechar. Ela leva o mesmo pacote compilado do `.exe`, não o projeto;
 - conferir proteção da `master`, ambiente `prod` e cobrança.

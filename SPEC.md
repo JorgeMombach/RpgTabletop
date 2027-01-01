@@ -202,6 +202,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-32 — Disposição da tela: colunas ou mapa aberto](docs/adr/ADR-32-disposicao-da-tela.md)
 - [ADR-33 — Temas da interface por variáveis de CSS](docs/adr/ADR-33-temas-por-variaveis-de-css.md)
 - [ADR-34 — Numeração 0.x até o app começar a ser vendido](docs/adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)
+- [ADR-35 — Repositório público só para os downloads](docs/adr/ADR-35-repositorio-publico-so-para-os-downloads.md)
 
 ---
 

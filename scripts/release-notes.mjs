@@ -1,12 +1,14 @@
 // Notas da GitHub Release: a seção da versão no CHANGELOG.md + como baixar e rodar.
-// Uso: node scripts/release-notes.mjs <versão> [dono/repo]
+// Uso: node scripts/release-notes.mjs <versão> [dono/repo] [--publico]
+//   --publico: para o repositório dos downloads, sem Docker e sem links para o código (que é fechado a quem lê)
 // Sai com erro se o CHANGELOG não tiver a seção da versão (a release não é publicada).
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const [version, repo = "jorgemombach/rpgtabletop"] = process.argv.slice(2);
+const isPublic = process.argv.includes("--publico");
+const [version, repo = "jorgemombach/rpgtabletop"] = process.argv.slice(2).filter((argument) => argument !== "--publico");
 if (!version) {
   console.error("Uso: node scripts/release-notes.mjs <versão> [dono/repo]");
   process.exit(1);
@@ -21,12 +23,18 @@ if (!match || !match[1].trim()) {
 }
 
 // Tira as definições de link do rodapé do CHANGELOG ("[1.0.0]: https://…").
-const section = match[1]
+const notes = match[1]
   .split("\n")
   .filter((line) => !/^\[[^\]]+\]:\s*https?:\/\//.test(line))
   .join("\n")
   .trim();
 
+// Link que só abre para quem vê o código (caminho do repositório ou o endereço dele) vira texto.
+const section = isPublic
+  ? notes.replace(/\[([^\]]+)\]\((?!https?:\/\/)[^)]*\)|\[([^\]]+)\]\(https:\/\/github\.com\/JorgeMombach\/RpgTabletop[^)]*\)/gi, "$1$2")
+  : notes;
+
+const guide = `https://github.com/${repo}${isPublic ? "#readme" : "/blob/master/publico/README.md"}`;
 const file = `jamals-tabletop-${version}`;
 console.log(`${section}
 
@@ -43,12 +51,15 @@ Baixe o app do seu sistema em **Assets** (abaixo) e abra com dois cliques: a mes
 - **Windows:** na primeira vez, o SmartScreen avisa "O Windows protegeu o computador" (o app não tem assinatura paga): clique em **Mais informações → Executar assim mesmo**. No aviso do Firewall, permita em **Redes privadas**.
 - **macOS:** abra o \`.dmg\` e arraste o app para *Aplicativos*. Sem assinatura da Apple, a primeira abertura é bloqueada: rode \`xattr -cr "/Applications/Jamal's Tabletop.app"\` no Terminal (ou *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*).
 - Deixe o app aberto durante o jogo; fechar encerra a sessão (com alterações não salvas, ele oferece **Salvar e sair**).
-- Jogando pela internet: todos no mesmo Tailscale. Guia completo no [README](https://github.com/${repo}#readme).
+- Jogando pela internet: todos no mesmo Tailscale. Guia completo no [README](${guide}).
 
-Para conferir a integridade do download, compare com \`SHA256SUMS.txt\`.
+Para conferir a integridade do download, compare com \`SHA256SUMS.txt\`.`);
 
+if (!isPublic) {
+  console.log(`
 ## Docker
 
 \`\`\`bash
 docker run -d -p 3000:3000 -e GM_KEY=uma-chave-sua -e PUBLIC_URLS=http://SEU-IP:3000 ghcr.io/${repo}:${version}
 \`\`\``);
+}
