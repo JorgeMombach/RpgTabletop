@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 5, na branch `feat/instalador`, que leva o B-03 inteiro.
+Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 5, que saem na 0.29.0. A 6 espera o dono testar a 5.
 
 ## Por quê
 

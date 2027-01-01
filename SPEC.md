@@ -869,3 +869,12 @@ Itens no histórico em [docs/historico/backlog-2.28.md](docs/historico/backlog-2
 - **Mapa maior que Full HD (B-106;** [docs/design/desempenho.md](docs/design/desempenho.md)**):** com a placa no limite, o arraste perde um pouco de nitidez, e a água e o clima param durante o zoom.
 - **Entrar e abrir mais rápido (B-107):** os textos do client vão em gzip pronto do build; o `.exe` portátil vai em zip, abre em metade do tempo e pesa cerca de 165 MB.
 - **Arquivos:** o formato de sessão e de cena não mudou.
+
+### 0.29.0 — Aviso de versão nova e instalador de teste (branch `release/0.29.0`)
+Mais nova que a 2.28.0: a numeração voltou para 0.x ([ADR-34](docs/adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Fases 1 a 5 do B-03 ([docs/design/instalador.md](docs/design/instalador.md)); roteiro de teste, para depois do lançamento, em [docs/testes/0.29.md](docs/testes/0.29.md).
+- **Aviso de versão nova:** só no app do mestre, fora de combate, com link para baixar. O portátil avisa, mas não se troca sozinho.
+- **Repositório público só para os downloads ([ADR-35](docs/adr/ADR-35-repositorio-publico-so-para-os-downloads.md)):** recebe cada versão depois do CD de prod, sem código.
+- **Instalador do Windows que se atualiza ([ADR-36](docs/adr/ADR-36-instalador-do-windows-que-se-atualiza.md)):** por enquanto só o DEV, por um fluxo próprio. O de produção depende do teste do dono.
+- **Configurações do mestre:** ficam num arquivo do app, e não mais presas à porta em que ele abriu.
+- **Código compactado:** o servidor e o app vão compactados no pacote; `scripts/traduzir-erro.mjs` traduz os erros.
+- **Arquivos:** o formato de sessão e de cena não mudou.

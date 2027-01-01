@@ -150,3 +150,4 @@ O app está em **alfa**. Depois da 2.28.0, a numeração voltou para 0.x: a vers
 | Levar ao andar com um clique onde a pessoa chega, ir até quem está em outro andar pela iniciativa, escada que sugere o andar vizinho; cura no painel *Dados*, aviso do personagem caído e masmorra gerada que cada jogador descobre andando | ✅ v2.27.0 |
 | Manutenção: nova forma de gerar e publicar o app, sem mudança no jogo | ✅ v2.27.1 |
 | Quatro temas, mapa aberto na tela toda e menus mais simples; do ataque ao dano num clique, celular que diz o que falta e *Ver como jogador* com a mesa vazia; entrada dos jogadores e abertura do app no Windows mais rápidas | ✅ v2.28.0 |
+| Aviso de versão nova no app do mestre, configurações que não zeram quando o app muda de porta, arquivos com nome mais curto e numeração de volta para 0.x | ✅ v0.29.0 |
