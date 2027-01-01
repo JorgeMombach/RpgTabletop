@@ -3802,6 +3802,11 @@ button[data-disabled] > .ability-cell {
   width: 290px;
 }
 
+/* Ao lado da barra de construção, sem cobrir os últimos botões dela. */
+.shell:not(.open) .map-area:has(.build-dock) .tour-offer {
+  left: 62px;
+}
+
 /* Painel que o cartão abriu: pisca em bronze. */
 .panel-flash {
   animation: panel-flash 1.2s ease-out;

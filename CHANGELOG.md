@@ -8,6 +8,10 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+### Corrigido
+
+- **Mapa no *Preparar*:** o convite para o tutorial e o aviso de versão nova não cobrem mais os últimos botões da barra de construção.
+
 ## [0.29.0] - 2027-01-01
 
 ### Adicionado

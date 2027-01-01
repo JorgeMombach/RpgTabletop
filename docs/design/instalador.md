@@ -69,7 +69,8 @@ Cada uma cabe numa sessão e numa branch.
 - `electron-updater`: baixa só com o sim do mestre e instala **ao fechar**, para não derrubar a mesa.
 - Fluxo próprio, só pelo botão. O app DEV já tem nome e pasta separados, então não mexe no de produção.
 - O DEV se atualiza de uma pré-release fixa do repositório público, a `instalador-dev`, refeita a cada execução do fluxo.
-- O cartão da fase 4 ganha *Atualizar*. O menu do nome mostra o andamento, e um aviso diz quando a versão está pronta ou se o download falhou, com *Tentar de novo*.
+- O cartão da fase 4 ganha *Atualizar*. O cartão mostra o andamento e fica até dizer que a versão está pronta (o menu do nome repete); se o download falhar, um aviso oferece *Tentar de novo*.
+- Fechar o app no meio do download o joga fora: o app pergunta antes, com *Esperar e fechar*. Veio do primeiro teste do dono (2027-01-01), que fechou aos 33 s, com 15% baixados e nada na tela dizendo isso.
 - Medido no notebook do dono: o instalado abre em 1,3 s; o instalador tem 153 MB e a atualização leva uns 12 s depois de fechar.
 - **Testar:** instalar por cima, atualizar de uma versão DEV para outra, queda da internet no meio, mesa aberta, desinstalar, e o portátil e o instalado no mesmo computador.
 - **Pronto quando:** o dono e os amigos atualizarem de uma versão para outra sem ajuda.
