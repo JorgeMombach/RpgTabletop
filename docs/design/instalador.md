@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 4, na branch `feat/instalador`, que leva o B-03 inteiro.
+Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 5, na branch `feat/instalador`, que leva o B-03 inteiro.
 
 ## Por quê
 
@@ -63,19 +63,21 @@ Cada uma cabe numa sessão e numa branch.
 - O app DEV não avisa das versões de produção.
 - **Depende da fase 3:** o endereço fica gravado no app, e se apontasse para o repositório de hoje pararia quando ele fechasse.
 
-### 5. Instalador DEV para Windows (M)
+### 5. Instalador DEV para Windows (M) · feito; falta rodar o fluxo no GitHub e o teste do dono ([ADR-36](../adr/ADR-36-instalador-do-windows-que-se-atualiza.md))
 
 - NSIS do electron-builder, por usuário (sem administrador), com atalhos e desinstalador. Desinstalar não apaga as configurações nem as sessões.
 - `electron-updater`: baixa só com o sim do mestre e instala **ao fechar**, para não derrubar a mesa.
 - Fluxo próprio, só pelo botão. O app DEV já tem nome e pasta separados, então não mexe no de produção.
-- **A resolver no desenho da fase:** de onde o DEV se atualiza (uma pré-release no repositório público é o caminho mais simples).
+- O DEV se atualiza de uma pré-release fixa do repositório público, a `instalador-dev`, refeita a cada execução do fluxo.
+- O cartão da fase 4 ganha *Atualizar*. O menu do nome mostra o andamento, e um aviso diz quando a versão está pronta ou se o download falhou, com *Tentar de novo*.
+- Medido no notebook do dono: o instalado abre em 1,3 s; o instalador tem 153 MB e a atualização leva uns 12 s depois de fechar.
 - **Testar:** instalar por cima, atualizar de uma versão DEV para outra, queda da internet no meio, mesa aberta, desinstalar, e o portátil e o instalado no mesmo computador.
 - **Pronto quando:** o dono e os amigos atualizarem de uma versão para outra sem ajuda.
 
 ### 6. Instalador de produção (P)
 
 - Só com o aceite do dono depois da fase 5. Vai para o repositório público, ao lado do portátil.
-- No instalado, o aviso da fase 4 ganha *Atualizar ao fechar* no lugar de *Baixar*.
+- O app já está pronto para isso; o que muda é `scripts/package.mjs` (hoje só aceita o DEV), o endereço das atualizações, o nome do pacote e o CD de prod.
 
 ## Fechar o repositório (quando o dono assinar o Pro)
 

@@ -12,6 +12,8 @@ export interface NewVersion {
   notesUrl: string;
   /** O arquivo do sistema do mestre. */
   downloadUrl: string;
+  /** App instalado: ele mesmo baixa e instala ao fechar (`desktop/src/updater.ts`). */
+  installsOnClose?: boolean;
 }
 
 /** Ponte do app do mestre (Electron, `desktop/src/preload.ts`); `undefined` no navegador. */
@@ -22,6 +24,8 @@ export interface DesktopBridge {
   openSoundsFolder(): void;
   focusBigScreen(): void;
   findNewVersion(): Promise<NewVersion | null>;
+  /** Só no instalado; `false` = não conseguiu baixar. */
+  downloadUpdate(onProgress: (percent: number) => void): Promise<boolean>;
 }
 
 export const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;

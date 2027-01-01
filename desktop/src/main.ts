@@ -10,6 +10,7 @@ import { startServer, type RunningServer } from "../../server/src/start";
 import { findNewVersion } from "./newVersion";
 import { parsePreferences } from "./preferences";
 import { readPreferences, writePreferences } from "./preferencesFile";
+import { downloadUpdate, findUpdate, isInstalled } from "./updater";
 
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
 const serverOnly = args.includes("--server-only");
@@ -195,7 +196,18 @@ ipcMain.on("write-preferences", (event, preferences: unknown) => {
   event.returnValue = true;
 });
 
-ipcMain.handle("find-new-version", () => findNewVersion(APP_VERSION, process.platform));
+ipcMain.handle("find-new-version", () => (isInstalled() ? findUpdate() : findNewVersion(APP_VERSION, process.platform)));
+ipcMain.handle("download-update", async (event) => {
+  try {
+    await downloadUpdate((percent) => {
+      if (!event.sender.isDestroyed()) event.sender.send("update-progress", percent);
+    });
+    return true;
+  } catch (error) {
+    logCrash(`não baixou a atualização: ${(error as Error).message.split("\n")[0]}`);
+    return false;
+  }
+});
 ipcMain.on("close-guard", () => (rendererGuardsClose = true));
 ipcMain.on("close-confirmed", () => {
   allowClose = true;

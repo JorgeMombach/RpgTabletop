@@ -3,7 +3,7 @@
 
 const DOWNLOADS = "JorgeMombach/jamals-tabletop";
 const LATEST_RELEASE = `https://api.github.com/repos/${DOWNLOADS}/releases/latest`;
-const RELEASE_PAGES = `https://github.com/${DOWNLOADS}/releases/`;
+export const RELEASE_PAGES = `https://github.com/${DOWNLOADS}/releases/`;
 const TIMEOUT_MS = 10_000;
 
 export interface NewVersion {
@@ -12,6 +12,8 @@ export interface NewVersion {
   notesUrl: string;
   /** O arquivo deste sistema; sem ele, a página da versão. */
   downloadUrl: string;
+  /** App instalado (updater.ts): ele mesmo baixa e instala ao fechar. */
+  installsOnClose?: boolean;
 }
 
 /** Como termina o arquivo de cada sistema (scripts/package.mjs). */

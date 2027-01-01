@@ -1357,6 +1357,13 @@ export const en: Partial<Messages> = {
   "version.later": "Not now",
   "version.notes": "What's new",
   "version.download": "Download",
+  "version.installText": "The app downloads it now and installs it when you close. The table carries on, and your sessions and settings stay as they are.",
+  "version.install": "Update",
+  "version.downloading": "Downloading {version}: {percent}%",
+  "version.ready": "Version {version} downloaded: it will be installed when you close the app, in about 15 seconds.",
+  "version.readyShort": "{version}: installs on close",
+  "version.failed": "Couldn't download version {version}. Check your connection.",
+  "version.retry": "Try again",
 
   "tour.offerTitle": "First time here?",
   "tour.offerText":

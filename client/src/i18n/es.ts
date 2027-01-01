@@ -1365,6 +1365,13 @@ export const es: Partial<Messages> = {
   "version.later": "Ahora no",
   "version.notes": "Qué cambió",
   "version.download": "Descargar",
+  "version.installText": "La app la descarga ahora y la instala cuando la cierres. La mesa sigue normal, y tus sesiones y ajustes quedan como están.",
+  "version.install": "Actualizar",
+  "version.downloading": "Descargando la {version}: {percent}%",
+  "version.ready": "Versión {version} descargada: se instalará cuando cierres la app, en unos 15 segundos.",
+  "version.readyShort": "{version}: se instala al cerrar",
+  "version.failed": "No se pudo descargar la versión {version}. Revisa la conexión.",
+  "version.retry": "Reintentar",
 
   "tour.offerTitle": "¿Primera vez?",
   "tour.offerText": "Hay un tutorial corto (≈ {n} min) que muestra dónde está cada cosa. Está en Tutoriales, en el menú con tu nombre, arriba.",

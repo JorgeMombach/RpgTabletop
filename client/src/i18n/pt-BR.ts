@@ -1359,6 +1359,13 @@ export const ptBR = {
   "version.later": "Agora não",
   "version.notes": "O que mudou",
   "version.download": "Baixar",
+  "version.installText": "O app baixa agora e instala quando você fechar. A mesa continua normal, e as suas sessões e configurações ficam como estão.",
+  "version.install": "Atualizar",
+  "version.downloading": "Baixando a {version}: {percent}%",
+  "version.ready": "Versão {version} baixada: ela entra quando você fechar o app, em uns 15 segundos.",
+  "version.readyShort": "{version}: entra ao fechar",
+  "version.failed": "Não deu para baixar a versão {version}. Confira a internet.",
+  "version.retry": "Tentar de novo",
 
   "tour.offerTitle": "Primeira vez?",
   "tour.offerText": "Tem um tutorial curto (≈ {n} min) que mostra onde fica cada coisa. Ele fica em Tutoriais, no menu do seu nome, no topo.",

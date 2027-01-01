@@ -2,7 +2,9 @@ import { Button, Group, Menu, Paper, Text } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { create } from "zustand";
-import { useT } from "../i18n";
+import { identityOf } from "@rpg/shared";
+import { t as translate, useT } from "../i18n";
+import { toast } from "../notify";
 import { desktop, type NewVersion } from "../sessionFile";
 import { useApp } from "../store";
 import { useTour } from "../tour/runTrail";
@@ -17,8 +19,17 @@ function readDismissed(): string {
   }
 }
 
-/** Versão mais nova que a do app, e a última que o mestre dispensou com *Agora não*. */
-const useNewVersion = create<{ found: NewVersion | null; dismissed: string }>(() => ({ found: null, dismissed: readDismissed() }));
+interface NewVersionState {
+  /** Versão mais nova que a do app. */
+  found: NewVersion | null;
+  /** A última que o mestre dispensou com *Agora não*. */
+  dismissed: string;
+  /** Só no app instalado, depois do sim do mestre. */
+  update: "none" | "downloading" | "ready";
+  percent: number;
+}
+
+const useNewVersion = create<NewVersionState>(() => ({ found: null, dismissed: readDismissed(), update: "none", percent: 0 }));
 
 function dismiss(version: string) {
   useNewVersion.setState({ dismissed: version });
@@ -34,26 +45,46 @@ function openOutside(url: string) {
   window.open(url, "_blank", "noopener");
 }
 
+/** O número como a pessoa lê: no app DEV, com o commit entre parênteses. */
+function readable(found: NewVersion): string {
+  return identityOf(found.version).versionLabel;
+}
+
+/** App instalado: baixa enquanto a mesa continua; quem instala é o app, ao fechar. */
+async function updateOnClose(found: NewVersion) {
+  if (!desktop || useNewVersion.getState().update !== "none") return;
+  useNewVersion.setState({ update: "downloading", percent: 0 });
+  const downloaded = await desktop.downloadUpdate((percent) => useNewVersion.setState({ percent }));
+  useNewVersion.setState({ update: downloaded ? "ready" : "none" });
+  const version = readable(found);
+  if (downloaded) {
+    toast({ kind: "success", text: translate("version.ready", { version }) });
+    return;
+  }
+  const retry = { label: translate("version.retry"), run: () => void updateOnClose(found), onward: true };
+  toast({ kind: "error", text: translate("version.failed", { version }), action: retry }, 12_000);
+}
+
 /**
  * Aviso de versão nova (B-03), no canto do mapa: só no app do mestre, uma vez por versão, fora de combate e depois do
  * convite para o tutorial, que usa o mesmo lugar.
  */
 export function VersionOffer() {
   const t = useT();
-  const { found, dismissed } = useNewVersion();
+  const { found, dismissed, update } = useNewVersion();
   const inCombat = useApp((app) => app.state?.battle.combat.active ?? false);
   const tourBusy = useTour((tour) => !tour.offered.includes("gm") || tour.trailId !== null || tour.listOpen);
   useEffect(() => {
     void desktop?.findNewVersion().then((version) => useNewVersion.setState({ found: version }));
   }, []);
-  if (!found || found.version === dismissed || inCombat || tourBusy) return null;
+  if (!found || found.version === dismissed || update !== "none" || inCombat || tourBusy) return null;
   return (
     <Paper className="tour-offer plaque" p="sm" shadow="md" role="status">
       <Text ff="heading" fw={700} size="sm" c="bronze.4" mb={4}>
-        {t("version.title", { version: found.version })}
+        {t("version.title", { version: readable(found) })}
       </Text>
       <Text size="sm" mb="sm">
-        {t("version.text")}
+        {t(found.installsOnClose ? "version.installText" : "version.text")}
       </Text>
       <Group justify="space-between" gap="xs">
         <Button size="compact-sm" variant="subtle" color="gray" onClick={() => dismiss(found.version)}>
@@ -66,11 +97,12 @@ export function VersionOffer() {
           <Button
             size="compact-sm"
             onClick={() => {
+              if (found.installsOnClose) return void updateOnClose(found);
               openOutside(found.downloadUrl);
               dismiss(found.version);
             }}
           >
-            {t("version.download")}
+            {t(found.installsOnClose ? "version.install" : "version.download")}
           </Button>
         </Group>
       </Group>
@@ -78,14 +110,21 @@ export function VersionOffer() {
   );
 }
 
-/** O mesmo aviso no menu do nome: continua ali depois do *Agora não*. */
+/** O mesmo aviso no menu do nome: continua ali depois do *Agora não*, e mostra como vai a atualização. */
 export function VersionMenuItem() {
   const t = useT();
-  const found = useNewVersion((state) => state.found);
+  const { found, update, percent } = useNewVersion();
   if (!found) return null;
+  const version = readable(found);
+  const label = {
+    none: t("version.title", { version }),
+    downloading: t("version.downloading", { version, percent }),
+    ready: t("version.readyShort", { version }),
+  }[update];
+  const act = () => (found.installsOnClose && update === "none" ? void updateOnClose(found) : openOutside(found.notesUrl));
   return (
-    <Menu.Item color="bronze" leftSection={<IconDownload size={14} />} onClick={() => openOutside(found.notesUrl)}>
-      {t("version.title", { version: found.version })}
+    <Menu.Item color="bronze" leftSection={<IconDownload size={14} />} onClick={act}>
+      {label}
     </Menu.Item>
   );
 }

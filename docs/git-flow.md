@@ -73,6 +73,12 @@ No GitHub, em **Actions → CD dev → Run workflow**, escolha a branch e o sist
 
 O app de dev se chama *Jamal's Tabletop DEV* e mostra uma faixa vermelha com a versão e o commit, também para os jogadores. Ele guarda os dados numa pasta própria e pode ficar aberto junto com o de produção. A opção do Docker publica a imagem com a tag `dev`.
 
+### Instalador DEV (Windows)
+
+Em **Actions → Instalador DEV → Run workflow**, escolha a branch. O instalador vai para a pré-release [Instalador DEV](https://github.com/JorgeMombach/jamals-tabletop/releases/tag/instalador-dev) do repositório público, e quem já instalou recebe o aviso dentro do app ([ADR-36](adr/ADR-36-instalador-do-windows-que-se-atualiza.md)). O botão só aparece depois que o arquivo do fluxo chega à `master`.
+
+Ele se instala como *Jamal's Tabletop DEV* e divide as configurações com o app do **CD dev**. Os números dos dois não combinam: cada fluxo conta as próprias execuções.
+
 ## Publicar (prod)
 
 1. **Escolha a branch.** Pode ser a própria `develop`, uma `release/X.Y.Z` criada a partir dela, ou um `hotfix/…` criado a partir da `master`.
@@ -137,4 +143,5 @@ Estas regras ficam no site, não no repositório.
 | Regra da `develop` | Sem apagar nem forçar push; sem aprovação |
 | *Settings → Environments → prod* | Só a branch `master`, sem revisor obrigatório (com ele, cada publicação passa a esperar uma aprovação) |
 | Segredo `DOWNLOADS_TOKEN`, no ambiente `prod` | Chave que escreve só no repositório dos downloads (*Contents: Read and write*). Vence: renovar antes |
+| Segredo `DOWNLOADS_TOKEN`, no ambiente `dev` | O mesmo tipo de chave, para o instalador DEV. Sem ela, ele fica só em Artifacts |
 | Branch padrão | `master` |
