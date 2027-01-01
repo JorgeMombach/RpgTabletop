@@ -1,5 +1,5 @@
 // Traduz um erro do app publicado, que vem compactado, para o arquivo e a linha do código.
-//   npm run traduzir-erro -- erro.txt     (o texto do erro, com as linhas "at …")
+//   npm run traduzir-erro -- erro.txt     (o texto do erro, ou o falhas.log da pasta do app)
 // O mapa tem que ser da mesma versão do erro: vá ao commit dela (`git switch --detach vX.Y.Z`), rode `npm ci` e
 // `npm run package` (erro do app, main.cjs) ou `npm run build` (Docker, server.cjs). Erro do app DEV: antes do pacote,
 // rode também `node scripts/versao.ts dev <branch> <execução> <commit>`, porque a versão escrita muda as posições.

@@ -55,7 +55,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 
 - Contrato: `shared/src/events.ts` (`ActionPayloads`, `LIMITS`) e `shared/src/types.ts`. Handlers em `server/src/actions/*.ts`; client chama por `act()` (`client/src/actions.ts`).
 - Subir o servidor é sempre `startServer()` (`server/src/start.ts`): linha de comando, Docker e Electron usam a mesma função.
-- App do mestre: a página fala com o Electron só pela ponte `window.desktop` (`desktop/src/preload.ts`; no client, `desktop` em `client/src/sessionFile.ts`, `undefined` no navegador). O preload roda em sandbox: só `require("electron")`.
+- App do mestre: a página fala com o Electron só pela ponte `window.desktop` (`desktop/src/preload.ts`; no client, `desktop` em `client/src/sessionFile.ts`, `undefined` no navegador). O preload roda em sandbox: só `require("electron")`. Chave nova no `localStorage`: dizer em `desktop/src/preferences.ts` se é configuração (vai para o arquivo do app) ou da mesa.
 - Mapa: `client/src/map/BattleMap.tsx` (palco Konva) e `client/src/map/ground/GroundRenderer.ts` (passes WebGL2 do chão, luz, névoa, clima, objetos).
 - Textos de interface, mensagens de erro e comentários em **português**; siga o estilo e a densidade de comentários do código ao redor.
 - Quebras de linha **LF** (`.gitattributes`).

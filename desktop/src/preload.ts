@@ -1,5 +1,30 @@
 // Ponte entre a mesa (página) e o app do mestre (ADR-18). Só o que a página precisa, nada mais.
 import { contextBridge, ipcRenderer } from "electron";
+import { collectPreferences, parsePreferences, restorePreferences } from "./preferences";
+
+/** De quanto em quanto tempo ver se alguma configuração mudou: se o app cair, perde-se no máximo isto. */
+const PREFERENCES_CHECK_MS = 2000;
+
+/**
+ * Configurações do mestre num arquivo do app (B-03): repostas antes de a mesa abrir (o preload roda antes da página, e o
+ * tema não pisca) e gravadas quando mudam. A página não participa. O log e o telão dividem o localStorage com a mesa.
+ */
+function keepPreferences() {
+  let saved = parsePreferences(ipcRenderer.sendSync("read-preferences"));
+  restorePreferences(saved, localStorage);
+  const save = () => {
+    const current = collectPreferences(saved, localStorage);
+    if (JSON.stringify(current) === JSON.stringify(saved)) return;
+    saved = current;
+    // Espera a gravação: ao fechar a janela, uma mensagem solta poderia se perder.
+    ipcRenderer.sendSync("write-preferences", current);
+  };
+  setInterval(save, PREFERENCES_CHECK_MS);
+  // Ao fechar a janela, o `pagehide` não chega a falar com o app; o `beforeunload` chega.
+  window.addEventListener("beforeunload", save);
+}
+
+if (location.protocol.startsWith("http") && !new URLSearchParams(location.search).has("janela")) keepPreferences();
 
 contextBridge.exposeInMainWorld("desktop", {
   /** A mesa decide o fechamento: `onRequest` roda quando o mestre fecha a janela. */

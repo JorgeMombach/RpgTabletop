@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Feita: a fase 1.
+Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 e 2, na branch `feat/instalador`, que leva o B-03 inteiro.
 
 ## Por quê
 
@@ -37,12 +37,13 @@ Cada uma cabe numa sessão e numa branch.
 - **Pronto quando:** nenhum nome de função nosso aparece no `app.asar` nem na imagem, a fumaça da CI passa e um erro de teste é traduzido pelo mapa.
 - **Limite:** dificulta a leitura, não impede. Proteção de verdade, só com o servidor hospedado por nós (B-04).
 
-### 2. Configurações do mestre em arquivo próprio (P)
+### 2. Configurações do mestre em arquivo próprio (P) · feita em 2027-01-01
 
-- **Hoje:** ficam no `localStorage` da janela, em `%APPDATA%\Jamal's Tabletop`. Sobrevivem a versões novas, mas são separadas por endereço: com a porta 3000 ocupada, o app abre na 3001 e aparece zerado.
-- `configuracoes.json` na mesma pasta, lido e gravado pela ponte `window.desktop`. O valor tem que chegar antes da primeira tela, para o tema não piscar.
+- **Antes:** ficavam só no `localStorage` da janela, em `%APPDATA%\Jamal's Tabletop`. Sobrevivem a versões novas, mas são separadas por endereço: com a porta 3000 ocupada, o app abre na 3001 e aparece zerado.
+- `configuracoes.json` na mesma pasta. O preload repõe as configurações no `localStorage` antes de a página rodar e grava quando mudam (a cada 2 s e ao fechar). **Mudou do combinado:** a página não participa, então nada mudou no client nem na ponte `window.desktop`.
+- As listas ficam em `desktop/src/preferences.ts`. Chave nova no client tem que entrar numa delas, e um teste cobra.
 - **Entram:** nome, tema, disposição, colunas e painéis, volume, idioma, preferências de dados e mapa, tutoriais vistos.
-- **Ficam de fora:** chave de mestre, sessão, telão e rascunhos, que são de cada mesa.
+- **Ficam de fora:** chave de mestre, sessão, telão, rascunhos, tutorial aberto e leitura do diário, que são de cada mesa.
 - Na primeira vez, aproveita o que já está no `localStorage`. Arquivo estragado: volta ao padrão, sem travar.
 - **Pronto quando:** com a 3000 ocupada, o app abre com tudo no lugar.
 
