@@ -77,7 +77,7 @@ export function resolveNextVersion(input: { currentVersion: string; branch: stri
 }
 
 /** Caminhos que entram no app ou na imagem Docker: mudou um deles, a master precisa de versão nova. */
-const APP_PATHS = [/^(client|shared|desktop|assets)\//, /^server\/(?!test\/)/, /^(Dockerfile|package-lock\.json|scripts\/(build|package)\.mjs)$/];
+const APP_PATHS = [/^(client|shared|desktop|assets)\//, /^server\/(?!test\/)/, /^(Dockerfile|package-lock\.json|scripts\/(build|compactar|package)\.mjs)$/];
 
 /** O que impede um PR de entrar na master; lista vazia = pode. */
 export function pullRequestProblems(input: {

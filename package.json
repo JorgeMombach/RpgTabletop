@@ -17,6 +17,7 @@
     "test": "npm test -w server",
     "package": "node scripts/package.mjs",
     "versao": "tsx scripts/versao.ts",
+    "traduzir-erro": "node scripts/traduzir-erro.mjs",
     "logo": "node scripts/make-logo.mjs",
     "icon": "electron scripts/make-icon.cjs",
     "app": "node scripts/package.mjs --run",

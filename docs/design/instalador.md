@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Nada feito ainda.
+Desenho aprovado pelo dono em 2026-12-31. Feita: a fase 1.
 
 ## Por quê
 
@@ -27,11 +27,12 @@ Desenho aprovado pelo dono em 2026-12-31. Nada feito ainda.
 
 Cada uma cabe numa sessão e numa branch.
 
-### 1. Compactar o servidor (P)
+### 1. Compactar o servidor (P) · feita em 2027-01-01
 
 - `minify` no esbuild de `scripts/build.mjs` (servidor, usado também no Docker) e de `scripts/package.mjs` (app do mestre). A tela já vai compactada pelo Vite.
 - **Hoje:** o servidor vai num arquivo só, sem comentários nem tipos, mas com o nome das funções.
-- **Cuidado:** os erros ficam ilegíveis. A CI guarda o mapa (sourcemap) como artefato, e ele nunca vai no app nem na imagem.
+- **Erros ilegíveis:** o build deixa um mapa em `mapas/` (fora do Git, do app e da imagem), e `npm run traduzir-erro` mostra o arquivo e a linha. **Mudou do combinado:** a CI não guarda o mapa. O mesmo commit gera sempre o mesmo, então ele é refeito a partir da versão do erro; um artefato venceria em dias.
+- A ponte da extensão do Claude Desktop (`bridge.js`) também vai compactada.
 - **Conferir antes:** código que dependa do nome de função ou classe (`.name`, `constructor.name`).
 - **Pronto quando:** nenhum nome de função nosso aparece no `app.asar` nem na imagem, a fumaça da CI passa e um erro de teste é traduzido pelo mapa.
 - **Limite:** dificulta a leitura, não impede. Proteção de verdade, só com o servidor hospedado por nós (B-04).

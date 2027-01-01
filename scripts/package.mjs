@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
+import { compactOptions, moveMap } from "./compactar.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktop = path.join(root, "desktop");
@@ -63,6 +64,7 @@ const common = {
   banner: { js: 'const __import_meta_url = require("node:url").pathToFileURL(__filename).href;' },
   legalComments: "none",
   logLevel: "warning",
+  ...compactOptions,
 };
 await esbuild({ ...common, entryPoints: [path.join(desktop, "src/main.ts")], outfile: path.join(out, "main.cjs") });
 // O preload roda isolado (sandbox): só pode usar `require("electron")`, então vai sem o banner de `import.meta`.
@@ -73,6 +75,7 @@ await esbuild({
   entryPoints: [path.join(desktop, "src/preload.ts")],
   outfile: path.join(out, "preload.cjs"),
 });
+for (const name of ["main.cjs", "preload.cjs"]) moveMap(path.join(out, name));
 copyFileSync(path.join(desktop, "src/splash.html"), path.join(out, "splash.html"));
 
 if (run) {

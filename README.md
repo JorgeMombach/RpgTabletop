@@ -204,6 +204,7 @@ npm install
 | `npm run app` | Compila e abre o app do mestre (Electron) sem empacotar — para testar a janela, o aviso ao fechar etc. |
 | `npm run package` | Gera o app do **sistema atual** em `release/` (electron-builder, ADR-18): `.exe` portátil, `.dmg` ou `.AppImage` |
 | `npm run versao` | Sobe a versão da branch: `package.json`, `package-lock.json` e `CHANGELOG.md` ([docs/git-flow.md](docs/git-flow.md)) |
+| `npm run traduzir-erro -- erro.txt` | Traduz um erro do app publicado, que vai compactado, para o arquivo e a linha do código |
 | `npm run logo` | Regera o logo a partir das letras da MedievalSharp: `client/src/components/logoPaths.ts`, o favicon no `client/index.html` e `assets/logo*.svg` |
 | `npm run icon` | Regera `assets/icon.ico`, `assets/icon.png` e `assets/splash.bmp` a partir de `assets/logo.svg` (rodar depois do `npm run logo` se o logo mudou) |
 | `npm run paginas` | Serve as páginas de teste visual de `docs/design/` (com as texturas do chão) em `http://127.0.0.1:5197/` |

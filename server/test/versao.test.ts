@@ -155,6 +155,7 @@ describe("PR para a master", () => {
       "Dockerfile",
       "package-lock.json",
       "scripts/package.mjs",
+      "scripts/compactar.mjs",
     ]) {
       assert.equal(problems({ changedFiles: [file], version: "0.27.0" }).length, 1, file);
     }
