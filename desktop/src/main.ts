@@ -7,6 +7,7 @@ import { APP_IDENTITY, APP_VERSION } from "@rpg/shared";
 import { ConfigError, HELP, parseConfig, type Config } from "../../server/src/config";
 import { fileMemory } from "../../server/src/mcp/memory";
 import { startServer, type RunningServer } from "../../server/src/start";
+import { findNewVersion } from "./newVersion";
 import { parsePreferences } from "./preferences";
 import { readPreferences, writePreferences } from "./preferencesFile";
 
@@ -194,6 +195,7 @@ ipcMain.on("write-preferences", (event, preferences: unknown) => {
   event.returnValue = true;
 });
 
+ipcMain.handle("find-new-version", () => findNewVersion(APP_VERSION, process.platform));
 ipcMain.on("close-guard", () => (rendererGuardsClose = true));
 ipcMain.on("close-confirmed", () => {
   allowClose = true;

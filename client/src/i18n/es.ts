@@ -1360,6 +1360,12 @@ export const es: Partial<Messages> = {
   "tour.sceneName": "Tutorial",
   "tour.sceneOpened": "Escena Tutorial abierta. Los jugadores conectados también la ven.",
   "tour.sceneKept": "La escena Tutorial quedó abierta porque hay un combate en ella. Termina el combate y borra la escena en el panel Escenas.",
+  "version.title": "Versión {version} disponible",
+  "version.text": "Descárgala cuando quieras: esta sigue funcionando, y tus sesiones y ajustes quedan como están.",
+  "version.later": "Ahora no",
+  "version.notes": "Qué cambió",
+  "version.download": "Descargar",
+
   "tour.offerTitle": "¿Primera vez?",
   "tour.offerText": "Hay un tutorial corto (≈ {n} min) que muestra dónde está cada cosa. Está en Tutoriales, en el menú con tu nombre, arriba.",
   "tour.offerStart": "Empezar",

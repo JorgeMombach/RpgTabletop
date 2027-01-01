@@ -5,6 +5,15 @@ import { localizeError, t } from "./i18n";
 import { socket } from "./socket";
 import { useApp } from "./store";
 
+/** Versão mais nova que a do app (`desktop/src/newVersion.ts`). */
+export interface NewVersion {
+  version: string;
+  /** A página da versão, com o que mudou. */
+  notesUrl: string;
+  /** O arquivo do sistema do mestre. */
+  downloadUrl: string;
+}
+
 /** Ponte do app do mestre (Electron, `desktop/src/preload.ts`); `undefined` no navegador. */
 export interface DesktopBridge {
   guardClose(onRequest: () => void): void;
@@ -12,6 +21,7 @@ export interface DesktopBridge {
   saveSession(json: string, fileName: string): Promise<{ ok: boolean }>;
   openSoundsFolder(): void;
   focusBigScreen(): void;
+  findNewVersion(): Promise<NewVersion | null>;
 }
 
 export const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop;

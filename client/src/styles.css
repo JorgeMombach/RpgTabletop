@@ -4656,6 +4656,12 @@ body:has(.map-zoom) .tour-offer {
   transform: translateY(-52px);
 }
 
+/* A dica sobe junto com o cartão, senão ele cobre os botões dela. */
+body:has(.map-zoom) .map-area:has(.tour-offer) .map-hint:not(.top),
+body:has(.map-zoom) .map-area:has(.tour-offer) .map-foot {
+  bottom: 232px;
+}
+
 .battle-map:has(.map-zoom) .build-dock {
   bottom: 62px;
 }

@@ -27,6 +27,7 @@ Não precisa instalar nada além do app (os jogadores nem isso: só o navegador)
    - **Linux:** `chmod +x jamals-tabletop-*.AppImage` e execute.
 3. Passe para os jogadores o endereço do painel **Convidar jogadores** (botão *Copiar*, ou o **QR code** para eles apontarem a câmera do celular). Jogando pela internet, todos precisam estar no mesmo Tailscale (veja abaixo).
 4. **Deixe o app aberto** durante o jogo. Fechar encerra a sessão para todos; se houver alterações não salvas, o app pergunta antes: **Salvar e sair** (grava o arquivo da sessão, por padrão em *Documentos/Jamal's Tabletop*), **Sair sem salvar** ou **Cancelar**.
+5. **Saiu versão nova?** O app avisa o mestre ao abrir, com *O que mudou* e *Baixar*. Baixe, feche o app e abra o arquivo novo: as configurações continuam, e o antigo pode ser apagado. Para o aviso, o app consulta a página pública das versões; nada da sua mesa é enviado.
 
 **Link de mestre:** o painel *Convidar jogadores* tem, em *Abrir como mestre em outro dispositivo*, um link `…/?gm=<chave>`. Quem abre esse link entra como mestre de qualquer dispositivo (ex.: mestrar pelo tablet enquanto o app roda no PC da sala). **Não compartilhe com os jogadores.** A chave muda a cada execução, a menos que você fixe uma com `--gm-key` (veja *Opções*). Sem o link, o mestre é quem abre `http://localhost:3000` na própria máquina — pelo IP da rede, mesmo na própria máquina, entra como jogador.
 

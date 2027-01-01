@@ -19,6 +19,7 @@ export const PREFERENCE_KEYS = [
   "rpg.propCatalog",
   "rpg.tourDone",
   "rpg.tourOffered",
+  "rpg.versionDismissed",
   "rpg.volume",
   "world.labelSeenBy",
   "world.pinSeenBy",

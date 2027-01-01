@@ -1354,6 +1354,12 @@ export const ptBR = {
   "tour.sceneName": "Tutorial",
   "tour.sceneOpened": "Cena Tutorial aberta. Os jogadores conectados também a veem.",
   "tour.sceneKept": "A cena Tutorial ficou aberta porque há um combate nela. Encerre o combate e apague a cena no painel Cenas.",
+  "version.title": "Versão {version} disponível",
+  "version.text": "Baixe quando quiser: esta continua funcionando, e as suas sessões e configurações ficam como estão.",
+  "version.later": "Agora não",
+  "version.notes": "O que mudou",
+  "version.download": "Baixar",
+
   "tour.offerTitle": "Primeira vez?",
   "tour.offerText": "Tem um tutorial curto (≈ {n} min) que mostra onde fica cada coisa. Ele fica em Tutoriais, no menu do seu nome, no topo.",
   "tour.offerStart": "Começar",

@@ -79,6 +79,7 @@ function ColumnsShell({ state }: { state: ClientState }) {
         <BattleMap state={preview ?? state} readOnly={!!preview} />
         <Chrome.DiceOverlay />
         <Chrome.TourOffer gm={gm} />
+        {gm && <Chrome.VersionOffer />}
       </main>
 
       <Chrome.ColumnResizer side="right" width={widths.right} max={max.right} collapsed={collapsed.right} {...rightColumn} />

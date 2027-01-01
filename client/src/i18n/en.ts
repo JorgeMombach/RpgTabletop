@@ -1352,6 +1352,12 @@ export const en: Partial<Messages> = {
   "tour.sceneName": "Tutorial",
   "tour.sceneOpened": "Tutorial scene opened. Connected players see it too.",
   "tour.sceneKept": "The Tutorial scene stayed open because there is a combat in it. End the combat and delete the scene in the Scenes panel.",
+  "version.title": "Version {version} is available",
+  "version.text": "Download it whenever you like: this one keeps working, and your sessions and settings stay as they are.",
+  "version.later": "Not now",
+  "version.notes": "What's new",
+  "version.download": "Download",
+
   "tour.offerTitle": "First time here?",
   "tour.offerText":
     "There is a short tutorial (≈ {n} min) that shows where everything is. You'll find it under Tutorials, in the menu with your name at the top.",

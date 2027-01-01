@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 e 2, e a 3 do lado do código, na branch `feat/instalador`, que leva o B-03 inteiro.
+Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 4, na branch `feat/instalador`, que leva o B-03 inteiro.
 
 ## Por quê
 
@@ -47,17 +47,19 @@ Cada uma cabe numa sessão e numa branch.
 - Na primeira vez, aproveita o que já está no `localStorage`. Arquivo estragado: volta ao padrão, sem travar.
 - **Pronto quando:** com a 3000 ocupada, o app abre com tudo no lugar.
 
-### 3. Repositório público (M) · o código está pronto; faltam o repositório e a chave ([ADR-35](../adr/ADR-35-repositorio-publico-so-para-os-downloads.md))
+### 3. Repositório público (M) · feita; falta rodar de verdade, na 0.29.0 ([ADR-35](../adr/ADR-35-repositorio-publico-so-para-os-downloads.md))
 
 - **Do dono:** criar o repositório (sugestão: `jamals-tabletop`) e uma chave de acesso limitada a ele, com escrita de conteúdo, guardada no ambiente `prod` do repositório do código.
 - Fluxo novo, que roda depois do **CD prod** e copia para lá a release já publicada (apps, `SHA256SUMS.txt` e notas). Se falhar, a publicação de hoje não é afetada, e dá para rodar de novo pelo botão.
 - README só de uso: baixar, abrir em cada sistema, convidar jogadores, roteiro de uma sessão, opções e problemas comuns. O texto mora no repositório do código, e o fluxo copia. Assim há um texto só para manter.
 - As notas da release não podem ter link para o repositório do código, que vai fechar.
 
-### 4. Aviso de versão nova (M)
+### 4. Aviso de versão nova (M) · feita
 
 - Ao abrir, o app do mestre pergunta ao repositório público qual é a última versão. Sem internet, segue calado. Nada sobre a mesa ou o mestre é enviado.
 - Aviso discreto, só para o mestre, com *O que mudou* e *Baixar*. *Agora não* esconde até a versão seguinte. Nunca aparece no meio de um combate.
+- O aviso usa o lugar do convite para o tutorial, que tem preferência. Depois do *Agora não*, a versão continua no menu do nome.
+- *Baixar* abre no navegador o arquivo do sistema do mestre. O app só abre endereço do repositório dos downloads.
 - O app DEV não avisa das versões de produção.
 - **Depende da fase 3:** o endereço fica gravado no app, e se apontasse para o repositório de hoje pararia quando ele fechasse.
 

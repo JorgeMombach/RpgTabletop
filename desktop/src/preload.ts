@@ -1,5 +1,6 @@
 // Ponte entre a mesa (página) e o app do mestre (ADR-18). Só o que a página precisa, nada mais.
 import { contextBridge, ipcRenderer } from "electron";
+import type { NewVersion } from "./newVersion";
 import { collectPreferences, parsePreferences, restorePreferences } from "./preferences";
 
 /** De quanto em quanto tempo ver se alguma configuração mudou: se o app cair, perde-se no máximo isto. */
@@ -39,6 +40,10 @@ contextBridge.exposeInMainWorld("desktop", {
   /** "Salvar como" do sistema, na pasta de sessões; `ok: false` se o mestre cancelar. */
   saveSession(json: string, fileName: string): Promise<{ ok: boolean }> {
     return ipcRenderer.invoke("save-session", json, fileName);
+  },
+  /** Versão mais nova que a deste app, no repositório dos downloads; `null` = nenhuma, ou sem internet. */
+  findNewVersion(): Promise<NewVersion | null> {
+    return ipcRenderer.invoke("find-new-version");
   },
   retry() {
     ipcRenderer.send("retry");
