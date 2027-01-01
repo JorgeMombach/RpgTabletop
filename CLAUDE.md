@@ -28,7 +28,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 - Correção ou regra nova: teste que falha antes e passa depois.
 - Mudança que aparece na tela: conferida no app, com foto de antes e depois para o dono aprovar (skill `teste-visual`).
 - Mudança no desenho do mapa ou que pode pesar: medida com o teste de desempenho, só os cenários tocados (skill `desempenho`). **Desempenho é prioridade**: o alvo inclui PC com placa de vídeo integrada.
-- Documentação no mesmo PR: linha no `## [Não lançado]` do [CHANGELOG.md](CHANGELOG.md) (*Adicionado*, *Alterado*, *Corrigido*, *Removido*) para o que o usuário percebe; [README.md](README.md) se mudou como se usa; item no roteiro da versão em `docs/testes/<versão>.md`; decisão nova de estrutura ou produto vira ADR.
+- Documentação no mesmo PR: linha no `## [Não lançado]` do [CHANGELOG.md](CHANGELOG.md) (*Adicionado*, *Alterado*, *Corrigido*, *Removido*) para o que o usuário percebe; [publico/README.md](publico/README.md) se mudou como se usa (vai para o repositório dos downloads: sem nada de código nem link para este; o `README.md` da raiz é o do código); item no roteiro da versão em `docs/testes/<versão>.md`; decisão nova de estrutura ou produto vira ADR.
 
 ## Regras de produto (não quebrar)
 
@@ -55,7 +55,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 
 - Contrato: `shared/src/events.ts` (`ActionPayloads`, `LIMITS`) e `shared/src/types.ts`. Handlers em `server/src/actions/*.ts`; client chama por `act()` (`client/src/actions.ts`).
 - Subir o servidor é sempre `startServer()` (`server/src/start.ts`): linha de comando, Docker e Electron usam a mesma função.
-- App do mestre: a página fala com o Electron só pela ponte `window.desktop` (`desktop/src/preload.ts`; no client, `desktop` em `client/src/sessionFile.ts`, `undefined` no navegador). O preload roda em sandbox: só `require("electron")`.
+- App do mestre: a página fala com o Electron só pela ponte `window.desktop` (`desktop/src/preload.ts`; no client, `desktop` em `client/src/sessionFile.ts`, `undefined` no navegador). O preload roda em sandbox: só `require("electron")`. Chave nova no `localStorage`: dizer em `desktop/src/preferences.ts` se é configuração (vai para o arquivo do app) ou da mesa.
 - Mapa: `client/src/map/BattleMap.tsx` (palco Konva) e `client/src/map/ground/GroundRenderer.ts` (passes WebGL2 do chão, luz, névoa, clima, objetos).
 - Textos de interface, mensagens de erro e comentários em **português**; siga o estilo e a densidade de comentários do código ao redor.
 - Quebras de linha **LF** (`.gitattributes`).
@@ -66,6 +66,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 - `master` é **protegida**: aprovação e checks verdes (`Testes (ubuntu-latest)`, `Testes (windows-latest)`, `Executáveis / win-x64`, `linux-x64`, `macos-arm64`, `Build e teste de fumaça`, `Origem e versão do PR`). Não renomear esses jobs.
 - **Merge na `master` com versão nova publica em produção** (`prod.yml`), sem pausa. Nunca criar tag à mão: ela é criada pela publicação.
 - PR para a `master` que mexe no app sem subir a versão é recusado. A versão sobe só na branch que vai para a `master`, nunca na `feat/…`.
+- **Numeração 0.x (ADR-34):** depois da **2.28.0** vem a **0.29.0** (não é engano nem volta: 1.x e 2.x são a numeração antiga, mais velhas que qualquer 0.x). Novidade → 0.30.0; correção → 0.29.1. A 1.0.0 é só com decisão do dono. Nunca planejar "2.29"; não renumerar histórico, CHANGELOG nem documentos antigos.
 - Depois de publicar, a `master` volta para a `develop` por merge, sem squash. Commits curtos, em português.
 - Não commitar `dist/`, `release/`, `node_modules/` nem `.dev/`.
 

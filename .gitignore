@@ -4,6 +4,8 @@ dist/
 .DS_Store
 .idea/
 release/
+# Mapas do código compactado (scripts/compactar.mjs)
+mapas/
 
 # Fotos do mapa do teste em tela (rpgDev.foto, só em dev)
 .dev/

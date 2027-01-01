@@ -2,9 +2,27 @@
 
 Mudanças de cada versão do Jamal's Tabletop (antes chamado Simulador de Encontros). Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versões seguem [SemVer](https://semver.org/lang/pt-BR/).
 
+**A numeração voltou para 0.x:** depois da 2.28.0 vem a 0.29.0, porque o app ainda está em alfa. As versões 1.x e 2.x, mais abaixo, são as mais antigas.
+
 A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *Não lançado*; quem as move para a versão nova é o comando `npm run versao` ([docs/git-flow.md](docs/git-flow.md)).
 
 ## [Não lançado]
+
+## [0.29.0] - 2027-01-01
+
+### Adicionado
+
+- **Aviso de versão nova:** ao abrir, o app do mestre diz se saiu uma versão mais nova, com *O que mudou* e *Baixar*. Só o mestre vê, nunca durante um combate, e *Agora não* esconde até a próxima; ela continua no menu do seu nome. Sem internet, nada aparece.
+
+### Alterado
+
+- **Número da versão:** o app volta para 0.x enquanto está em alfa. Esta versão é mais nova que a 2.28.0, e os arquivos salvos nas anteriores continuam abrindo.
+- **Nome mais curto nos arquivos para baixar:** `jamals-tabletop-0.29.0.exe` no Windows, `.AppImage` no Linux e `.dmg` no Mac, sem o sistema no nome.
+
+### Corrigido
+
+- **App do mestre:** tema, disposição da tela, colunas, volume, nome e tutoriais vistos não aparecem mais zerados quando a porta 3000 está ocupada e o app abre em outra. As suas escolhas de hoje continuam valendo.
+- **Mapa vazio:** o convite para o tutorial não cobre mais o botão *Montar com moldura*.
 
 ## [2.28.0] - 2026-12-31
 
@@ -1039,7 +1057,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.28.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.28.0...v0.29.0
 [2.28.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.1...v2.28.0
 [2.27.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...v2.27.1
 [2.27.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.26.0...v2.27.0

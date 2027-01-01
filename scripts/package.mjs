@@ -1,5 +1,6 @@
 // App do mestre (Electron, ADR-18) do sistema atual em release/.
 //   node scripts/package.mjs          → empacota (Windows: .exe portátil; macOS: .dmg; Linux: .AppImage)
+//   node scripts/package.mjs --instalador → instalador do Windows, que se atualiza sozinho (ADR-36); por enquanto só o DEV
 //   node scripts/package.mjs --run    → só compila e abre o app (teste local, sem empacotar)
 // Cada sistema gera o próprio pacote (a CI roda nos três).
 import { execSync } from "node:child_process";
@@ -8,16 +9,45 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
+import { compactOptions, moveMap } from "./compactar.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const desktop = path.join(root, "desktop");
 const out = path.join(desktop, "dist");
 const { version } = JSON.parse(readFileSync(path.join(root, "package.json"), "utf8"));
 const run = process.argv.includes("--run");
+const installer = process.argv.includes("--instalador");
 // Versão do CD de dev (scripts/versao.ts): app com nome e identidade próprios, para conviver com o de produção.
 // O nome é o mesmo de `identityOf` (shared/src/version.ts).
 const isDev = version.includes("-dev.");
 const productName = isDev ? "Jamal's Tabletop DEV" : "Jamal's Tabletop";
+
+if (installer && !isDev) throw new Error("O instalador por enquanto é só do app DEV (ADR-36): grave antes a versão de teste com scripts/versao.ts dev.");
+if (installer && process.platform !== "win32") throw new Error("O instalador é só do Windows.");
+
+/**
+ * Instalador do Windows (NSIS): por usuário, sem pedir administrador nem fazer perguntas. O endereço do `publish` vai
+ * dentro do app (app-update.yml) e é o que diz a ele que foi instalado (desktop/src/updater.ts); quem envia os arquivos
+ * é o fluxo instalador-dev.yml.
+ */
+const installerConfig = {
+  nsis: {
+    artifactName: "jamals-tabletop-dev.${ext}",
+    oneClick: true,
+    perMachine: false,
+    // Sem administrador, o ajudante que pede a permissão não serve para nada.
+    packElevateHelper: false,
+    // O instalador vai inteiro a cada atualização: sem o arquivo de blocos.
+    differentialPackage: false,
+    // Em zip, o app fica fora da pasta uns 10 s ao atualizar; em 7z, 20 s, com 45 MB a menos para baixar.
+    useZip: true,
+    // Como saber se o app está aberto, sem fechar a mesa de ninguém.
+    include: path.join(desktop, "instalador.nsh"),
+  },
+  publish: [{ provider: "generic", url: "https://github.com/JorgeMombach/jamals-tabletop/releases/download/instalador-dev", channel: "latest" }],
+  // Dá nome à pasta do app em AppData\Local\Programs e à das atualizações: cada app na sua.
+  name: "dev-jamals-tabletop",
+};
 
 function step(label) {
   console.log(`\n▸ ${label}`);
@@ -63,6 +93,7 @@ const common = {
   banner: { js: 'const __import_meta_url = require("node:url").pathToFileURL(__filename).href;' },
   legalComments: "none",
   logLevel: "warning",
+  ...compactOptions,
 };
 await esbuild({ ...common, entryPoints: [path.join(desktop, "src/main.ts")], outfile: path.join(out, "main.cjs") });
 // O preload roda isolado (sandbox): só pode usar `require("electron")`, então vai sem o banner de `import.meta`.
@@ -73,6 +104,7 @@ await esbuild({
   entryPoints: [path.join(desktop, "src/preload.ts")],
   outfile: path.join(out, "preload.cjs"),
 });
+for (const name of ["main.cjs", "preload.cjs"]) moveMap(path.join(out, name));
 copyFileSync(path.join(desktop, "src/splash.html"), path.join(out, "splash.html"));
 
 if (run) {
@@ -98,24 +130,26 @@ await build({
     // já aberto, apaga dela tudo que não está em uso. O app.asar fica travado enquanto o app roda; arquivos soltos
     // sumiam e a mesa quebrava (ex.: a imagem do mapa não carregava mais).
     files: ["dist/**/*", "package.json", { from: path.join(root, "dist/public"), to: "public" }],
-    extraMetadata: { version, author: "Jorge Mombach", productName },
+    extraMetadata: { version, author: "Jorge Mombach", productName, ...(installer && { name: installerConfig.name }) },
     npmRebuild: false,
     // Windows e Linux: binário sem apóstrofo (jamals-tabletop). No Mac fica o nome do app: lá `executableName`
     // também renomeia o pacote (.app), e o README manda o usuário procurar "Jamal's Tabletop.app".
-    win: { target: [{ target: "portable", arch: ["x64"] }], icon: path.join(assets, "icon.ico"), executableName: "jamals-tabletop" },
+    win: { target: [{ target: installer ? "nsis" : "portable", arch: ["x64"] }], icon: path.join(assets, "icon.ico"), executableName: "jamals-tabletop" },
+    // Nomes sem o sistema: a extensão já diz qual é. O portátil leva a versão porque não se atualiza sozinho.
     portable: {
-      artifactName: "jamals-tabletop-${version}-win-x64.${ext}",
+      artifactName: "jamals-tabletop-${version}.${ext}",
       // Aparece enquanto extrai (alguns segundos): sem ela parecia que o clique não tinha funcionado e a pessoa
       // abria de novo. Abrir com o app já aberto: desktop/portatil.nsh.
       splashImage: path.join(assets, "splash.bmp"),
       // O lançador extrai o app inteiro a cada abertura. Em 7z ele abria em ~19 s; em zip, ~10 s, com 50 MB a mais (B-107).
       useZip: true,
     },
+    ...(installer && { nsis: installerConfig.nsis, publish: installerConfig.publish }),
     // Sem assinatura (identity null): o Gatekeeper pede "botão direito → Abrir" na primeira vez (ver README).
     mac: { target: [{ target: "dmg", arch: ["arm64"] }], icon: path.join(assets, "icon.png"), category: "public.app-category.games", identity: null },
-    dmg: { artifactName: "jamals-tabletop-${version}-macos-arm64.${ext}", title: "${productName} ${version}" },
+    dmg: { artifactName: "jamals-tabletop-${version}.${ext}", title: "${productName} ${version}" },
     linux: { target: [{ target: "AppImage", arch: ["x64"] }], icon: path.join(assets, "icon.png"), category: "Game", executableName: "jamals-tabletop" },
-    appImage: { artifactName: "jamals-tabletop-${version}-linux-x64.${ext}" },
+    appImage: { artifactName: "jamals-tabletop-${version}.${ext}" },
   },
 });
 console.log("\n✓ pacote em release/\n");

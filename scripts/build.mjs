@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
+import { compactOptions, moveMap } from "./compactar.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
@@ -37,7 +38,9 @@ await build({
   banner: { js: 'const __import_meta_url = require("node:url").pathToFileURL(__filename).href;' },
   legalComments: "none",
   logLevel: "warning",
+  ...compactOptions,
 });
+moveMap(path.join(dist, "server.cjs"));
 
 step("copiando client para dist/public");
 cpSync(path.join(root, "client/dist"), path.join(dist, "public"), { recursive: true });

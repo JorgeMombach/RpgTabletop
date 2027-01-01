@@ -1,0 +1,118 @@
+# Instalador do app DEV para Windows (B-03, fase 5; ADR-36): só pelo botão (Actions → Instalador DEV → Run workflow), a
+# partir de qualquer branch. Não participa do CD de prod nem do CD dev.
+# O resultado vai para uma pré-release fixa do repositório dos downloads, a "instalador-dev", refeita a cada execução: é
+# lá que o app DEV instalado procura atualização. Pré-release não conta como "última versão" para o aviso do portátil.
+# A chave (segredo DOWNLOADS_TOKEN, no ambiente dev) só escreve naquele repositório. Sem ela, o instalador fica em Artifacts.
+name: Instalador DEV
+run-name: Instalador DEV · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-dev
+  cancel-in-progress: false
+
+env:
+  DOWNLOADS_REPO: JorgeMombach/jamals-tabletop
+  RELEASE_TAG: instalador-dev
+
+jobs:
+  build:
+    name: Gera e testa
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - id: version
+        name: Versão de teste
+        run: node scripts/versao.ts dev "$GITHUB_REF_NAME" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Gera o instalador
+        run: npm run package -- --instalador
+
+      - name: Instala, abre e desinstala
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $folder = "$env:LOCALAPPDATA\Programs\dev-jamals-tabletop"
+          $setup = Start-Process release\jamals-tabletop-dev.exe -ArgumentList "/S" -PassThru
+          if (-not $setup.WaitForExit(180000) -or $setup.ExitCode -ne 0) { throw "O instalador falhou." }
+          if (-not (Test-Path "$folder\resources\app-update.yml")) { throw "O app instalado não sabe onde se atualizar." }
+          $table = Start-Process "$folder\jamals-tabletop.exe" -ArgumentList "--server-only", "--port", "3999" -PassThru
+          $health = Invoke-RestMethod http://localhost:3999/healthz -MaximumRetryCount 30 -RetryIntervalSec 1
+          Stop-Process -Id $table.Id -Force
+          if ($health.version -ne "${{ steps.version.outputs.version }}") { throw "Abriu a versão $($health.version)." }
+          # O desinstalador se copia para a pasta temporária e volta na hora: espera a pasta sumir.
+          Start-Process (Get-Item "$folder\Uninstall*.exe").FullName -ArgumentList "/S" -Wait
+          for ($second = 0; (Test-Path "$folder\jamals-tabletop.exe") -and $second -lt 60; $second++) { Start-Sleep 1 }
+          if (Test-Path "$folder\jamals-tabletop.exe") { throw "O desinstalador deixou o app." }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalador-dev
+          path: |
+            release/jamals-tabletop-dev.exe
+            release/latest.yml
+          retention-days: 7
+          if-no-files-found: error
+
+  # Separado: a chave não fica ao alcance do que o `npm ci` e o build executam.
+  publish:
+    name: Publica para os testes
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: dev
+    env:
+      GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: instalador-dev
+          path: instalador
+
+      - name: Publica na pré-release
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::Falta o segredo DOWNLOADS_TOKEN no ambiente dev: o instalador ficou só em Artifacts."
+            exit 0
+          fi
+          # A tag precisa de um commit. Esta página é trocada pela de verdade na primeira versão (downloads.yml).
+          if ! gh api "repos/$DOWNLOADS_REPO/commits?per_page=1" > /dev/null 2>&1; then
+            page=$(printf "# Jamal's Tabletop\n\nOs downloads chegam em breve.\n" | base64 -w0)
+            gh api -X PUT "repos/$DOWNLOADS_REPO/contents/README.md" -f message="Página provisória" -f content="$page" > /dev/null
+          fi
+          {
+            echo "**Versão de teste, pode ter defeito.** Para jogar, use a [última versão](https://github.com/$DOWNLOADS_REPO/releases/latest)."
+            echo
+            echo "- Agora: \`$VERSION\`"
+            echo "- Windows: baixe \`jamals-tabletop-dev.exe\` e dê dois cliques. Ele instala o *Jamal's Tabletop DEV*, separado do app normal, e depois se atualiza por aqui."
+            echo "- **\"O Windows protegeu o computador\"**: clique em **Mais informações → Executar assim mesmo**."
+          } > notas.md
+          if ! gh release view "$RELEASE_TAG" -R "$DOWNLOADS_REPO" > /dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" -R "$DOWNLOADS_REPO" --prerelease --latest=false --title "Instalador DEV" --notes-file notas.md
+          fi
+          # O instalador antes do latest.yml, que é o que anuncia a versão. Quem baixar no meio da troca recebe erro pelo
+          # SHA-512 e tenta de novo.
+          gh release upload "$RELEASE_TAG" instalador/jamals-tabletop-dev.exe -R "$DOWNLOADS_REPO" --clobber
+          gh release upload "$RELEASE_TAG" instalador/latest.yml -R "$DOWNLOADS_REPO" --clobber
+          gh release edit "$RELEASE_TAG" -R "$DOWNLOADS_REPO" --prerelease --notes-file notas.md
+          echo "Instalador \`$VERSION\`: https://github.com/$DOWNLOADS_REPO/releases/tag/$RELEASE_TAG" >> "$GITHUB_STEP_SUMMARY"

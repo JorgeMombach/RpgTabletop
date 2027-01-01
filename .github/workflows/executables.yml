@@ -52,7 +52,13 @@ jobs:
       - name: Localiza o arquivo
         id: pkg
         run: |
-          file=$(ls release/jamals-tabletop-*-${{ matrix.target }}.* | head -1)
+          # O nome do arquivo não leva o sistema: quem separa é a extensão.
+          case "${{ matrix.target }}" in
+            win-x64) extension=exe ;;
+            linux-x64) extension=AppImage ;;
+            macos-arm64) extension=dmg ;;
+          esac
+          file=$(ls release/jamals-tabletop-*."$extension" | head -1)
           test -n "$file"
           echo "path=$file" >> "$GITHUB_OUTPUT"
           echo "name=$(basename "$file")" >> "$GITHUB_OUTPUT"

@@ -201,6 +201,9 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-31 — Git Flow, e publicação por ambiente (dev e prod)](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md)
 - [ADR-32 — Disposição da tela: colunas ou mapa aberto](docs/adr/ADR-32-disposicao-da-tela.md)
 - [ADR-33 — Temas da interface por variáveis de CSS](docs/adr/ADR-33-temas-por-variaveis-de-css.md)
+- [ADR-34 — Numeração 0.x até o app começar a ser vendido](docs/adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)
+- [ADR-35 — Repositório público só para os downloads](docs/adr/ADR-35-repositorio-publico-so-para-os-downloads.md)
+- [ADR-36 — Instalador do Windows que se atualiza](docs/adr/ADR-36-instalador-do-windows-que-se-atualiza.md)
 
 ---
 
@@ -525,6 +528,8 @@ Repaginada da interface, que parecia genérica ("feita por IA"). Decidida num br
 Objetivo: depois de jogar com a 2.0, ir somando melhorias pequenas, **uma versão por entregável**, em vez de juntar tudo numa release grande. O ADR-06 continua valendo: o app registra, não aplica regras.
 
 ## 17. Versões da Fase 4
+
+*Depois da 2.28.0 a numeração voltou para 0.x: a versão seguinte é a **0.29.0**, e a 1.0.0 fica para quando o app começar a ser vendido ([ADR-34](docs/adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Novidade sobe o número do meio; correção, o último. A regra do MAJOR abaixo valeu até a 2.28.0.*
 
 - **Correção** sobe o PATCH (2.0.1, 2.0.2…). **Entregável novo** sobe o MINOR (2.1.0, 2.2.0…; depois da 2.9.0 vem a 2.10.0). MAJOR (3.0.0) só se quebrar compatibilidade (ex.: arquivo de sessão antigo que deixa de abrir).
 - O PR que fecha o entregável já leva a versão no `package.json` e a seção datada no CHANGELOG: o merge na `master` publica sozinho e cria a tag ([ADR-31](docs/adr/ADR-31-git-flow-e-cd-por-ambiente.md); passo a passo em [docs/git-flow.md](docs/git-flow.md)). Até a 2.27.0, quem publicava era a tag criada à mão.
@@ -863,4 +868,13 @@ Itens no histórico em [docs/historico/backlog-2.28.md](docs/historico/backlog-2
 - **Avaliação de UX (B-108;** [docs/design/ux.md](docs/design/ux.md)**):** um agente usa o app como quem nunca o viu. Ele e o QA só rodam com o sim do dono.
 - **Mapa maior que Full HD (B-106;** [docs/design/desempenho.md](docs/design/desempenho.md)**):** com a placa no limite, o arraste perde um pouco de nitidez, e a água e o clima param durante o zoom.
 - **Entrar e abrir mais rápido (B-107):** os textos do client vão em gzip pronto do build; o `.exe` portátil vai em zip, abre em metade do tempo e pesa cerca de 165 MB.
+- **Arquivos:** o formato de sessão e de cena não mudou.
+
+### 0.29.0 — Aviso de versão nova e instalador de teste (branch `release/0.29.0`)
+Mais nova que a 2.28.0: a numeração voltou para 0.x ([ADR-34](docs/adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Fases 1 a 5 do B-03 ([docs/design/instalador.md](docs/design/instalador.md)); roteiro de teste, para depois do lançamento, em [docs/testes/0.29.md](docs/testes/0.29.md).
+- **Aviso de versão nova:** só no app do mestre, fora de combate, com link para baixar. O portátil avisa, mas não se troca sozinho.
+- **Repositório público só para os downloads ([ADR-35](docs/adr/ADR-35-repositorio-publico-so-para-os-downloads.md)):** recebe cada versão depois do CD de prod, sem código.
+- **Instalador do Windows que se atualiza ([ADR-36](docs/adr/ADR-36-instalador-do-windows-que-se-atualiza.md)):** por enquanto só o DEV, por um fluxo próprio. O de produção depende do teste do dono.
+- **Configurações do mestre:** ficam num arquivo do app, e não mais presas à porta em que ele abriu.
+- **Código compactado:** o servidor e o app vão compactados no pacote; `scripts/traduzir-erro.mjs` traduz os erros.
 - **Arquivos:** o formato de sessão e de cena não mudou.

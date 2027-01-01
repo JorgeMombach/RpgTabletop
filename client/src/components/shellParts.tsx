@@ -32,6 +32,7 @@ import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { SettingsButton } from "./Settings";
 import { TourList, TourOffer } from "../tour/TourLayer";
+import { VersionMenuItem, VersionOffer } from "./VersionOffer";
 import { openTourList, trailsFor } from "../tour/runTrail";
 import { JoinFightBanner } from "./JoinFightBanner";
 import { SelectedPanel } from "./SelectedPanel";
@@ -130,6 +131,7 @@ export const Chrome = {
   GmModeSwitch: memo(GmModeSwitch),
   TourList: memo(TourList),
   TourOffer: memo(TourOffer),
+  VersionOffer: memo(VersionOffer),
   ColumnResizer: memo(ColumnResizer),
   DiceOverlay: memo(DiceOverlay),
   CloseGuard: memo(CloseGuard),
@@ -213,6 +215,7 @@ export function TopBar({ state, children }: { state: ClientState; children?: Rea
               >
                 {t("keys.title")}
               </Menu.Item>
+              {gm && <VersionMenuItem />}
               <Menu.Item leftSection={<IconInfoCircle size={14} />} rightSection={<Text size="xs" c="dimmed">{`v${APP_VERSION}`}</Text>} onClick={openAbout}>
                 {t("about.title")}
               </Menu.Item>

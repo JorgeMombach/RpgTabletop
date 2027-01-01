@@ -4,7 +4,7 @@ Para quem mexe no projeto. O porquê das escolhas está no [ADR-31](adr/ADR-31-g
 
 ```text
 feat/*, fix/*, docs/*, chore/* ──► develop ──────────────────► master ──► publica
-                                      └──► release/2.28.0 ──────►┤
+                                      └──► release/0.30.0 ──────►┤
                                                    hotfix/* ─────►┘
 ```
 
@@ -73,6 +73,12 @@ No GitHub, em **Actions → CD dev → Run workflow**, escolha a branch e o sist
 
 O app de dev se chama *Jamal's Tabletop DEV* e mostra uma faixa vermelha com a versão e o commit, também para os jogadores. Ele guarda os dados numa pasta própria e pode ficar aberto junto com o de produção. A opção do Docker publica a imagem com a tag `dev`.
 
+### Instalador DEV (Windows)
+
+Em **Actions → Instalador DEV → Run workflow**, escolha a branch. O instalador vai para a pré-release [Instalador DEV](https://github.com/JorgeMombach/jamals-tabletop/releases/tag/instalador-dev) do repositório público, e quem já instalou recebe o aviso dentro do app ([ADR-36](adr/ADR-36-instalador-do-windows-que-se-atualiza.md)). O botão só aparece depois que o arquivo do fluxo chega à `master`.
+
+Ele se instala como *Jamal's Tabletop DEV* e divide as configurações com o app do **CD dev**. Os números dos dois não combinam: cada fluxo conta as próprias execuções.
+
 ## Publicar (prod)
 
 1. **Escolha a branch.** Pode ser a própria `develop`, uma `release/X.Y.Z` criada a partir dela, ou um `hotfix/…` criado a partir da `master`.
@@ -84,13 +90,15 @@ O app de dev se chama *Jamal's Tabletop DEV* e mostra uma faixa vermelha com a v
 
    O comando escolhe o número, atualiza o `package.json` e o `package-lock.json` e move o *Não lançado* do CHANGELOG para a versão nova.
 
-   | Branch | A partir da 2.27.0 |
+   | Branch | A partir da 0.29.0 |
    |---|---|
-   | `hotfix/…` | 2.27.1 |
-   | `release/2.28.0` | 2.28.0, o número do nome |
-   | outras | 2.28.0 se há algo em *Adicionado*, *Alterado* ou *Removido*; 2.27.1 se só há *Corrigido* |
+   | `hotfix/…` | 0.29.1 |
+   | `release/0.30.0` | 0.30.0, o número do nome |
+   | outras | 0.30.0 se há algo em *Adicionado*, *Alterado* ou *Removido*; 0.29.1 se só há *Corrigido* |
 
-   Para escolher à mão: `npm run versao correcao`, `novidade`, `quebra` ou o número.
+   Para escolher à mão: `npm run versao correcao`, `novidade` ou o número.
+
+   **A numeração voltou para 0.x** ([ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)): da 2.28.0, a próxima é a 0.29.0 em qualquer branch. As 1.x e 2.x contam como mais velhas que qualquer 0.x, e o comando as recusa. A 1.0.0 fica para quando o app começar a ser vendido.
 
 3. **Abra o PR para a `master`.** O check *Origem e versão do PR* recusa branch fora do fluxo e mudança no app sem versão nova. PR só de documentação, testes ou CI passa sem subir a versão, e não publica nada.
 4. **Faça o merge** com *Create a merge commit*. O workflow **CD prod** testa, gera os três apps e a imagem Docker e, se tudo passar, publica a release e cria a tag. Leva de 5 a 15 minutos.
@@ -112,6 +120,8 @@ O app de dev se chama *Jamal's Tabletop DEV* e mostra uma faixa vermelha com a v
    git push
    ```
 
+Depois do **CD prod**, o workflow **Downloads** copia a versão para o [repositório público](https://github.com/JorgeMombach/jamals-tabletop) ([ADR-35](adr/ADR-35-repositorio-publico-so-para-os-downloads.md)). Falhou? Rode de novo pelo botão, na `master`.
+
 Não crie tags à mão: elas não publicam nada, e uma tag com o número da próxima versão em outro commit faz a publicação parar.
 
 ## Se a publicação falhar
@@ -132,4 +142,6 @@ Estas regras ficam no site, não no repositório.
 | Checks obrigatórios da `master` | `Testes (ubuntu-latest)`, `Testes (windows-latest)`, `Executáveis / win-x64`, `Executáveis / linux-x64`, `Executáveis / macos-arm64`, `Build e teste de fumaça`, `Origem e versão do PR` |
 | Regra da `develop` | Sem apagar nem forçar push; sem aprovação |
 | *Settings → Environments → prod* | Só a branch `master`, sem revisor obrigatório (com ele, cada publicação passa a esperar uma aprovação) |
+| Segredo `DOWNLOADS_TOKEN`, no ambiente `prod` | Chave que escreve só no repositório dos downloads (*Contents: Read and write*). Vence: renovar antes |
+| Segredo `DOWNLOADS_TOKEN`, no ambiente `dev` | O mesmo tipo de chave, para o instalador DEV. Sem ela, ele fica só em Artifacts |
 | Branch padrão | `master` |

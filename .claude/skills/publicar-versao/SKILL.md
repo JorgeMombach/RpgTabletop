@@ -10,7 +10,7 @@ Versão nova na `master` publica sozinha (ADR-31). Passo a passo para pessoas, c
 ## Preparar (na branch que vai para a `master`: `develop`, `release/X.Y.Z` ou `hotfix/…`)
 
 1. Conferir que o `[Não lançado]` do CHANGELOG diz tudo que o usuário percebe (o comando recusa se estiver vazio).
-2. `npm run versao`: escolhe o número (`hotfix/*` → PATCH; `release/X.Y.Z` → o do nome; outras → MINOR se há *Adicionado*, *Alterado* ou *Removido*, senão PATCH) e atualiza `package.json`, lock e CHANGELOG (seção, data e links). À mão: `npm run versao correcao | novidade | quebra | X.Y.Z`.
+2. `npm run versao`: escolhe o número (`hotfix/*` → PATCH; `release/X.Y.Z` → o do nome; outras → MINOR se há *Adicionado*, *Alterado* ou *Removido*, senão PATCH) e atualiza `package.json`, lock e CHANGELOG (seção, data e links). À mão: `npm run versao correcao | novidade | X.Y.Z`. **Numeração 0.x (ADR-34):** da 2.28.0 vai para a **0.29.0**; 1.x e 2.x são a numeração antiga e contam como mais velhas; a 1.0.0 é recusada até o dono decidir (as tags `v1.0.0` e `v1.1.0` já existem).
 3. README: linha nova na tabela *Status* (`✅ vX.Y.Z`). SPEC: seção `### X.Y.Z — …` com o que a versão decidiu (como as anteriores).
 4. Backlog: itens `feito (vX.Y.Z)` saem de `docs/backlog.md` para `docs/historico/` (um arquivo por versão ou acrescentados ao último). O roteiro `docs/testes/X.Y.md` fica; a próxima versão começa o seu.
 5. Conferir: `npm run typecheck`, `npm test`, `npm run build` (e `npm run package` se tocou empacotamento).
@@ -28,7 +28,9 @@ Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *
 | Arquivo | Papel |
 |---|---|
 | `workflows/prod.yml` | Push na `master` ou botão. `plan` compara o `package.json` com as releases publicadas; só com versão nova rodam `test`, `executables`, `docker` e, depois de todos, `publish` (rascunho → imagem `X.Y.Z` → release no ar → `X.Y` e `latest`, que não voltam para trás). A imagem publicada é a mesma que foi testada |
+| `workflows/downloads.yml` | Depois do CD prod (ou pelo botão): copia a release e `publico/` para o repositório público (ADR-35) |
 | `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (7 dias) e, se pedido, imagem `:dev` |
+| `workflows/instalador-dev.yml` | Só botão: instalador DEV do Windows (`npm run package -- --instalador`, só com versão `-dev.`) na pré-release `instalador-dev` do repositório público, de onde o app instalado se atualiza (ADR-36) |
 | `workflows/pr-master.yml` | Check *Origem e versão do PR* |
 | `workflows/executables.yml` | Reusado por CI, prod e dev (`targets`, `dev`) |
 | `workflows/ci.yml` | PR: testes no Linux e no Windows; PR para a `master`: também os 3 apps. Push na `develop`: testes só no Linux |
@@ -43,6 +45,7 @@ Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *
 
 ## Armadilhas de empacotamento
 
+- **Código compactado (B-03):** `server.cjs`, `main.cjs`, `preload.cjs` e a ponte do `.mcpb` vão com `minify`. O mapa fica em `mapas/`, nunca em `dist/` nem `desktop/dist/` (iriam no pacote). Erro de quem usa o app: no commit da versão, `npm ci`, `npm run package` (ou `build`, para o Docker) e `npm run traduzir-erro -- erro.txt`. Código novo não pode depender do nome de função ou classe (`constructor.name`).
 - **App do mestre só para o SO atual:** `npm run package` gera o pacote do sistema em que roda; Linux/macOS saem da CI. Limite na CI: 200 MB (Windows ~157 MB, quase tudo Electron). Teste de fumaça com `--server-only` (sobe sem janela).
 - **`.exe` portátil do Windows:** a cada abertura o lançador apaga e reextrai o app numa pasta **fixa** de `%TEMP%`; aberto de novo com o app rodando, apaga tudo que não está travado. Por isso o front vai **dentro do `app.asar`** e não em `extraResources`; não pôr arquivos que o app lê depois de aberto soltos em `resources/`. `unpackDirName: false` não resolve (o electron-builder 26 ignora o `false`). Desde o B-107 vai em zip (`useZip`; o 7z extraía e copiava tudo de novo, o dobro do tempo), e `desktop/portatil.nsh` traz o app aberto para a frente em vez de extrair por cima. `patchPortableLauncher` põe essas macros no roteiro do electron-builder: ao subir a versão dele, refaça os testes de abrir de novo (mesa aberta, dois cliques umas 8 vezes, porque é corrida, logo depois de fechar, lançador morto).
 - **Nome do app no Mac:** `executableName` renomeia também o `.app`; por isso fica só em `win`/`linux` em `scripts/package.mjs`.

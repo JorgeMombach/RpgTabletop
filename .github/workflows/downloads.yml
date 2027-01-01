@@ -1,0 +1,108 @@
+# Copia a versão publicada para o repositório público dos downloads (B-03, docs/design/instalador.md).
+# Roda depois do CD prod e não mexe nele: se falhar, a publicação daqui já está feita, e dá para repetir pelo botão.
+#   - o conteúdo de publico/ (o README de uso) vira a página do repositório público
+#   - os apps saem da release daqui, conferidos pelo SHA256SUMS.txt: são os mesmos arquivos, sem compilar de novo
+# A chave (segredo DOWNLOADS_TOKEN, no ambiente prod) só escreve naquele repositório. Sem ela, avisa e não faz nada.
+name: Downloads
+
+on:
+  workflow_run:
+    workflows: [CD prod]
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads
+  cancel-in-progress: false
+
+env:
+  DOWNLOADS_REPO: JorgeMombach/jamals-tabletop
+
+jobs:
+  copy:
+    name: Copia para o repositório público
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - id: plan
+        name: Tem o que copiar?
+        env:
+          SOURCE_TOKEN: ${{ github.token }}
+          DOWNLOADS_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+        run: |
+          skip() { echo "::warning::$1"; echo "copy=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          version=$(node -p 'require("./package.json").version')
+          [ -n "$DOWNLOADS_TOKEN" ] || skip "Falta o segredo DOWNLOADS_TOKEN no ambiente prod: nada foi copiado."
+          # A numeração antiga (ADR-34) não vai: o repositório público nasce em 0.x.
+          case "$version" in 1.*|2.*) skip "A $version é da numeração antiga: nada foi copiado." ;; esac
+          draft=$(GH_TOKEN="$SOURCE_TOKEN" gh release view "v$version" -R "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)
+          [ "$draft" = false ] || skip "A v$version ainda não foi publicada aqui: nada foi copiado."
+          GH_TOKEN="$DOWNLOADS_TOKEN" gh api --paginate "repos/$DOWNLOADS_REPO/releases?per_page=100" \
+            --jq '.[] | select(.draft | not) | .tag_name' > "$RUNNER_TEMP/publicadas.txt"
+          echo "copy=true" >> "$GITHUB_OUTPUT"
+          node scripts/versao.ts plano < "$RUNNER_TEMP/publicadas.txt" | tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+
+      # Antes da release: a tag dela precisa de um commit, e o repositório pode estar vazio.
+      - name: Atualiza a página do repositório público
+        if: steps.plan.outputs.copy == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          gh auth setup-git
+          git clone --quiet "https://github.com/$DOWNLOADS_REPO.git" "$RUNNER_TEMP/downloads"
+          cd "$RUNNER_TEMP/downloads"
+          # Vazio, ou com outra branch padrão: cria a main; senão, segue a que já está lá.
+          git checkout -q main 2> /dev/null || git checkout -q -b main
+          cp -R "$GITHUB_WORKSPACE/publico/." .
+          git add -A
+          if git diff --cached --quiet; then
+            echo "A página já está em dia."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Página da versão $VERSION"
+          git push -q origin main
+
+      - name: Baixa e confere os apps
+        if: steps.plan.outputs.copy == 'true' && steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" --dir apps
+          (cd apps && sha256sum --check SHA256SUMS.txt)
+          node scripts/release-notes.mjs "$VERSION" "$DOWNLOADS_REPO" --publico > notes.md
+
+      # Rascunho primeiro: ninguém vê a versão pela metade, e o que sobrar de uma falha é refeito.
+      - name: Publica a release
+        if: steps.plan.outputs.copy == 'true' && steps.plan.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          LATEST: ${{ steps.plan.outputs.latest }}
+        run: |
+          if gh release view "v$VERSION" -R "$DOWNLOADS_REPO" > /dev/null 2>&1; then
+            gh release delete "v$VERSION" -R "$DOWNLOADS_REPO" --yes
+          fi
+          gh release create "v$VERSION" apps/* -R "$DOWNLOADS_REPO" --draft --target main \
+            --title "Jamal's Tabletop $VERSION" --notes-file notes.md
+          gh release edit "v$VERSION" -R "$DOWNLOADS_REPO" --draft=false --latest="$LATEST"

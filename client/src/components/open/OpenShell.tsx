@@ -116,6 +116,7 @@ export function OpenShell({ state }: { state: ClientState }) {
         <BattleMap state={seen} readOnly={!!preview} />
         <Chrome.DiceOverlay />
         <Chrome.TourOffer gm={gm} />
+        {gm && <Chrome.VersionOffer />}
         {pennants && <Open.Pennants state={seen} />}
         {!drawer && !preparing && <Open.LastLines />}
         <Open.OpenDrawer state={state} />
