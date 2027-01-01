@@ -69,10 +69,10 @@ jobs:
         run: |
           gh auth setup-git
           git clone --quiet "https://github.com/$DOWNLOADS_REPO.git" "$RUNNER_TEMP/downloads"
-          cp -R publico/. "$RUNNER_TEMP/downloads/"
           cd "$RUNNER_TEMP/downloads"
           # Vazio, ou com outra branch padrão: cria a main; senão, segue a que já está lá.
           git checkout -q main 2> /dev/null || git checkout -q -b main
+          cp -R "$GITHUB_WORKSPACE/publico/." .
           git add -A
           if git diff --cached --quiet; then
             echo "A página já está em dia."
