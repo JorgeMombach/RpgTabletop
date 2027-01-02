@@ -1,11 +1,10 @@
-import { ActionIcon, Badge, Group, Indicator, Menu, Text, UnstyledButton } from "@mantine/core";
-import { IconDeviceDesktop, IconDice5, IconInfoCircle, IconLogout, IconMap, IconMenu2, IconSchool, IconSwords, IconUser, IconWorld } from "@tabler/icons-react";
+import { ActionIcon, Badge, Group, Indicator, Text, UnstyledButton } from "@mantine/core";
+import { IconDice5, IconMap, IconMenu2, IconSwords, IconUser } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { BattleMap } from "../map/BattleMap";
+import { openGameMenu } from "../gameMenu";
 import { useT, type MessageKey } from "../i18n";
-import { setLayoutChoice } from "../layout";
-import { leave } from "../session";
 import { select, useApp } from "../store";
 import { rollRequested } from "../combatants";
 import { Logo } from "./Logo";
@@ -16,16 +15,12 @@ import { WorldMapWindow } from "./WorldMapWindow";
 import { SpellCatalogWindow } from "./SpellCatalogWindow";
 import { ItemCatalogWindow } from "./ItemCatalogWindow";
 import { SheetImportModal } from "./SheetImportModal";
-import { AboutModal } from "./About";
-import { Memo } from "./shellParts";
+import { Chrome, Memo } from "./shellParts";
 import { MapTurnBar, PlayerNeedBar } from "./MobileNext";
 import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
 import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
-import { SettingsButton } from "./Settings";
-import { TourList, TourOffer } from "../tour/TourLayer";
-import { openTourList, trailsFor } from "../tour/runTrail";
-import { openWorldMap } from "./worldMapStore";
+import { TourOffer } from "../tour/TourLayer";
 import { showMobileTab, useMobileTab, type MobileTab } from "./mobileTab";
 
 type Tab = MobileTab;
@@ -47,7 +42,6 @@ export function MobileShell({ state }: { state: ClientState }) {
   const connected = useApp((s) => s.connected);
   const selectedId = useApp((s) => s.selectedId);
   const tab = useMobileTab((mobileTab) => mobileTab.tab);
-  const [about, setAbout] = useState(false);
   const me = state.self.id;
   const { combat } = state.battle;
   const currentId = combat.active ? combat.order[combat.turnIndex] : null;
@@ -95,39 +89,9 @@ export function MobileShell({ state }: { state: ClientState }) {
           <PaletteButton />
           <HandoutButton compact />
           <JournalButton />
-          <SettingsButton state={state} />
-          <Menu position="bottom-end" withinPortal>
-            <Menu.Target>
-              <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("mobile.menu")}>
-                <IconMenu2 size={18} />
-              </ActionIcon>
-            </Menu.Target>
-            <Menu.Dropdown>
-              <Menu.Label>
-                {state.self.name} · {t("common.player")}
-              </Menu.Label>
-              {state.worlds.length > 0 && (
-                <Menu.Item leftSection={<IconWorld size={14} />} onClick={openWorldMap}>
-                  {t("worldMap.title")}
-                </Menu.Item>
-              )}
-              {trailsFor("player").length > 0 && (
-                <Menu.Item leftSection={<IconSchool size={14} />} onClick={() => openTourList()}>
-                  {t("tour.title")}
-                </Menu.Item>
-              )}
-              <Menu.Item leftSection={<IconDeviceDesktop size={14} />} onClick={() => setLayoutChoice("desktop")}>
-                {t("mobile.desktopLayout")}
-              </Menu.Item>
-              <Menu.Divider />
-              <Menu.Item leftSection={<IconInfoCircle size={14} />} onClick={() => setAbout(true)}>
-                {t("about.title")}
-              </Menu.Item>
-              <Menu.Item leftSection={<IconLogout size={14} />} onClick={leave}>
-                {t("top.leave")}
-              </Menu.Item>
-            </Menu.Dropdown>
-          </Menu>
+          <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("menu.title")} aria-haspopup="dialog" onClick={() => openGameMenu()}>
+            <IconMenu2 size={18} />
+          </ActionIcon>
         </Group>
         {/* De quem é a vez, numa linha própria: no topo, os ícones cortavam o nome (B-84). */}
         {combat.active && !myTurn && (
@@ -187,9 +151,8 @@ export function MobileShell({ state }: { state: ClientState }) {
 
       <SoundSync sound={state.sound} />
       <TurnClockChime />
-      <AboutModal opened={about} onClose={() => setAbout(false)} />
       <SheetImportModal gm={false} />
-      <TourList gm={false} />
+      <Chrome.GameMenu state={state} mobile />
       <HandoutModal />
       <JournalWindow fullScreen />
       <WorldMapWindow fullScreen />

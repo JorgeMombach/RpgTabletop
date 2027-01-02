@@ -5,10 +5,10 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { BIG_SCREEN_QUERY } from "../bigscreen/bigScreenMode";
 import { openBigScreen } from "../bigscreen/openBigScreen";
+import { closeGameMenu } from "../gameMenu";
 import { inviteReach, type InviteReach } from "../inviteReach";
 import { CAN_POP_OUT } from "../logWindow";
 import { NewAllyLink } from "./NewAllyLink";
-import { Panel } from "./Panel";
 import { useT, type MessageKey } from "../i18n";
 import { tourSignal } from "../tour/runTrail";
 import { useApp } from "../store";
@@ -127,7 +127,8 @@ function TypedAddress({ typed, onChange }: { typed: string; onChange: (typed: st
   );
 }
 
-export function InvitePanel({ host }: { host: HostInfo }) {
+/** A tela *Convidar jogadores*, no menu do jogo. */
+export function InviteBody({ host }: { host: HostInfo }) {
   const t = useT();
   // Outro dispositivo não alcança o "localhost" daqui: usa o primeiro endereço de convite.
   const [typed, setTyped] = useState(() => localStorage.getItem(ADDRESS_KEY) ?? "");
@@ -135,7 +136,7 @@ export function InvitePanel({ host }: { host: HostInfo }) {
   const gmLink = `${host.addresses[0]?.url ?? location.origin}/?gm=${host.gmKey}`;
 
   return (
-    <Panel title={t("invite.title")} anchor="invite">
+    <>
       {host.addresses.length === 0 ? (
         <TypedAddress typed={typed} onChange={setTyped} />
       ) : (
@@ -194,18 +195,22 @@ export function InvitePanel({ host }: { host: HostInfo }) {
           </Accordion.Panel>
         </Accordion.Item>
       </Accordion>
-    </Panel>
+    </>
   );
 }
 
 /** Mesa vazia: quem prepara a sessão confere aqui o que os jogadores vão ver (B-71, caso 11). Com alguém, há o olho em *Jogadores*. */
 function PreviewAsPlayer() {
   const t = useT();
+  const preview = () => {
+    closeGameMenu();
+    viewAs(ANY_PLAYER);
+  };
   const empty = useApp(({ state }) => !state?.players.some(({ role }) => role === "player"));
   if (!empty) return null;
   return (
     <Tooltip label={t("viewAs.anyoneTip")} multiline maw={280}>
-      <Button variant="default" leftSection={<IconEye size={14} />} onClick={() => viewAs(ANY_PLAYER)}>
+      <Button variant="default" leftSection={<IconEye size={14} />} onClick={preview}>
         {t("viewAs.pick")}
       </Button>
     </Tooltip>

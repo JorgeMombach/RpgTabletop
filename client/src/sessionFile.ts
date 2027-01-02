@@ -1,4 +1,4 @@
-// Salvar a sessão em arquivo (E18) e o controle de "alterações não salvas", usados pelo painel Sessão
+// Salvar a sessão em arquivo (E18) e o controle de "alterações não salvas", usados pelo menu do jogo
 // e pelo aviso ao fechar o app do mestre (E12).
 import { LIMITS, SESSION_ROUTE, type ActionResult, type ClientState, type SessionExportResult } from "@rpg/shared";
 import { localizeError, t } from "./i18n";
@@ -58,7 +58,7 @@ export function isUnsaved(state: ClientState | null): boolean {
   return state?.unsaved ?? false;
 }
 
-/** A hora do último arquivo salvo ou carregado (o "Salvo às…" do painel Sessão) e as cenas dele. */
+/** A hora do último arquivo salvo ou carregado (o "Salvo às…" do menu do jogo) e as cenas dele. */
 export function markSaved(at = new Date(), scenes = (useApp.getState().state?.scenes ?? []).map((scene) => scene.id)) {
   useApp.setState({ savedAt: at });
   try {

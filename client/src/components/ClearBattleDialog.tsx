@@ -1,14 +1,21 @@
 import { Button, Checkbox, Group, List, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
 import { useState } from "react";
+import { create } from "zustand";
 import { act } from "../actions";
 import { toast } from "../notify";
 import { select, setTool, useApp } from "../store";
 import { useT } from "../i18n";
 import { SceneLossItems } from "./SceneLosses";
 
-/** Confirmação do "Limpar campo de batalha" (SPEC F7). */
-export function ClearBattleDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+const useClearBattle = create<{ open: boolean }>(() => ({ open: false }));
+/** Abre a confirmação: da *Iniciativa* e da busca Ctrl+K. */
+export const openClearBattle = () => useClearBattle.setState({ open: true });
+const onClose = () => useClearBattle.setState({ open: false });
+
+/** Confirmação do "Limpar campo de batalha" (SPEC F7). Montada uma vez, com as janelas da mesa. */
+export function ClearBattleDialog() {
   const t = useT();
+  const open = useClearBattle((dialog) => dialog.open);
   const otherStoreys = useApp(({ state }) => (state?.storeys?.list.length ?? 1) - 1);
   const [keepTemplates, setKeepTemplates] = useState(true);
   const [busy, setBusy] = useState(false);

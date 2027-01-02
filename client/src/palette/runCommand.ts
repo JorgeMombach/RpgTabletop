@@ -41,8 +41,9 @@ import { openSceneGen, openSceneGenAt } from "../components/sceneGenStore";
 import { openWorldGen, openWorldGenAt, openWorldImport } from "../components/worldGenStore";
 import { openWorldMap } from "../components/worldMapStore";
 import { openJournal, openSessionRecap } from "../components/JournalWindow";
+import { openClearBattle } from "../components/ClearBattleDialog";
 import { openSettings } from "../components/Settings";
-import { useShortcutsHelp } from "../components/Shortcuts";
+import { openGameMenu } from "../gameMenu";
 import { allCombatants, currentGroup, isDown } from "../format";
 import { t, useLang, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
@@ -243,6 +244,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "combat.reroll": { when: inCombat, run: () => void confirmRerollAll() },
   "combat.rollMobs": { when: (ctx) => !inCombat(ctx), run: () => void act("init:rollMobs", {}) },
   "combat.clearFallen": { when: ({ state }) => state.battle.mobs.some(isDown), run: () => void removeFallen() },
+  "combat.clearField": { run: openClearBattle },
   "combat.askRoll": { when: ({ state }) => state.players.some(({ role }) => role === "player"), run: askRoll },
   "combat.pass": {
     when: ({ state, gm }) => !gm && currentGroup(state).some((combatant) => combatant.ownerId === state.self.id),
@@ -250,9 +252,11 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   },
 
   "general.palette": null,
-  "general.help": { run: () => useShortcutsHelp.setState({ open: true }) },
+  "general.help": { run: () => openGameMenu("keys") },
   "general.undo": null,
   "general.escape": null,
+  "general.menu": { run: () => openGameMenu() },
+  "general.invite": { when: ({ state }) => !!state.host, run: () => openGameMenu("invite") },
   "general.settings": { run: () => openSettings() },
   "general.connectAi": { run: () => openSettings("ai") },
   "general.journal": { when: ({ gm, journal }) => gm || journal.length > 0, run: () => void openJournal() },
@@ -293,8 +297,6 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   "panel.tables": { run: ({ gm }) => goToPanel(commandById("panel.tables"), gm) },
   "panel.journal": { run: ({ gm }) => goToPanel(commandById("panel.journal"), gm) },
   "panel.players": { run: ({ gm }) => goToPanel(commandById("panel.players"), gm) },
-  "panel.session": { run: ({ gm }) => goToPanel(commandById("panel.session"), gm) },
-  "panel.invite": { when: ({ state }) => !!state.host, run: ({ gm }) => goToPanel(commandById("panel.invite"), gm) },
   "panel.selected": { run: ({ gm }) => goToPanel(commandById("panel.selected"), gm) },
   "panel.log": { run: () => goToLog() },
   "panel.dice": { run: ({ gm }) => goToPanel(commandById("panel.dice"), gm) },

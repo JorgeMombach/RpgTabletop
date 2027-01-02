@@ -166,7 +166,7 @@ Servidor → cliente:
 │ Mobs (mestre)│                             │              │
 │ Aliados      │                             │              │
 └──────────────┴─────────────────────────────┴──────────────┘
-[Encerrar combate] (Iniciativa) · [Limpar campo] (modo Preparar → aba Mesa → Sessão; desde a 2.10)
+[Encerrar combate] (Iniciativa) · [Limpar campo] (Iniciativa; desde a 0.31)
 ```
 
 ---
@@ -493,7 +493,7 @@ Ordem: **E13 → E14 → (E15, E16, E17 em qualquer ordem) → E19 → E18 → E
 **Decidido (E18):** arquivo `.json` com `app: "jamals-tabletop"`, `format` (hoje 1), versão do app, data, jogadores (só id, nome e papel: **sem tokens de sessão nem chave de mestre**), numeração dos mobs e o estado do jogo inteiro (combate em andamento incluído; pedido de rolagem e reações não, porque valem só para o turno; o log também não, desde a 2.19: as rolagens são da noite de jogo, não da mesa, e o campo vai vazio para versões anteriores continuarem abrindo. Arquivo antigo que traz o log abre normalmente, e o log fica de fora sem ser lido). O servidor valida e copia campo por campo antes de trocar qualquer coisa: arquivo com erro não altera nada. Religação pelo nome (sem diferenciar maiúsculas): mestre do arquivo → mestre atual; jogador já conectado com o mesmo nome → religado na hora; os demais voltam offline e o **primeiro** que entrar com aquele nome assume o personagem. Exportar vai pelo socket (limite de mensagem de 50 MB, que só vale para o que o servidor recebe). Carregar vai por HTTP (`POST /sessao`): só o mestre, pela mesma regra do socket (loopback ou chave, página da própria mesa), conferido antes de ler o arquivo. O limite é de 250 MB (`LIMITS.sessionFileBytes`), igual ao salvar e ao carregar: acima dele o app não salva e diz o que fazer (o salvamento automático do app do mestre continua, ADR-37).
 
 **Fichas em arquivo (2.13, [docs/design/salvar-importar.md](docs/design/salvar-importar.md)):** além da sessão inteira, personagens e monstros vão e voltam um por um (ou em lote) num arquivo `kind: "characters" | "monsters"`, só com a ficha (sem estado de batalha). Importar compara pelo id com a mesa e pergunta, com as diferenças à vista, se substitui, duplica ou pula; validado no servidor como o arquivo de sessão, com as permissões de sempre (jogador só mexe no que é dele, um personagem por jogador). A ficha anterior a uma troca feita por jogador fica só em memória, para o mestre desfazer.
-- **Lembrete de salvar:** o painel *Sessão* mostra "Não salvo" quando algo mudou desde o último salvamento (jogadores entrando e saindo não contam). Fechar a aba do mestre nesse estado dispara o aviso do navegador; o texto desse aviso é do navegador e não pode ser personalizado nem ter botão "Salvar" — isso fica para o launcher (E12).
+- **Lembrete de salvar:** o menu do jogo (B-110) e o botão *Salvar* do topo mostram "Não salvo" quando algo mudou desde o último salvamento (jogadores entrando e saindo não contam). Fechar a aba do mestre nesse estado dispara o aviso do navegador; o texto desse aviso é do navegador e não pode ser personalizado nem ter botão "Salvar" — isso fica para o launcher (E12).
 
 ### E20 — Identidade visual "Grimório sombrio"
 Repaginada da interface, que parecia genérica ("feita por IA"). Decidida num brainstorm com guia visual aprovado antes do código; a referência completa está em [docs/design/guia-visual.md](docs/design/guia-visual.md).
@@ -674,7 +674,7 @@ Release de interface e fluxo sobre a base do guia visual (tema, fontes e compone
 - **Sons dos dados** nunca seguram a caixa 3D: esperam no máximo 3 s (a biblioteca esperaria para sempre).
 
 ### 2.12.0 — Configurações, baús, ficha em janela e pincel de efeitos (fases 0, 2, 3, 5 e 6 do backlog)
-- **Configurações** (engrenagem no topo): *Mesa* só para o mestre (regras da mesa, rolagens fora de combate, o que os jogadores veem, tempo do loot) e *Este dispositivo* para todos (idioma, volume, dados, efeitos, câmera). Regra nova `hideFoeHits`: os números de dano e cura dos mobs e NPCs não vão para os jogadores (filtro em `view.ts`).
+- **Configurações** (no menu do jogo): *Mesa* só para o mestre (regras da mesa, rolagens fora de combate, o que os jogadores veem, tempo do loot) e *Este dispositivo* para todos (idioma, volume, dados, efeitos, câmera). Regra nova `hideFoeHits`: os números de dano e cura dos mobs e NPCs não vão para os jogadores (filtro em `view.ts`).
 - **Baús** (`battle.chests`, por cena, no arquivo de sessão): desenho, nome, trancado, invisível e loot (moedas, itens, armas). O jogador não recebe baú invisível nem coberto pela névoa, nem o loot antes da primeira abertura (`chestsFor`). A disputa (`lootCount`/`lootResults`) fica só na memória do servidor: contagem com `store.schedule`, d20 automático (`resolveLoot`: empate rola de novo só entre os empatados; pilha em rodízio pela ordem; moedas iguais, a sobra para o maior). Desenho em [docs/design/baus.md](docs/design/baus.md).
 - **Armas no inventário:** item com bônus e/ou dano; empunhado (`wielded`), entra nos ataques (`attacksOf` no cliente).
 - **Ficha completa em janela** (só no computador): o painel *Selecionado* vira um cartão de combate; dois cliques no token, na lista ou na iniciativa abrem o modal (`sheetId`; jogador só os próprios, `canOpenSheet`). Nada muda no servidor.

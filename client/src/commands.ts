@@ -102,7 +102,7 @@ export async function removeGroup() {
   });
 }
 
-/** Salva a sessão num arquivo e diz o nome dele (painel *Sessão*, botão do topo e busca Ctrl+K). */
+/** Salva a sessão num arquivo e diz o nome dele (menu do jogo, botão do topo e busca Ctrl+K). */
 export async function saveAndTell(): Promise<boolean> {
   try {
     const file = await saveSessionFile();

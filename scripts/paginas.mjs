@@ -2,7 +2,7 @@
 // Serve `docs/design/` e, para as texturas que as páginas pedem pelo nome, `client/public/terreno/` (chão: grass_01.webp…)
 // e `client/public/objetos/` (detalhe dos objetos: madeira_escura_cor.jpg…);
 // os ponteiros do mapa (rect.svg…) vêm de `client/public/cursors/`.
-// e as letras do app (Alegreya Sans e Cinzel), de `node_modules/@fontsource/`.
+// as letras do app e dos temas, de `node_modules/@fontsource/`, e as cores dos temas (`themes.css`), de `client/src/themes/`.
 // `<página>.js` que não existe, mas tem um `<página>.ts` ao lado, é compilado na hora (nada é gravado).
 // Só no computador (127.0.0.1); a página nova aprovada fica em `docs/design/` junto do documento do assunto.
 import { existsSync } from "node:fs";
@@ -20,11 +20,16 @@ const FOLDERS = [
   join(root, "client", "public", "cursors"),
   join(root, "node_modules", "@fontsource", "alegreya-sans", "files"),
   join(root, "node_modules", "@fontsource", "cinzel", "files"),
+  join(root, "node_modules", "@fontsource", "grenze-gotisch", "files"),
+  join(root, "node_modules", "@fontsource", "marcellus-sc", "files"),
+  join(root, "node_modules", "@fontsource", "almendra", "files"),
+  join(root, "client", "src", "themes"),
 ];
 const PORT = Number(process.env.PORT ?? 5197);
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
+  ".css": "text/css; charset=utf-8",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".webp": "image/webp",

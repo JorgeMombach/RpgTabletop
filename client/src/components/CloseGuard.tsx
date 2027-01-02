@@ -11,7 +11,7 @@ import { useNewVersion } from "./VersionOffer";
 /**
  * App do mestre (E12): ao fechar a janela, salva sozinho (B-73). Se não conseguir, pergunta antes —
  * Salvar e sair / Sair sem salvar / Cancelar. Com jogador na mesa, confirma. Com a atualização baixando (ADR-36), pergunta se espera: fechar no meio
- * joga o download fora. Sem nada pendente, fecha direto. No navegador não faz nada.
+ * joga o download fora. Sem nada pendente, fecha direto. No navegador, só o aviso padrão dele ao fechar a aba.
  */
 export function CloseGuard() {
   const t = useT();
@@ -40,6 +40,18 @@ export function CloseGuard() {
     setWaiting(false);
     setAsking(null);
   }
+
+  // Navegador: nada salva sozinho, e a pergunta é a dele (o texto não é personalizável).
+  useEffect(() => {
+    if (desktop) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!isUnsaved(useApp.getState().state)) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
 
   useEffect(() => {
     desktop?.guardClose(() => {

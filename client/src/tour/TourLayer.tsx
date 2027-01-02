@@ -1,14 +1,16 @@
-import { Badge, Button, CloseButton, Group, Modal, Paper, Portal, Progress, Stack, Text, UnstyledButton } from "@mantine/core";
+import { Badge, Button, CloseButton, Group, Paper, Portal, Progress, Stack, Text, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useGmMode } from "../components/gmMode";
+import { useQuestionOpen } from "../confirm";
+import { useGameMenu } from "../gameMenu";
 import { showRightTabOf } from "../components/rightTab";
 import { useMobileLayout } from "../layout";
 import { useShallow } from "zustand/react/shallow";
 import { useT } from "../i18n";
 import { usePalette } from "../palette/CommandPalette";
 import { useApp } from "../store";
-import { currentStep, dismissOffer, finishTrail, nextStep, openTourList, resumeTrail, startTrail, stepDone, trailsFor, useTour } from "./runTrail";
+import { currentStep, dismissOffer, finishTrail, nextStep, resumeTrail, startTrail, stepDone, trailsFor, useTour } from "./runTrail";
 import type { TourTarget } from "./trailList";
 
 /*
@@ -67,11 +69,13 @@ const sameRect = (a: Rect | null, b: Rect | null) =>
 
 /**
  * Onde a caixa se encosta. Ferramenta da barra de construir: na barra inteira (ícones e a placa de opções), para a
- * caixa não cobrir as opções que o passo pede (a *Porta* de *Paredes*). O recorte continua só no ícone.
+ * caixa não cobrir as opções que o passo pede (a *Porta* de *Paredes*). No menu do jogo, na janela inteira, para não
+ * cobrir os outros botões. O recorte continua só no lugar.
  */
 function anchorRect(target: TourTarget, hole: Rect | null): Rect | null {
-  if (!hole || !target?.startsWith("build-")) return hole;
-  const parts = [...document.querySelectorAll<HTMLElement>(".build-rail, .build-options")].map(visibleRect).filter((part): part is Rect => part !== null);
+  const around = target?.startsWith("build-") ? ".build-rail, .build-options" : target?.startsWith("session-") ? ".game-menu" : null;
+  if (!hole || !around) return hole;
+  const parts = [...document.querySelectorAll<HTMLElement>(around)].map(visibleRect).filter((part): part is Rect => part !== null);
   if (parts.length === 0) return hole;
   const left = Math.min(hole.left, ...parts.map((part) => part.left));
   const top = Math.min(hole.top, ...parts.map((part) => part.top));
@@ -162,6 +166,10 @@ export function TourLayer() {
   const mark = useTour((tour) => tour.mark);
   // O store muda o tempo todo durante o jogo: só conta os pedaços com uma trilha aberta.
   const terrainChunks = useApp((app) => (trailId ? Object.keys(app.terrain).length : 0));
+  // O menu do jogo cobre a tela: o destaque sobe junto, menos com uma pergunta por cima dele.
+  const menuOpen = useGameMenu((menu) => menu.open);
+  const questionOpen = useQuestionOpen();
+  const overMenu = menuOpen && !questionOpen ? " over-menu" : "";
   const mobile = useMobileLayout(state?.self.role === "gm");
   const current = trailId ? currentStep() : null;
   // No celular, o passo pode apontar para outro lugar (com o normal de reserva) e falar de toque em vez de mouse.
@@ -205,11 +213,11 @@ export function TourLayer() {
     <Portal>
       {rect ? (
         <div
-          className={`tour-hole${step.light ? " light" : ""}`}
+          className={`tour-hole${step.light ? " light" : ""}${overMenu}`}
           style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }}
         />
       ) : (
-        !step.light && <div className="tour-dim" />
+        !step.light && <div className={`tour-dim${overMenu}`} />
       )}
       <Paper
         ref={boxRef}
@@ -263,50 +271,46 @@ export function TourLayer() {
   );
 }
 
-/** A janela com as trilhas do papel; abre pelo menu do nome, no topo. Some se o papel não tem trilha. */
-export function TourList({ gm }: { gm: boolean }) {
+/** A tela *Tutoriais*, no menu do jogo: as trilhas do papel. */
+export function TourTrails({ gm }: { gm: boolean }) {
   const t = useT();
-  const open = useTour((tour) => tour.listOpen);
   const done = useTour((tour) => tour.done);
   const busy = useTour((tour) => tour.busy);
   const inCombat = useApp((app) => !!app.state?.battle.combat.active);
   const trails = trailsFor(gm ? "gm" : "player");
-  if (trails.length === 0) return null;
   return (
     <>
-      <Modal opened={open} onClose={() => openTourList(false)} title={t("tour.title")} size="md">
-        <Text size="sm" c="dimmed" mb="sm">
-          {t("tour.intro")}
-        </Text>
-        <Stack gap={4}>
-          {trails.map((trail, index) => {
-            const blocked = !!trail.scene && inCombat;
-            const finished = done.includes(trail.id);
-            return (
-              <UnstyledButton key={trail.id} className="tour-trail" disabled={blocked || busy} onClick={() => void startTrail(trail.id)}>
-                <span className="setup-num" aria-hidden>
-                  {finished ? <IconCheck size={15} stroke={3} /> : index + 1}
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <Text size="sm" fw={700}>
-                    {t(trail.name)}
-                  </Text>
-                  <Text size="xs" c="dimmed">
-                    {blocked ? t("tour.inCombat") : `${t("tour.minutes", { n: trail.minutes })}${trail.scene ? ` · ${t("tour.sceneHint")}` : ""}`}
-                  </Text>
-                </span>
-                {finished ? (
-                  <Badge color="copper" variant="light" size="sm">
-                    {t("tour.doneBadge")}
-                  </Badge>
-                ) : (
-                  <IconChevronRight size={14} aria-hidden />
-                )}
-              </UnstyledButton>
-            );
-          })}
-        </Stack>
-      </Modal>
+      <Text size="sm" c="dimmed" mb="sm">
+        {t("tour.intro")}
+      </Text>
+      <Stack gap={4}>
+        {trails.map((trail, index) => {
+          const blocked = !!trail.scene && inCombat;
+          const finished = done.includes(trail.id);
+          return (
+            <UnstyledButton key={trail.id} className="tour-trail" disabled={blocked || busy} onClick={() => void startTrail(trail.id)}>
+              <span className="setup-num" aria-hidden>
+                {finished ? <IconCheck size={15} stroke={3} /> : index + 1}
+              </span>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <Text size="sm" fw={700}>
+                  {t(trail.name)}
+                </Text>
+                <Text size="xs" c="dimmed">
+                  {blocked ? t("tour.inCombat") : `${t("tour.minutes", { n: trail.minutes })}${trail.scene ? ` · ${t("tour.sceneHint")}` : ""}`}
+                </Text>
+              </span>
+              {finished ? (
+                <Badge color="copper" variant="light" size="sm">
+                  {t("tour.doneBadge")}
+                </Badge>
+              ) : (
+                <IconChevronRight size={14} aria-hidden />
+              )}
+            </UnstyledButton>
+          );
+        })}
+      </Stack>
     </>
   );
 }
@@ -315,7 +319,7 @@ export function TourList({ gm }: { gm: boolean }) {
 export function TourOffer({ gm }: { gm: boolean }) {
   const t = useT();
   const role = gm ? "gm" : "player";
-  const offered = useTour((tour) => tour.offered.includes(role) || tour.trailId !== null || tour.listOpen);
+  const offered = useTour((tour) => tour.offered.includes(role) || tour.trailId !== null);
   const first = trailsFor(role)[0];
   if (offered || !first) return null;
   return (

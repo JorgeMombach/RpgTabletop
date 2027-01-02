@@ -8,6 +8,16 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Menu do jogo:** Esc, ou um clique no seu nome (no celular, o botão ☰), abre um menu com *Salvar*, *Carregar*, *Convidar jogadores*, *Configurações*, *Tutoriais*, *Atalhos de teclado*, *Sobre* e *Sair da mesa*. No app do mestre, também os *Salvamentos automáticos*. O jogador vê só o que é dele. Se você estiver com uma ferramenta ou alguém selecionado, o Esc cancela isso primeiro. O jogo não para para os outros.
+
+### Alterado
+
+- **Salvar, carregar e convidar jogadores** ficam só no menu do jogo: os painéis *Sessão* e *Convidar jogadores* saíram da aba *Mesa*. O botão *Salvar* do topo continua.
+- **Configurações:** a engrenagem do topo saiu. Elas ficam no menu do jogo.
+- **Limpar campo** foi para o painel *Iniciativa*. Durante o combate, fica nos três pontos.
+
 ## [0.30.0] - 2027-01-02
 
 ### Adicionado

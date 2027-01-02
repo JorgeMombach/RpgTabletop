@@ -28,6 +28,7 @@ import { useTypedTexts } from "../../components/useTypedTexts";
 import { useT } from "../../i18n";
 import { zoneImageFromFile } from "../../images";
 import { toast } from "../../notify";
+import { spendEscape } from "../../menuEscape";
 import { useApp } from "../../store";
 import { useKitTool } from "../kits/kitTool";
 import { useMarkers } from "../SceneMarkers";
@@ -59,7 +60,7 @@ export function ZonePanels({ state, compact, fits, viewNow }: ZonePanelsProps) {
     if (!open) return;
     const esc = (event: KeyboardEvent) => {
       if (!escapesMap(event)) return;
-      event.stopPropagation();
+      spendEscape(event);
       escapeZone();
     };
     window.addEventListener("keydown", esc, true);

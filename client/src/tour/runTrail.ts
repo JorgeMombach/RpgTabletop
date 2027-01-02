@@ -5,6 +5,7 @@ import { act } from "../actions";
 import { openGmPanel, setGmMode } from "../components/gmMode";
 import { showMobileTab } from "../components/mobileTab";
 import type { GmMode } from "../components/gmLayout";
+import { closeGameMenu, openGameMenu } from "../gameMenu";
 import { t } from "../i18n";
 import { isMobileLayoutNow } from "../layout";
 import { cellAt } from "../map/geometry";
@@ -37,7 +38,6 @@ interface TourScene {
 interface TourState {
   trailId: string | null;
   step: number;
-  listOpen: boolean;
   /** Criando ou apagando a cena de exemplo: não deixa começar outra trilha no meio. */
   busy: boolean;
   scene: TourScene | null;
@@ -79,7 +79,6 @@ const isRole = (value: string): value is Role => value === "gm" || value === "pl
 export const useTour = create<TourState>(() => ({
   trailId: null,
   step: 0,
-  listOpen: false,
   busy: false,
   scene: null,
   done: readList(DONE_KEY),
@@ -124,15 +123,13 @@ export function resumeTrail() {
   if (!state || !open || useTour.getState().trailId) return;
   const step = trailById(open.trailId)?.steps[open.step];
   if (state.self.role !== "gm" || !step || !state.scenes?.some((item) => item.id === open.scene.id)) return;
-  useTour.setState({ ...open, listOpen: false });
+  useTour.setState(open);
   enterStep(step);
 }
 
 export const trailsFor = (role: Role): TrailDef[] => TRAILS.filter((trail) => trail.role === role);
 
-export function openTourList(open = true) {
-  useTour.setState({ listOpen: open });
-}
+export const openTourList = () => openGameMenu("tours");
 
 /** Não mostra mais o aviso da primeira vez para este papel. */
 export function dismissOffer(role: Role) {
@@ -220,9 +217,13 @@ const GOES: Record<TourGo, () => void> = {
     setTool("move");
     openGmPanel("bestiary");
   },
-  panelInvite: () => openGmPanel("invite"),
-  panelPlayers: () => openGmPanel("players"),
-  panelSession: () => openGmPanel("session"),
+  menuInvite: () => openGameMenu("invite"),
+  // O passo anterior estava no menu do jogo, que cobre os painéis.
+  panelPlayers: () => {
+    closeGameMenu();
+    openGmPanel("players");
+  },
+  menuList: () => openGameMenu(),
   // Quem pulou o passo da lupa, ou fechou a busca, cai no passo de digitar com ela aberta.
   openSearch: () => {
     if (!usePalette.getState().open) usePalette.setState({ open: true, query: "" });
@@ -301,7 +302,8 @@ export async function startTrail(id: string) {
       const go = await confirmAction({ title: t("tour.playersTitle"), message: t("tour.playersMessage"), confirmLabel: t("tour.playersGo") });
       if (!go) return;
     }
-    useTour.setState({ busy: true, listOpen: false });
+    closeGameMenu();
+    useTour.setState({ busy: true });
     const previousId = state.sceneId;
     const templateIds = state.templates.map((template) => template.id);
     const added = await act("scene:add", { name: t("tour.sceneName") });
@@ -327,7 +329,8 @@ export async function startTrail(id: string) {
   if (trail.steps[0]?.wait === "modePrepare") setGmMode("play");
   setTool("move");
   dismissOffer(trail.role);
-  useTour.setState({ trailId: trail.id, step: 0, listOpen: false, busy: false, scene });
+  closeGameMenu();
+  useTour.setState({ trailId: trail.id, step: 0, busy: false, scene });
   const first = trail.steps[0];
   if (first) enterStep(first);
 }
@@ -349,6 +352,7 @@ export async function finishTrail(completed: boolean) {
   const { trailId, scene, done } = useTour.getState();
   const trail = trailId ? trailById(trailId) : undefined;
   if (!trail) return;
+  closeGameMenu();
   const nextDone = completed && !done.includes(trail.id) ? [...done, trail.id] : done;
   if (nextDone !== done) writeList(DONE_KEY, nextDone);
   useTour.setState({ trailId: null, step: 0, scene: null, done: nextDone, busy: !!scene, signals: [] });

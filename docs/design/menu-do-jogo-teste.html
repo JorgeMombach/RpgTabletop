@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Menu do jogo no Esc: protótipo</title>
+<!-- Página de teste (ADR-22) do B-110: npm run paginas. As cores vêm dos temas do app; a mesa atrás é só desenho. -->
+<link rel="stylesheet" href="textures.css" />
+<link rel="stylesheet" href="themes.css" />
+<style>
+  @font-face { font-family: "Alegreya Sans"; font-weight: 400; src: url("alegreya-sans-latin-400-normal.woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 500; src: url("alegreya-sans-latin-500-normal.woff2"); }
+  @font-face { font-family: "Alegreya Sans"; font-weight: 700; src: url("alegreya-sans-latin-700-normal.woff2"); }
+  @font-face { font-family: "Cinzel"; font-weight: 700; src: url("cinzel-latin-700-normal.woff2"); }
+  @font-face { font-family: "Grenze Gotisch"; font-weight: 600; src: url("grenze-gotisch-latin-600-normal.woff2"); }
+  @font-face { font-family: "Marcellus SC"; font-weight: 400; src: url("marcellus-sc-latin-400-normal.woff2"); }
+  @font-face { font-family: "Almendra"; font-weight: 700; src: url("almendra-latin-700-normal.woff2"); }
+  /* as cores de fábrica (client/src/theme.ts), que são as do Grimório */
+  :root {
+    --grain: none; --blotch: none;
+    --mantine-color-body: #141218;
+    --mantine-color-dark-0: #ece4d4; --mantine-color-dark-1: #d9cfbd; --mantine-color-dark-2: #b9ae9c; --mantine-color-dark-4: #3d3446;
+    --mantine-color-dark-5: #2b2433; --mantine-color-dark-6: #1f1b25; --mantine-color-dark-7: #16131b;
+    --mantine-color-bronze-3: #dcbd86; --mantine-color-bronze-4: #d8b47a; --mantine-color-bronze-6: #a9844f;
+    --radius: var(--mantine-radius-sm, 4px);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { display: flex; flex-direction: column; background: #2b2825; color: var(--mantine-color-dark-0); font: 400 15px/1.4 "Alegreya Sans", "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  h2, h3, p { margin: 0; }
+  h2, h3 { font-family: var(--heading-font); font-weight: var(--title-weight); color: var(--mantine-color-bronze-4); line-height: 1.15; }
+  svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 2px solid var(--mantine-color-bronze-3); outline-offset: 2px; }
+
+  /* faixa do teste: não é do app */
+  .faixa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 8px 12px; background: #e9e4da; color: #2a241d; }
+  .faixa fieldset { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; }
+  .faixa legend { float: left; margin-right: 6px; font-weight: 700; line-height: 30px; }
+  .faixa button, .faixa select { min-height: 30px; padding: 0 10px; border: 1px solid #a99c86; border-radius: 6px; background: #fbf8f1; }
+  .faixa button[aria-pressed="true"] { background: #3a3128; border-color: #3a3128; color: #fff; }
+  .faixa button:disabled { opacity: 0.45; cursor: default; }
+  .faixa :focus-visible { outline-color: #2a241d; }
+  .faixa output { flex-basis: 100%; min-height: 21px; }
+
+  /* a mesa */
+  .palco { flex: 1; min-height: 0; display: grid; place-items: center; }
+  .tela { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; background: var(--map-bg); }
+  .tela.celular { width: 375px; height: min(100%, 720px); }
+  .mapa { position: absolute; inset: 0; border: 0; background: #2a1a12 url("previas/lapidacao/mapa.webp") center / cover; }
+  .barra { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; background: var(--bar-bg); border-bottom: 1px solid var(--edge); }
+  .barra strong { margin-right: auto; font: var(--title-weight) 19px var(--heading-font); color: var(--mantine-color-bronze-4); white-space: nowrap; }
+  .icone { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1px solid transparent; border-radius: var(--radius); background: none; }
+  .icone:hover, .nome:hover { background: var(--medal-hi); }
+  .nome { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px; border: 0; border-radius: var(--radius); background: none; }
+  .nome small { color: var(--mantine-color-bronze-3); font-weight: 700; }
+  .lado { position: absolute; top: 60px; left: 12px; width: 268px; display: grid; gap: 10px; }
+  .ferramentas { position: absolute; top: 60px; left: 50%; translate: -50%; display: flex; gap: 4px; padding: 5px; border: 1px solid var(--edge); border-radius: var(--radius); background: var(--float-bg); }
+  .ferramentas button { display: flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; }
+  .ferramentas button[aria-pressed="true"] { background: var(--on-bg); color: var(--on-ink); }
+  .token { position: absolute; left: 50%; top: 52%; width: 56px; height: 56px; border-radius: 50%; border: 4px solid #a98a55; background: #2f74b8; color: #fff; font-weight: 700; }
+  .token.dois { left: 62%; top: 60%; background: #7a4a34; border-radius: 12px; }
+  .token[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff3d6; }
+  /* topbar e map-toolbar são as classes do app: no Biombo, o texto delas é claro */
+  .topbar, .map-toolbar { color: var(--mantine-color-dark-0); }
+  .celular .lado, .celular .ferramentas, .celular .barra .icone:not(.abre) { display: none; }
+
+  /* peças comuns */
+  .placa { border: 1px solid var(--edge); border-radius: var(--radius); background: var(--panel-texture), var(--mantine-color-dark-6); background-size: var(--panel-texture-size); box-shadow: var(--panel-shadow); }
+  .lado .placa { padding: 12px 14px; display: grid; gap: 10px; }
+  .botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 34px; padding: 0 14px; border: 1px solid var(--plain-edge); border-radius: var(--radius); background: var(--plain-bg); font-weight: 700; }
+  .botao:hover { background: var(--plain-hover); }
+  .botao.forte { background: var(--primary-bg); border-color: var(--primary-edge); color: var(--primary-ink); }
+  .apagado { color: var(--mantine-color-dark-2); font-size: 14px; }
+  .linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  kbd { padding: 0 7px; border: 1px solid var(--field-edge); border-radius: 4px; background: var(--mantine-color-dark-7); font: 700 13px/1.6 "Alegreya Sans", sans-serif; white-space: nowrap; }
+  .aviso { position: absolute; z-index: 9; left: 50%; bottom: 20px; translate: -50%; width: max-content; max-width: calc(100% - 32px); padding: 9px 16px; border: 1px solid var(--tip-edge); border-radius: var(--radius); background: var(--tip-bg); color: var(--tip-ink); }
+  .veu { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; padding: 12px; background: rgb(8 6 5 / 0.66); }
+
+  /* conteúdo das telas de dentro */
+  .conteudo { display: grid; align-content: start; gap: 14px; }
+  .conteudo h3 { font-size: 18px; }
+  .lista { display: grid; margin: 0; padding: 0; list-style: none; }
+  .lista li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 46px; padding: 5px 0; border-top: 1px solid var(--mantine-color-dark-4); }
+  .lista li:first-child { border-top: 0; }
+  .abas { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--sunk); }
+  .abas button { flex: 1; min-height: 32px; border: 0; border-radius: var(--radius); background: none; }
+  .abas button[aria-pressed="true"] { background: var(--on-bg); color: var(--on-ink); font-weight: 700; }
+  .radio { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 12px; }
+  .radio label, .marca { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+  input { accent-color: var(--mantine-color-bronze-6); width: 17px; height: 17px; margin: 0; }
+  .qr { width: 116px; height: 116px; flex: none; background: conic-gradient(#1a1512 25%, #fff 0 50%, #1a1512 0 75%, #fff 0) 0 0 / 15px 15px; border: 8px solid #fff; }
+  .endereco { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  .endereco b { overflow-wrap: anywhere; }
+
+  /* A: menu no meio, as telas abrem no lugar da lista */
+  .meio { display: flex; flex-direction: column; gap: 8px; width: min(100%, 348px); max-height: 100%; overflow: auto; padding: 20px 22px 16px; }
+  .meio.dentro { width: min(100%, 580px); }
+  .meio > h2 { margin-bottom: 6px; font-size: 27px; text-align: center; }
+  .meio .botao { min-height: 42px; font-size: 16px; }
+  .meio .item { justify-content: flex-start; flex: none; }
+  .item .fim { margin-left: auto; color: var(--mantine-color-dark-2); font-size: 14px; font-weight: 400; }
+  .meio .conteudo .botao { min-height: 34px; font-size: 15px; }
+  .volta { display: flex; align-items: center; gap: 10px; }
+  .volta h2 { font-size: 23px; }
+  .rodape { text-align: center; margin-top: 4px; }
+
+  /* B: janela com a lista à esquerda e a tela à direita */
+  .janela { display: grid; grid-template: auto 1fr / 224px 1fr; width: min(100%, 900px); height: min(100%, 580px); overflow: hidden; }
+  .janela > header { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 12px 14px 12px 20px; border-bottom: 1px solid var(--edge); }
+  .janela > header h2 { margin-right: auto; font-size: 23px; }
+  .trilho { display: flex; flex-direction: column; gap: 2px; padding: 10px; overflow: auto; border-right: 1px solid var(--edge); background: var(--sunk); }
+  .trilho button, .gaveta .item { display: flex; align-items: center; gap: 10px; flex: none; min-height: 42px; padding: 0 12px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
+  .trilho button:hover, .gaveta .item:hover { background: var(--plain-hover); }
+  .trilho button[aria-current="page"] { background: var(--on-bg); color: var(--on-ink); font-weight: 700; }
+  .trilho .sai { margin-top: auto; }
+  .janela .conteudo { padding: 18px 22px; overflow: auto; }
+  .so-celular { display: none; }
+
+  /* C: gaveta do lado do nome, com o mapa à vista */
+  .gaveta { position: absolute; z-index: 4; inset: 48px 0 0 auto; width: 312px; max-width: 100%; display: flex; flex-direction: column; padding: 14px; overflow: auto; border-radius: 0; }
+  .gaveta h3 { margin: 14px 12px 4px; font-size: 18px; }
+  .gaveta .apagado { padding: 0 12px; }
+  .gaveta .sai { margin-top: auto; }
+  .solta { width: min(100%, 580px); max-height: 100%; overflow: auto; padding: 16px 20px 20px; display: grid; gap: 14px; }
+  .solta h2 { font-size: 22px; }
+
+  /* hoje: o menu do nome */
+  .suspenso { position: absolute; z-index: 4; top: 46px; right: 10px; width: 224px; padding: 5px; }
+  .suspenso button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; text-align: left; }
+  .suspenso button:hover { background: var(--plain-hover); }
+
+  @container (max-width: 680px) {
+    .veu { padding: 0; }
+    .meio, .meio.dentro, .janela, .solta { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; }
+    .meio:not(.dentro) { justify-content: center; }
+    .solta { align-content: start; }
+    .botao, .trilho button, .icone { min-height: 44px; }
+    .icone { width: 44px; }
+    .meio .conteudo .botao, .radio label, .marca { min-height: 44px; }
+    .janela { grid-template: auto 1fr / 1fr; }
+    .janela .trilho { border: 0; }
+    .janela.na-lista .conteudo, .janela:not(.na-lista) .trilho { display: none; }
+    .so-celular { display: grid; }
+    .na-lista .trilho button[aria-current] { background: none; color: inherit; font-weight: 400; }
+    .gaveta { width: 100%; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .placa.entra { animation: entra 0.14s ease-out; }
+    .gaveta.entra { animation: desliza 0.16s ease-out; }
+    @keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+    @keyframes desliza { from { transform: translateX(100%); } }
+  }
+</style>
+</head>
+<body>
+<div class="faixa">
+  <fieldset id="versao"><legend>Versão</legend></fieldset>
+  <fieldset id="papel"><legend>Quem</legend></fieldset>
+  <fieldset id="aparelho"><legend>Tela</legend></fieldset>
+  <label>Tema <select id="tema"></select></label>
+  <button id="esc" type="button">Apertar Esc</button>
+  <output id="dica"></output>
+</div>
+<main class="palco"><div class="tela" id="tela"></div></main>
+
+<script>
+const ICONS = {"play":["M7 4v16l13 -8l-13 -8"],"save":["M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2","M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0","M14 4l0 4l-6 0l0 -4"],"load":["M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2"],"auto":["M12 8l0 4l2 2","M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5"],"invite":["M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0","M16 19h6","M19 16v6","M6 21v-2a4 4 0 0 1 4 -4h4"],"settings":["M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065","M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"],"tour":["M22 9l-10 -4l-10 4l10 4l10 -4v6","M6 10.6v5.4a6 3 0 0 0 12 0v-5.4"],"keys":["M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8","M6 10l0 .01","M10 10l0 .01","M14 10l0 .01","M18 10l0 .01","M6 14l0 .01","M18 14l0 .01","M10 14l4 .01"],"about":["M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0","M12 9h.01","M11 12h1v4h1"],"leave":["M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2","M9 12h12l-3 -3","M18 15l3 -3"],"back":["M5 12l14 0","M5 12l6 6","M5 12l6 -6"],"next":["M9 6l6 6l-6 6"],"down":["M6 9l6 6l6 -6"],"menu":["M4 6l16 0","M4 12l16 0","M4 18l16 0"],"close":["M18 6l-12 12","M6 6l12 12"],"clear":["M3 21v-4a4 4 0 1 1 4 4h-4","M21 3a16 16 0 0 0 -12.8 10.2","M21 3a16 16 0 0 1 -10.2 12.8","M10.6 9a9 9 0 0 1 4.4 4.4"],"copy":["M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666","M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"],"device":["M3 5a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10","M7 20h10","M9 16v4","M15 16v4"],"table":["M3 21h4l13 -13a1.5 1.5 0 0 0 -4 -4l-13 13v4","M14.5 5.5l4 4","M12 8l-5 -5l-4 4l5 5","M7 8l-1.5 1.5","M16 12l5 5l-4 4l-5 -5","M16 17l-1.5 1.5"],"ai":["M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"],"ruler":["M17 3l4 4l-14 14l-4 -4l14 -14","M16 7l-1.5 -1.5","M13 10l-1.5 -1.5","M10 13l-1.5 -1.5","M7 16l-1.5 -1.5"],"pointer":["M7.904 17.563a1.2 1.2 0 0 0 2.228 .308l2.09 -3.093l4.907 4.907a1.067 1.067 0 0 0 1.509 0l1.047 -1.047a1.067 1.067 0 0 0 0 -1.509l-4.907 -4.907l3.113 -2.09a1.2 1.2 0 0 0 -.309 -2.228l-13.582 -3.904l3.904 13.563"],"journal":["M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-11a1 1 0 0 1 -1 -1v-14a1 1 0 0 1 1 -1m3 0v18","M13 8l2 0","M13 12l2 0"],"world":["M12 18.5l-3 -1.5l-6 3v-13l6 -3l6 3l6 -3v7.5","M9 4v13","M15 7v5.5","M21.121 20.121a3 3 0 1 0 -4.242 0c.418 .419 1.125 1.045 2.121 1.879c1.051 -.89 1.759 -1.516 2.121 -1.879","M19 18v.01"],"search":["M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0","M21 21l-6 -6"],"check":["M5 12l5 5l10 -10"]};
+const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name].map((path) => `<path d="${path}"/>`).join("")}</svg>`;
+const byId = (id) => document.getElementById(id);
+
+const VERSIONS = { hoje: "Hoje", a: "A: menu no meio", b: "B: janela única", c: "C: gaveta" };
+const ROLES = { gm: "Mestre", player: "Jogador" };
+const DEVICES = { pc: "Computador", phone: "Celular" };
+const THEMES = { forja: "Forja", astrolabio: "Astrolábio", biombo: "Biombo do mestre", grimorio: "Grimório" };
+const TOOLS = { move: ["pointer", "Mover"], ruler: ["ruler", "Régua"] };
+const ITEMS = {
+  save: ["save", "Salvar num arquivo"], load: ["load", "Carregar"], copies: ["auto", "Salvamentos automáticos"], match: ["save", "Partida"],
+  invite: ["invite", "Convidar jogadores"], settings: ["settings", "Configurações"], tours: ["tour", "Tutoriais"],
+  keys: ["keys", "Atalhos de teclado"], about: ["about", "Sobre"], leave: ["leave", "Sair da mesa"],
+};
+
+// `screen`: a tela aberta dentro do menu (A e B) ou por cima da mesa (C e Hoje). `open`: o menu.
+const state = { version: "a", role: "gm", device: "pc", theme: "forja", open: false, screen: null, tool: "move", picked: null, tab: "device", layout: "columns", savedAt: "21:30" };
+const gm = () => state.role === "gm";
+
+const row = (label, end) => `<li><span>${label}</span>${end}</li>`;
+const button = (action, label, extra = "") => `<button type="button" class="botao ${extra}" data-do="${action}">${label}</button>`;
+const choices = (name, options, current) =>
+  `<div class="radio" role="radiogroup">${Object.entries(options).map(([value, label]) => `<label><input type="radio" name="${name}" value="${value}" ${value === current ? "checked" : ""}>${label}</label>`).join("")}</div>`;
+const check = (label, on) => `<label class="marca"><input type="checkbox" ${on ? "checked" : ""}>${label}</label>`;
+
+const copiesList = () => `<ul class="lista">${[["Cripta do Rei Louco", "hoje, 21:30"], ["Cripta do Rei Louco", "hoje, 21:25"], ["Estrada do Norte", "sábado, 23:10"]]
+  .map(([scene, when]) => row(`${scene}<br><span class="apagado">${when}</span>`, button("open-copy", "Abrir"))).join("")}</ul>`;
+
+const SCREENS = {
+  match: () => `<h3>Salvar e carregar</h3>
+    <p class="apagado">O app salva sozinho a cada 5 minutos e ao fechar. Último: ${state.savedAt}.</p>
+    <div class="dupla">${button("save", icon("save") + "Salvar num arquivo")}${button("load", icon("load") + "Carregar")}</div>
+    <h3>Salvamentos automáticos</h3>${copiesList()}
+    <h3>Próxima batalha</h3>
+    <div class="linha"><span class="apagado">Prepara o campo para a próxima batalha</span>${button("clear", icon("clear") + "Limpar campo")}</div>`,
+  copies: () => `<p class="apagado">A mesa de agora é salva antes da troca.</p>${copiesList()}`,
+  invite: () => `<p class="apagado">Mande o endereço ou mostre o QR code. Os jogadores entram pelo navegador.</p>
+    <div class="endereco"><div class="qr" role="img" aria-label="QR code de exemplo"></div><div class="conteudo"><b>http://192.168.0.10:3000</b><span class="apagado">Para quem está na mesma rede (a sua casa).</span>${button("copy", icon("copy") + "Copiar")}</div></div>
+    <div class="linha"><span>Abrir como mestre em outro dispositivo</span>${button("copy", icon("copy") + "Copiar")}</div>`,
+  settings: () => `${gm() ? `<div class="abas">${Object.entries({ device: "Este dispositivo", table: "Mesa", ai: "Sua IA" }).map(([tab, label]) => `<button type="button" data-tab="${tab}" aria-pressed="${state.tab === tab}">${label}</button>`).join("")}</div>` : ""}
+    ${!gm() || state.tab === "device" ? `<h3>Tema</h3>${choices("tema-app", THEMES, state.theme)}
+      ${state.device === "pc" ? `<h3>Disposição da tela</h3>${choices("disposicao", { columns: "Colunas", open: "Mapa aberto" }, state.layout)}` : ""}
+      <h3>Tela</h3><div>${check("Animação dos dados", true)}${check("Menos efeitos", false)}${check("Mostrar fps", false)}</div>`
+      : state.tab === "table" ? `<h3>Vez em combate</h3><div>${check("Jogador só mexe na própria vez", true)}${check("Avisar quando a vez chegar", true)}</div><h3>O que os jogadores veem</h3><div>${check("Nome dos inimigos", true)}${check("Rolagens do mestre", false)}</div>`
+      : `<p>Ligue o seu programa de IA à mesa.</p><div>${button("copy", icon("copy") + "Copiar a configuração")}</div>`}`,
+  tours: () => `<p class="apagado">Trilhas curtas, cada uma por si.</p><ul class="lista">${(gm() ? ["Primeiro combate", "Montar o mapa", "Névoa e luz"] : ["Entrar e jogar", "A sua ficha"]).map((name) => row(name, button("tour", "Começar"))).join("")}</ul>`,
+  keys: () => `<ul class="lista">${[["Abrir ou fechar este menu", "Esc"], ["Mover", "V"], ["Régua", "R"], ["Busca", "Ctrl + K"], ["Próximo turno", "N"], ["Lista de atalhos", "?"]].map(([label, key]) => row(label, `<kbd>${key}</kbd>`)).join("")}</ul>`,
+  about: () => `<p><b>Jamal's Tabletop</b>, versão 0.30.0</p><p>Mesa virtual para combates de RPG: o mestre roda no computador dele e os jogadores entram pelo navegador.</p><p class="apagado">O app é um registro, não um motor de regras: não calcula dano, acerto nem movimento.</p>`,
+};
+
+const item = (id, end = "", extra = "botao") => {
+  const [name, label] = ITEMS[id];
+  return `<button type="button" class="${extra} item ${id === "leave" ? "sai" : ""}" data-item="${id}">${icon(name)}${label}${end}</button>`;
+};
+const saved = () => `<span class="fim">${state.savedAt}</span>`;
+const keepsGoing = () => (gm() ? "A mesa continua para os outros." : "É a vez do Thorin. A mesa continua.");
+
+const MENUS = {
+  a: () => state.screen
+    ? `<div class="veu"><section class="placa meio dentro entra" role="dialog" aria-modal="true" aria-label="${ITEMS[state.screen][1]}"><div class="volta"><button type="button" class="icone" data-do="back" aria-label="Voltar ao menu">${icon("back")}</button><h2>${ITEMS[state.screen][1]}</h2></div><div class="conteudo">${SCREENS[state.screen]()}</div></section></div>`
+    : `<div class="veu"><section class="placa meio entra" role="dialog" aria-modal="true" aria-label="Menu do jogo"><h2>Jamal's Tabletop</h2>${button("close", icon("play") + "Continuar", "forte")}
+      ${gm() ? `<div class="dupla">${button("save", icon("save") + "Salvar")}${button("load", icon("load") + "Carregar")}</div>${item("copies", saved())}${item("invite")}` : ""}
+      ${item("settings")}${item("tours")}${state.device === "pc" ? item("keys") : ""}${item("about", '<span class="fim">v0.30.0</span>')}${item("leave")}<p class="apagado rodape">${keepsGoing()}</p></section></div>`,
+  b: () => {
+    const listed = [...(gm() ? ["match", "invite"] : []), "settings", "tours", ...(state.device === "pc" ? ["keys"] : []), "about"];
+    const shown = state.screen ?? listed[0];
+    return `<div class="veu"><section class="placa janela entra ${state.screen ? "" : "na-lista"}" role="dialog" aria-modal="true" aria-label="Menu do jogo"><header>${state.screen ? `<button type="button" class="icone so-celular" data-do="back" aria-label="Voltar à lista">${icon("back")}</button>` : ""}<h2>${state.device === "phone" && state.screen ? ITEMS[shown][1] : "Jamal's Tabletop"}</h2>${button("close", icon("play") + "Continuar", "forte")}</header>
+      <nav class="trilho" aria-label="Menu do jogo">${listed.map((id) => `<button type="button" data-item="${id}" ${id === shown ? 'aria-current="page"' : ""}>${icon(ITEMS[id][0])}${ITEMS[id][1]}</button>`).join("")}<button type="button" class="sai" data-item="leave">${icon("leave")}Sair da mesa</button></nav>
+      <div class="conteudo">${SCREENS[shown]()}</div></section></div>`;
+  },
+  c: () => `<section class="placa gaveta entra" role="dialog" aria-label="Menu do jogo">${button("close", icon("play") + "Continuar", "forte")}
+    ${gm() ? `<h3>Partida</h3>${["save", "load", "copies", "invite"].map((id) => item(id, id === "copies" ? saved() : "", "")).join("")}` : ""}
+    <h3>Ajustes e ajuda</h3>${["settings", "tours", ...(state.device === "pc" ? ["keys"] : []), "about"].map((id) => item(id, "", "")).join("")}${item("leave", "", "")}</section>`,
+  hoje: () => `<div class="placa suspenso entra" role="menu">${[...(gm() ? ["invite"] : []), "tours", ...(state.device === "pc" ? ["keys"] : []), "about", "leave"].map((id) => `<button type="button" role="menuitem" data-item="${id}">${icon(ITEMS[id][0])}${id === "leave" ? "Sair" : ITEMS[id][1]}</button>`).join("")}</div>`,
+};
+
+const looseWindow = () => `<div class="veu"><section class="placa solta entra" role="dialog" aria-modal="true" aria-label="${ITEMS[state.screen][1]}"><div class="linha"><h2>${ITEMS[state.screen][1]}</h2><button type="button" class="icone" data-do="close" aria-label="Fechar">${icon("close")}</button></div><div class="conteudo">${SCREENS[state.screen]()}</div></section></div>`;
+const inside = () => state.version === "a" || state.version === "b";
+
+function table() {
+  const today = state.version === "hoje";
+  const phone = state.device === "phone";
+  // Em A e B o painel Sessão e a engrenagem saem da tela; em C os dois ficam.
+  const session = `<section class="placa"><div class="linha"><h3>Sessão</h3><span class="apagado">Salvo ${state.savedAt}</span></div><div class="dupla">${button("save", "Salvar")}${button("load", "Carregar")}</div>${button("copies", "Salvamentos automáticos")}<div class="linha"><span class="apagado">Próxima batalha</span>${button("clear", "Limpar campo")}</div></section>`;
+  return `<button type="button" class="mapa" data-do="map" aria-label="Mapa: soltar a seleção"></button>
+    <div class="barra topbar"><strong>Jamal's Tabletop</strong>
+      ${inside() ? "" : `<button type="button" class="icone" data-item="settings" aria-label="Configurações">${icon("settings")}</button>`}
+      ${phone ? `<button type="button" class="icone abre" data-do="menu" aria-label="Menu" aria-expanded="${state.open}">${icon("menu")}</button>` : `<button type="button" class="nome abre" data-do="menu" aria-label="Menu" aria-expanded="${state.open}">${gm() ? "Jorge" : "Lia"} <small>${ROLES[state.role]}</small>${icon(today ? "down" : "menu")}</button>`}</div>
+    <div class="lado"><section class="placa"><h3>Iniciativa</h3><ul class="lista">${row("Thorin", "22")}${row("Goblin", "19")}${row("Lia", "14")}</ul></section>${gm() && !inside() ? session : ""}</div>
+    <div class="ferramentas map-toolbar">${Object.entries(TOOLS).map(([id, [name, label]]) => `<button type="button" data-tool="${id}" aria-pressed="${state.tool === id}">${icon(name)}${label}</button>`).join("")}</div>
+    <button type="button" class="token" data-token="Thorin" aria-pressed="${state.picked === "Thorin"}">TH</button><button type="button" class="token dois" data-token="Goblin" aria-pressed="${state.picked === "Goblin"}">G1</button>`;
+}
+
+const screen = byId("tela");
+let last = "";
+function render() {
+  document.documentElement.dataset.theme = state.theme;
+  screen.classList.toggle("celular", state.device === "phone");
+  const over = state.open ? MENUS[state.version]() : state.screen && !inside() ? looseWindow() : "";
+  screen.innerHTML = table() + over;
+  // O que está por cima prende o foco; a gaveta (C) e o menu de hoje deixam a mesa viva.
+  const veil = screen.querySelector(".veu");
+  if (veil) for (const part of screen.children) part.inert = part !== veil;
+  const place = `${state.version}${state.open}${state.screen}`;
+  if (place === last) screen.querySelectorAll(".entra").forEach((part) => part.classList.remove("entra"));
+  else if (over) (screen.querySelector('[aria-current="page"]') ?? screen.querySelector('[role="dialog"] button, [role="menu"] button'))?.focus({ preventScroll: true });
+  else if (last.includes("true") || veilWasOpen) screen.querySelector(".abre").focus({ preventScroll: true });
+  veilWasOpen = !!over;
+  last = place;
+  pickers();
+}
+let veilWasOpen = false;
+
+function pickers() {
+  const fill = (id, options, current, set) => {
+    const box = byId(id);
+    box.querySelectorAll("button").forEach((old) => old.remove());
+    for (const [value, label] of Object.entries(options)) {
+      const choice = document.createElement("button");
+      Object.assign(choice, { type: "button", textContent: label, disabled: id === "papel" && state.device === "phone" && value === "gm", onclick: () => (set(value), reset()) });
+      choice.setAttribute("aria-pressed", value === current);
+      box.append(choice);
+    }
+  };
+  fill("versao", VERSIONS, state.version, (value) => (state.version = value));
+  fill("papel", ROLES, state.role, (value) => (state.role = value));
+  fill("aparelho", DEVICES, state.device, (value) => { state.device = value; if (value === "phone") state.role = "player"; });
+  byId("tema").value = state.theme;
+}
+function reset() {
+  Object.assign(state, { open: false, screen: null, tool: "move", picked: null, tab: "device" });
+  hint(state.version === "hoje" ? "Hoje o Esc só cancela. O menu fica no nome, e o resto no painel Sessão e na engrenagem." : "Aperte Esc ou clique no nome. Pegue a Régua ou um token antes para ver o Esc cancelar primeiro.");
+  render();
+}
+const hint = (text) => (byId("dica").textContent = text);
+
+let timer;
+function notify(text) {
+  screen.querySelector(".aviso")?.remove();
+  screen.insertAdjacentHTML("beforeend", `<div class="aviso" role="status">${text}</div>`);
+  clearTimeout(timer);
+  timer = setTimeout(() => screen.querySelector(".aviso")?.remove(), 2600);
+}
+
+function escape() {
+  if (state.open && state.version === "a" && state.screen) { state.screen = null; hint("Esc voltou para a lista. De novo: fecha o menu."); }
+  else if (state.open || state.screen) { Object.assign(state, { open: false, screen: null }); hint("Esc fechou o que estava aberto."); }
+  else if (state.tool !== "move") { state.tool = "move"; hint("Esc largou a Régua. O menu não abriu."); }
+  else if (state.picked) { hint(`Esc soltou ${state.picked}. O menu não abriu.`); state.picked = null; }
+  else if (state.version === "hoje") hint("Nada para cancelar: hoje o Esc não faz nada aqui.");
+  else { state.open = true; hint("Nada para cancelar: o Esc abriu o menu."); }
+  render();
+}
+
+const ACTIONS = {
+  menu: () => { state.open = !state.open; state.screen = null; },
+  close: () => Object.assign(state, { open: false, screen: null }),
+  back: () => (state.screen = null),
+  map: () => { state.picked = null; if (!inside()) state.open = false; },
+  copies: () => (state.screen = "copies"),
+  save: () => { state.savedAt = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); return "Sessão salva em cripta-do-rei-louco.json"; },
+  load: () => "No app, abre a escolha do arquivo.",
+  clear: () => "No app, abre a janela Limpar campo.",
+  copy: () => "Copiado (só no protótipo)",
+  tour: () => { Object.assign(state, { open: false, screen: null }); return "No app, o tutorial começa na mesa."; },
+  "open-copy": () => "No app, troca para essa mesa, depois de salvar a de agora.",
+};
+function pickItem(id) {
+  if (id === "save" || id === "load") return ACTIONS[id]();
+  if (id === "leave") { Object.assign(state, { open: false, screen: null }); return "No app, volta para a tela de entrada."; }
+  state.screen = id;
+  if (!inside()) state.open = false;
+}
+
+screen.addEventListener("click", (event) => {
+  const target = event.target.closest("button");
+  if (!target) return;
+  const { do: action, item: id, tool, token, tab } = target.dataset;
+  let message;
+  if (action) message = ACTIONS[action]();
+  else if (id) message = pickItem(id);
+  else if (tool) state.tool = tool;
+  else if (token) state.picked = state.picked === token ? null : token;
+  else if (tab) state.tab = tab;
+  const again = ["do", "item", "tool", "token", "tab"].map((key) => target.dataset[key] && `[data-${key}="${target.dataset[key]}"]`).find(Boolean);
+  const before = last;
+  render();
+  if (before === last) screen.querySelector(`[role="dialog"] ${again}`)?.focus() ?? screen.querySelector(again)?.focus();
+  if (message) notify(message);
+});
+screen.addEventListener("change", ({ target }) => {
+  if (target.name === "tema-app") state.theme = target.value;
+  else if (target.name === "disposicao") state.layout = target.value;
+  else return;
+  render();
+  screen.querySelector(`input[value="${target.value}"]`).focus();
+});
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape") return event.preventDefault(), escape();
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  const list = document.activeElement.closest?.(".meio:not(.dentro), .trilho, .gaveta, .suspenso");
+  if (!list) return;
+  const buttons = [...list.querySelectorAll("button")];
+  event.preventDefault();
+  buttons.at((buttons.indexOf(document.activeElement) + (event.key === "ArrowDown" ? 1 : -1)) % buttons.length).focus();
+});
+byId("esc").onclick = escape;
+byId("tema").innerHTML = Object.entries(THEMES).map(([id, label]) => `<option value="${id}">${label}</option>`).join("");
+byId("tema").onchange = ({ target }) => { state.theme = target.value; render(); };
+// ?v=b&quem=player&tela=phone&tema=biombo&menu=1 abre direto numa situação
+const asked = new URLSearchParams(location.search);
+const ask = (key, options, field) => asked.get(key) in options && (state[field] = asked.get(key));
+ask("v", VERSIONS, "version"); ask("quem", ROLES, "role"); ask("tela", DEVICES, "device"); ask("tema", THEMES, "theme");
+if (state.device === "phone") state.role = "player";
+reset();
+if (asked.has("menu")) { state.open = true; state.screen = ITEMS[asked.get("menu")] ? asked.get("menu") : null; render(); }
+</script>
+</body>
+</html>

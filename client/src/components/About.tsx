@@ -1,5 +1,4 @@
-import { Anchor, Divider, Group, Modal, Stack, Table, Text, Title } from "@mantine/core";
-import { memo } from "react";
+import { Anchor, Divider, Group, Stack, Table, Text, Title } from "@mantine/core";
 import { APP_IDENTITY } from "@rpg/shared";
 import { useT, type MessageKey } from "../i18n";
 import { Logo } from "./Logo";
@@ -39,64 +38,61 @@ const CREDITS: { name: string; url: string; license: string; use: MessageKey }[]
   { name: "MedievalSharp (Wojciech Kalinowski)", url: "https://fonts.google.com/specimen/MedievalSharp", license: "SIL OFL 1.1", use: "about.use.logo" },
 ];
 
-/** Janela "Sobre": versão, autor, o que o app é, créditos e licenças de terceiros. */
-/** Em `memo`: fechada, não redesenha a cada envio do servidor. */
-export const AboutModal = memo(function AboutModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+/** Tela "Sobre", no menu do jogo: versão, autor, o que o app é, créditos e licenças de terceiros. */
+export function AboutBody() {
   const t = useT();
   return (
-    <Modal opened={opened} onClose={onClose} size="lg" centered title={t("about.title")}>
-      <Stack gap="md">
-        <Group gap="sm" wrap="nowrap">
-          <Logo size={40} />
-          <div>
-            <Title order={3} c="bronze.4">
-              Jamal's Tabletop
-            </Title>
-            <Text size="sm" c="dimmed">
-              {t("about.version", { version: APP_IDENTITY.versionLabel })} · {t("about.author", { name: "Jorge Mombach" })}
-            </Text>
-          </div>
-        </Group>
-        <Text size="sm">{t("about.what")}</Text>
-        <Text size="sm" c="dimmed">
-          {t("about.rules")}
-        </Text>
+    <Stack gap="md">
+      <Group gap="sm" wrap="nowrap">
+        <Logo size={40} />
+        <div>
+          <Title order={3} c="bronze.4">
+            Jamal's Tabletop
+          </Title>
+          <Text size="sm" c="dimmed">
+            {t("about.version", { version: APP_IDENTITY.versionLabel })} · {t("about.author", { name: "Jorge Mombach" })}
+          </Text>
+        </div>
+      </Group>
+      <Text size="sm">{t("about.what")}</Text>
+      <Text size="sm" c="dimmed">
+        {t("about.rules")}
+      </Text>
 
-        <Divider label={t("about.credits")} labelPosition="left" />
-        <Table.ScrollContainer minWidth={280}>
-          <Table verticalSpacing={4} fz="sm">
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>{t("about.colName")}</Table.Th>
-                <Table.Th>{t("about.colUse")}</Table.Th>
-                <Table.Th>{t("about.colLicense")}</Table.Th>
+      <Divider label={t("about.credits")} labelPosition="left" />
+      <Table.ScrollContainer minWidth={280}>
+        <Table verticalSpacing={4} fz="sm">
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{t("about.colName")}</Table.Th>
+              <Table.Th>{t("about.colUse")}</Table.Th>
+              <Table.Th>{t("about.colLicense")}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {CREDITS.map((c) => (
+              <Table.Tr key={c.name}>
+                <Table.Td>
+                  <Anchor href={c.url} target="_blank" rel="noreferrer" size="sm">
+                    {c.name}
+                  </Anchor>
+                </Table.Td>
+                <Table.Td>{t(c.use)}</Table.Td>
+                <Table.Td style={{ whiteSpace: "nowrap" }}>{c.license}</Table.Td>
               </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {CREDITS.map((c) => (
-                <Table.Tr key={c.name}>
-                  <Table.Td>
-                    <Anchor href={c.url} target="_blank" rel="noreferrer" size="sm">
-                      {c.name}
-                    </Anchor>
-                  </Table.Td>
-                  <Table.Td>{t(c.use)}</Table.Td>
-                  <Table.Td style={{ whiteSpace: "nowrap" }}>{c.license}</Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-        <Text size="xs" c="dimmed">
-          {t("about.srdNotice")}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t("about.sounds")}
-        </Text>
-        <Text size="xs" c="dimmed">
-          {t("about.trademark")}
-        </Text>
-      </Stack>
-    </Modal>
+            ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+      <Text size="xs" c="dimmed">
+        {t("about.srdNotice")}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {t("about.sounds")}
+      </Text>
+      <Text size="xs" c="dimmed">
+        {t("about.trademark")}
+      </Text>
+    </Stack>
   );
-});
+}

@@ -1,5 +1,4 @@
-import { Button, Group, Menu, Paper, Progress, Text } from "@mantine/core";
-import { IconDownload } from "@tabler/icons-react";
+import { Button, Group, Paper, Progress, Text } from "@mantine/core";
 import { useEffect } from "react";
 import { create } from "zustand";
 import { identityOf } from "@rpg/shared";
@@ -79,7 +78,7 @@ export function VersionOffer() {
   const t = useT();
   const { found, dismissed, update, hidden } = useNewVersion();
   const inCombat = useApp((app) => app.state?.battle.combat.active ?? false);
-  const tourBusy = useTour((tour) => !tour.offered.includes("gm") || tour.trailId !== null || tour.listOpen);
+  const tourBusy = useTour((tour) => !tour.offered.includes("gm") || tour.trailId !== null);
   useEffect(() => {
     void desktop?.findNewVersion().then((version) => useNewVersion.setState({ found: version }));
   }, []);
@@ -146,8 +145,8 @@ function UpdateProgress({ version }: { version: string }) {
   );
 }
 
-/** O mesmo aviso no menu do nome: continua ali depois do *Agora não*, e mostra como vai a atualização. */
-export function VersionMenuItem() {
+/** O mesmo aviso no menu do jogo: continua ali depois do *Agora não*, e mostra como vai a atualização. */
+export function useVersionNotice(): { label: string; run: () => void } | null {
   const t = useT();
   const { found, update, percent } = useNewVersion();
   if (!found) return null;
@@ -157,10 +156,6 @@ export function VersionMenuItem() {
     downloading: t("version.downloading", { version, percent }),
     ready: t("version.readyShort", { version }),
   }[update];
-  const act = () => (found.installsOnClose && update === "none" ? void updateOnClose(found) : openOutside(found.notesUrl));
-  return (
-    <Menu.Item color="bronze" leftSection={<IconDownload size={14} />} onClick={act}>
-      {label}
-    </Menu.Item>
-  );
+  const run = () => (found.installsOnClose && update === "none" ? void updateOnClose(found) : openOutside(found.notesUrl));
+  return { label, run };
 }

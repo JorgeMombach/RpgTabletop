@@ -1,23 +1,9 @@
-import {
-  ActionIcon,
-  Button,
-  Checkbox,
-  Modal,
-  NumberInput,
-  Radio,
-  SegmentedControl,
-  Select,
-  SimpleGrid,
-  Slider,
-  Stack,
-  Switch,
-  Text,
-  Tooltip,
-} from "@mantine/core";
-import { IconGauge, IconSettings } from "@tabler/icons-react";
+import { Button, Checkbox, NumberInput, Radio, SegmentedControl, Select, SimpleGrid, Slider, Stack, Switch, Text } from "@mantine/core";
+import { IconGauge } from "@tabler/icons-react";
 import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { act } from "../actions";
+import { openGameMenu } from "../gameMenu";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
 import { useMobileLayout } from "../layout";
@@ -40,38 +26,24 @@ const SEEN_RULES: (keyof TableRules)[] = ["hideFoeHits", "hideFoeInitiative", "d
 const OUTSIDE: readonly OutsideRolls[] = ["free", "request", "locked"];
 
 /**
- * Configurações (depois da 2.11): a engrenagem no topo junta as opções que estavam espalhadas. "Mesa" (só o
+ * Configurações (depois da 2.11): uma tela do menu do jogo junta as opções que estavam espalhadas. "Mesa" (só o
  * mestre) vale para todos e vai no arquivo de sessão; "Este dispositivo" vale só para quem mexe, neste navegador.
  * Os atalhos de sempre (idioma e volume no topo, efeitos na barra do mapa, animação no log) continuam onde estão.
  */
 
-/** Janela de Configurações aberta, fora do componente para a busca Ctrl+K abrir (B-32). */
-export const useSettingsOpen = create<{ open: boolean; tab: SettingsTab | null }>(() => ({ open: false, tab: null }));
-/** `tab`: em qual parte abrir; sem ela, a primeira de quem pede. */
-export const openSettings = (tab: SettingsTab | null = null) => useSettingsOpen.setState({ open: true, tab });
-const closeSettings = () => useSettingsOpen.setState({ open: false });
-
-export function SettingsButton({ state, size = "lg" }: { state: ClientState; size?: "md" | "lg" }) {
-  const t = useT();
-  const open = useSettingsOpen((s) => s.open);
-  return (
-    <>
-      <Tooltip label={t(state.self.role === "gm" ? "settings.tip" : "settings.tipPlayer")}>
-        <ActionIcon variant="subtle" color="gray" size={size} aria-label={t("settings.title")} onClick={() => openSettings()}>
-          <IconSettings size={18} />
-        </ActionIcon>
-      </Tooltip>
-      <Modal opened={open} onClose={closeSettings} title={t("settings.title")} size="md">
-        <SettingsBody state={state} onClose={closeSettings} />
-      </Modal>
-    </>
-  );
+/** A parte aberta, fora do componente para a busca Ctrl+K escolher (B-32). */
+const useSettingsTab = create<{ tab: SettingsTab | null }>(() => ({ tab: null }));
+/** Abre o menu do jogo nas Configurações. `tab`: em qual parte; sem ela, a primeira de quem pede. */
+export function openSettings(tab: SettingsTab | null = null) {
+  useSettingsTab.setState({ tab });
+  openGameMenu("settings");
 }
 
-function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => void }) {
+/** A tela de Configurações, dentro do menu do jogo. */
+export function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => void }) {
   const t = useT();
   const gm = state.self.role === "gm";
-  const asked = useSettingsOpen((s) => s.tab);
+  const asked = useSettingsTab((settings) => settings.tab);
   // A parte escolhida fica na store: trocar a disposição da tela monta a janela de novo, e ela tem que voltar no mesmo lugar.
   const tab: SettingsTab = gm ? (asked ?? "table") : "device";
   return (
@@ -85,7 +57,7 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
             { value: "ai", label: t("settings.ai") },
           ]}
           value={tab}
-          onChange={(v) => useSettingsOpen.setState({ tab: v as SettingsTab })}
+          onChange={(v) => useSettingsTab.setState({ tab: v as SettingsTab })}
           aria-label={t("settings.title")}
         />
       )}
