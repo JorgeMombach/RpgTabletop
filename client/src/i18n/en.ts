@@ -1392,7 +1392,7 @@ export const en: Partial<Messages> = {
 
   "tour.offerTitle": "First time here?",
   "tour.offerText":
-    "There is a short tutorial (≈ {n} min) that shows where everything is. You'll find it under Tutorials, in the menu with your name at the top.",
+    "There is a short tutorial (≈ {n} min) that shows where everything is. You'll find it under Tutorials, in the game menu, in the top corner.",
   "tour.offerStart": "Start",
   "tour.offerLater": "Not now",
   "tour.setupFirst": "First time?",
@@ -1560,7 +1560,6 @@ export const en: Partial<Messages> = {
   "rules.hideFoeInitiative": "Hide enemy initiative",
   "rules.hideFoeInitiativeHint": "Players see the order, but not the number or the d20 of mobs and NPCs. Allies' still show; you see everything.",
   "settings.title": "Settings",
-  "settings.tipPlayer": "Settings: language, volume and this device",
   "settings.table": "Table",
   "settings.device": "This device",
   "settings.ai": "Your AI",
@@ -2839,7 +2838,6 @@ export const en: Partial<Messages> = {
   "mobile.tab.dice": "Dice",
   "mobile.tab.combat": "Combat",
   "mobile.sections": "Sections",
-  "mobile.menu": "Menu",
   "menu.title": "Game menu",
   "menu.continue": "Continue",
   "menu.back": "Back to the menu",

@@ -1,15 +1,16 @@
-// Menu do jogo (B-110): o que se abre com Esc ou pelo nome, no topo. Aqui ficam o estado e as regras; a tela é o
+// Menu do jogo (B-110): o que se abre com Esc, pelo nome no topo ou pelo ☰ do celular. Aqui ficam o estado e as regras; a tela é o
 // components/GameMenu.tsx.
+import type { ClientState } from "@rpg/shared";
 import { create } from "zustand";
 
 /** As telas que abrem dentro do menu, no lugar da lista. */
 export type MenuScreen = "copies" | "invite" | "settings" | "tours" | "keys" | "about";
-export type MenuItem = MenuScreen | "continue" | "save" | "load" | "leave";
+export type MenuItem = MenuScreen | "continue" | "save" | "load" | "world" | "desktop" | "leave";
 
 interface GameMenuState {
   open: boolean;
   screen: MenuScreen | null;
-  /** Foi direto para a tela (engrenagem, `?`, busca), sem passar pela lista: o Esc fecha em vez de voltar. */
+  /** Foi direto para a tela (`?`, busca, *Convidar*), sem passar pela lista: o Esc fecha em vez de voltar. */
   direct: boolean;
 }
 
@@ -48,19 +49,38 @@ export function escapeStep({ aiming, tool, waitingClick, selected }: EscapeScene
   return selected ? "selection" : "menu";
 }
 
-/** Os itens de quem abre, na ordem da tela. `app`: app do mestre; `host`: há endereço de convite; `tours`: há trilha para o papel. */
-export function menuItems({ gm, app, host, tours, mobile }: Record<"gm" | "app" | "host" | "tours" | "mobile", boolean>): MenuItem[] {
+/** Os itens de quem abre, na ordem da tela. `app`: app do mestre; `host`: há endereço de convite; `tours`: há trilha para o papel; `world`: há mapa do mundo para ver (no computador, ele tem botão no topo). */
+export function menuItems({ gm, app, host, tours, world, mobile }: Record<"gm" | "app" | "host" | "tours" | "world" | "mobile", boolean>): MenuItem[] {
   const shown: [MenuItem, boolean][] = [
     ["continue", true],
     ["save", gm],
     ["load", gm],
     ["copies", gm && app],
     ["invite", gm && host],
+    ["world", mobile && world],
     ["settings", true],
     ["tours", tours],
     ["keys", !mobile],
+    ["desktop", mobile],
     ["about", true],
     ["leave", true],
   ];
   return shown.filter(([, visible]) => visible).map(([item]) => item);
+}
+
+/**
+ * O menu só redesenha quando muda o que ele mostra: quem abre, convite, mapa do mundo, regras da mesa, rolagens e tempos.
+ * Item novo que dependa do estado da mesa entra aqui, senão a tela fica velha.
+ */
+export function sameMenu({ state: before }: { state: ClientState }, { state: after }: { state: ClientState }): boolean {
+  return (
+    before.self.role === after.self.role &&
+    before.self.name === after.self.name &&
+    before.host === after.host &&
+    before.worlds.length === after.worlds.length &&
+    before.rules === after.rules &&
+    before.battle.rolls.outside === after.battle.rolls.outside &&
+    before.lootSeconds === after.lootSeconds &&
+    before.turnSeconds === after.turnSeconds
+  );
 }

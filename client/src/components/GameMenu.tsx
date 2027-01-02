@@ -1,6 +1,7 @@
 import { ActionIcon, Button, FileButton, Group, Modal, Stack, Text, Tooltip } from "@mantine/core";
 import {
   IconArrowLeft,
+  IconDeviceDesktop,
   IconDeviceFloppy,
   IconDownload,
   IconFolderOpen,
@@ -12,6 +13,7 @@ import {
   IconSchool,
   IconSettings,
   IconUserPlus,
+  IconWorld,
 } from "@tabler/icons-react";
 import { APP_VERSION, type ClientState } from "@rpg/shared";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -20,6 +22,7 @@ import { saveAndTell } from "../commands";
 import { useQuestionOpen } from "../confirm";
 import { backToMenu, closeGameMenu, escapeGameMenu, menuItems, openGameMenu, useGameMenu, type MenuItem, type MenuScreen } from "../gameMenu";
 import { useLang, useT, type MessageKey } from "../i18n";
+import { setLayoutChoice } from "../layout";
 import { loadAndTell } from "../loadSession";
 import { leave } from "../session";
 import { desktop, isUnsaved } from "../sessionFile";
@@ -33,6 +36,7 @@ import { InviteBody } from "./Invite";
 import { openSettings, SettingsBody } from "./Settings";
 import { ShortcutsList } from "./Shortcuts";
 import { useVersionNotice } from "./VersionOffer";
+import { openWorldMap } from "./worldMapStore";
 
 const SCREEN_TITLE: Record<MenuScreen, MessageKey> = {
   copies: "copies.title",
@@ -47,7 +51,7 @@ const LIST_WIDTH = 372;
 /** A lista de atalhos tem duas colunas; o resto é texto e campos. */
 const screenWidth = (screen: MenuScreen) => (screen === "keys" ? 760 : 600);
 
-/** Menu do jogo (B-110): abre com Esc ou pelo nome, no topo; cada tela toma o lugar da lista. Estado em gameMenu.ts. */
+/** Menu do jogo (B-110): abre com Esc, pelo nome no topo ou pelo ☰ do celular; cada tela toma o lugar da lista. Estado em gameMenu.ts. */
 export function GameMenu({ state, mobile = false }: { state: ClientState; mobile?: boolean }) {
   const t = useT();
   const { open, screen } = useGameMenu(useShallow((menu) => ({ open: menu.open, screen: menu.screen })));
@@ -148,7 +152,7 @@ function MenuList({ state, mobile }: { state: ClientState; mobile: boolean }) {
   const t = useT();
   const gm = state.self.role === "gm";
   const tours = trailsFor(gm ? "gm" : "player").length > 0;
-  const items = menuItems({ gm, app: !!desktop, host: !!state.host, tours, mobile });
+  const items = menuItems({ gm, app: !!desktop, host: !!state.host, tours, world: state.worlds.length > 0, mobile });
   const savedAt = useApp(({ savedAt: when }) => when);
   const savedTime = savedAt?.toLocaleTimeString(useLang.getState().lang, { hour: "2-digit", minute: "2-digit" });
 
@@ -161,6 +165,30 @@ function MenuList({ state, mobile }: { state: ClientState; mobile: boolean }) {
     invite: (
       <MenuRow item="invite" icon={<IconUserPlus size={18} />} onClick={() => openGameMenu("invite")}>
         {t("invite.title")}
+      </MenuRow>
+    ),
+    world: (
+      <MenuRow
+        item="world"
+        icon={<IconWorld size={18} />}
+        onClick={() => {
+          closeGameMenu();
+          openWorldMap();
+        }}
+      >
+        {t("worldMap.title")}
+      </MenuRow>
+    ),
+    desktop: (
+      <MenuRow
+        item="desktop"
+        icon={<IconDeviceDesktop size={18} />}
+        onClick={() => {
+          closeGameMenu();
+          setLayoutChoice("desktop");
+        }}
+      >
+        {t("mobile.desktopLayout")}
       </MenuRow>
     ),
     settings: (
@@ -202,6 +230,12 @@ function MenuList({ state, mobile }: { state: ClientState; mobile: boolean }) {
   };
   return (
     <Stack gap="xs" onKeyDown={walkWithArrows}>
+      {/* No computador, o nome está no topo. */}
+      {mobile && (
+        <Text size="sm" c="dimmed" ta="center" truncate>
+          {state.self.name} · {t("common.player")}
+        </Text>
+      )}
       <Button size="md" leftSection={<IconPlayerPlay size={18} />} data-autofocus onClick={closeGameMenu}>
         {t("menu.continue")}
       </Button>

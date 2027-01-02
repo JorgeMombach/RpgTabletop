@@ -4,7 +4,7 @@ import { groupName, panelPropsIgnoring, type ClientState } from "@rpg/shared";
 import { memo, type ReactNode } from "react";
 import { currentGroup } from "../format";
 import { setLayoutChoice, useSmallScreen } from "../layout";
-import { openGameMenu, useGameMenu } from "../gameMenu";
+import { sameMenu, openGameMenu, useGameMenu } from "../gameMenu";
 import { useT } from "../i18n";
 import { desktop } from "../sessionFile";
 import { useApp } from "../store";
@@ -94,20 +94,6 @@ export const Memo = {
   JoinFightBanner: memo(JoinFightBanner, IGNORING_LOG_AND_SKY),
   TurnStatus: memo(TurnStatus, IGNORING_LOG),
 };
-
-/** Menu do jogo: só redesenha quando muda o que ele mostra (papel, convite, regras da mesa, rolagens, tempos). */
-function sameMenu(before: { state: ClientState }, after: { state: ClientState }): boolean {
-  const a = before.state;
-  const b = after.state;
-  return (
-    a.self.role === b.self.role &&
-    a.host === b.host &&
-    a.rules === b.rules &&
-    a.battle.rolls.outside === b.battle.rolls.outside &&
-    a.lootSeconds === b.lootSeconds &&
-    a.turnSeconds === b.turnSeconds
-  );
-}
 
 /**
  * Cabeçalho e janelas fechadas: não dependem do envio do servidor (ou só de um pedaço dele). Em `memo`, para não

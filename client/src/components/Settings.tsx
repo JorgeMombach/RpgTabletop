@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Checkbox, NumberInput, Radio, SegmentedControl, Select, SimpleGrid, Slider, Stack, Switch, Text, Tooltip } from "@mantine/core";
-import { IconGauge, IconSettings } from "@tabler/icons-react";
+import { Button, Checkbox, NumberInput, Radio, SegmentedControl, Select, SimpleGrid, Slider, Stack, Switch, Text } from "@mantine/core";
+import { IconGauge } from "@tabler/icons-react";
 import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { act } from "../actions";
@@ -26,7 +26,7 @@ const SEEN_RULES: (keyof TableRules)[] = ["hideFoeHits", "hideFoeInitiative", "d
 const OUTSIDE: readonly OutsideRolls[] = ["free", "request", "locked"];
 
 /**
- * Configurações (depois da 2.11): a engrenagem no topo junta as opções que estavam espalhadas. "Mesa" (só o
+ * Configurações (depois da 2.11): uma tela do menu do jogo junta as opções que estavam espalhadas. "Mesa" (só o
  * mestre) vale para todos e vai no arquivo de sessão; "Este dispositivo" vale só para quem mexe, neste navegador.
  * Os atalhos de sempre (idioma e volume no topo, efeitos na barra do mapa, animação no log) continuam onde estão.
  */
@@ -37,18 +37,6 @@ const useSettingsTab = create<{ tab: SettingsTab | null }>(() => ({ tab: null })
 export function openSettings(tab: SettingsTab | null = null) {
   useSettingsTab.setState({ tab });
   openGameMenu("settings");
-}
-
-/** A engrenagem do celular; no computador, quem leva às Configurações é o menu do jogo. */
-export function SettingsButton() {
-  const t = useT();
-  return (
-    <Tooltip label={t("settings.tipPlayer")}>
-      <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("settings.title")} onClick={() => openSettings()}>
-        <IconSettings size={18} />
-      </ActionIcon>
-    </Tooltip>
-  );
 }
 
 /** A tela de Configurações, dentro do menu do jogo. */
