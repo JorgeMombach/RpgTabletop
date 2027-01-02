@@ -1,0 +1,23 @@
+# ADR-37 — Salvamento automático da mesa no app do mestre
+
+- **Status:** aceito pelo dono (B-73, 2027-01-01). Muda o [ADR-04](ADR-04-estado-em-memoria-sem-persistencia.md) e o [ADR-17](ADR-17-salvar-carregar-por-arquivo.md), que diziam que nada da partida era gravado sozinho.
+- **Contexto:** se o app ou o computador cai, perde-se tudo desde a última vez que o mestre salvou. A primeira versão desta decisão só cobria a queda; no mesmo dia o dono pediu que fosse como num jogo: salva sozinho, e salvar à mão é para guardar uma versão específica.
+- **Decisão:**
+  - O app do mestre salva a mesa a cada 5 minutos e ao fechar, só se algo mudou desde a última cópia (a contagem do [ADR-20](ADR-20-alteracoes-nao-salvas-contadas-no-servidor.md)), mesmo que o mestre já tenha salvado num arquivo: continuar tem que abrir o ponto mais novo.
+  - A cópia **conta como salva**. Fechar não pergunta mais se quer salvar; pergunta só se não conseguiu gravar. Com jogador na mesa, confirma antes de encerrar.
+  - Ao abrir, com a mesa intocada, o app oferece continuar da última. As outras ficam no painel *Sessão*. Abrir uma salva antes o que está na mesa.
+  - Ficam as 3 mais novas da mesa aberta e a última de cada uma das 4 mesas anteriores, para uma mesa nova não apagar a campanha. Abrir o app ou carregar outra sessão começa outra mesa.
+  - A cópia é um arquivo de sessão comum (ADR-17), sem token nem chave de mestre, na pasta `copias` dentro da pasta do app.
+  - Não toca nos arquivos do mestre. Abrir uma cópia é por dentro do app, sem passar pela conexão da página.
+  - O limite de 250 MB por arquivo de sessão (B-109) não vale para o salvamento automático: acima dele, a mesa continua sendo salva sozinha e abre pelo *Continuar*, mas *Salvar* num arquivo é recusado, com aviso. Perder a mesa seria pior que o arquivo grande.
+  - Só no app com janela. Linha de comando, `--server-only`, Docker e navegador seguem sem gravar nada.
+- **Alternativas:**
+  - Gravar por cima do arquivo do mestre: uma alteração errada apagaria o que ele guardou.
+  - Gravar pela página: dependeria de a janela estar de pé, e é ela que pode cair.
+  - Gravar no servidor para todos: o Docker não tem pasta garantida, e o servidor deixaria de ser só memória.
+- **Consequências:**
+  - Uma queda perde no máximo uns 5 minutos.
+  - Montar o texto segura o servidor por um instante: 49 ms com uma sessão de 66 MB, no notebook do dono. Gravar no disco é em segundo plano.
+  - Sessão pesada ocupa até 7 vezes o tamanho dela no disco.
+  - Não há mais *Sair sem salvar* no dia a dia: quem não quer o que fez abre um salvamento anterior.
+  - O que muda sem contar como alteração (ADR-20) não gera cópia sozinho.

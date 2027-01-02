@@ -1,6 +1,6 @@
 import { basename, resolve } from "node:path";
 import { APP_VERSION } from "@rpg/shared";
-import { createApp } from "./app";
+import { createApp, type RunningTable } from "./app";
 import type { Config } from "./config";
 import { listenWithFallback } from "./listen";
 import type { McpMemory } from "./mcp/memory";
@@ -13,6 +13,7 @@ export interface RunningServer {
   gmLink: string;
   /** Texto com endereços e instruções, para o console. */
   banner: string;
+  table: RunningTable;
   close: () => Promise<void>;
 }
 
@@ -76,5 +77,5 @@ export async function startServer(config: Config, clientDist?: string, mcpMemory
   ];
   if (config.dev) lines.push("  [dev] jogadores acessam pela porta 5173 do Vite", "");
 
-  return { port, local, gmLink, banner: lines.join("\n"), close: app.close };
+  return { port, local, gmLink, banner: lines.join("\n"), table: app.table, close: app.close };
 }

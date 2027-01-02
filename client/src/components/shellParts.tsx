@@ -6,9 +6,11 @@ import { currentGroup } from "../format";
 import { setLayoutChoice, useSmallScreen } from "../layout";
 import { leave } from "../session";
 import { useT } from "../i18n";
+import { desktop } from "../sessionFile";
 import { useApp } from "../store";
 import { AlliesPanel } from "./AlliesPanel";
 import { CloseGuard } from "./CloseGuard";
+import { ContinueTable } from "./ContinueTable";
 import { Logo } from "./Logo";
 import { ColumnResizer } from "./ColumnResizer";
 import { DiceOverlay } from "./DiceOverlay";
@@ -135,6 +137,7 @@ export const Chrome = {
   ColumnResizer: memo(ColumnResizer),
   DiceOverlay: memo(DiceOverlay),
   CloseGuard: memo(CloseGuard),
+  ContinueTable: memo(ContinueTable),
   PaletteShortcut: memo(PaletteShortcut),
   SheetImportModal: memo(SheetImportModal),
 };
@@ -242,6 +245,7 @@ export function ShellWindows({ state }: { state: ClientState }) {
   return (
     <>
       {gm && <Chrome.CloseGuard />}
+      {gm && desktop && <Chrome.ContinueTable />}
       <Shortcuts state={state} />
       <Chrome.PaletteShortcut />
       {logDetached && <FloatingLog />}

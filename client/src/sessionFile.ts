@@ -16,11 +16,25 @@ export interface NewVersion {
   installsOnClose?: boolean;
 }
 
+/** Um salvamento automático do app do mestre (`desktop/src/tableCopies.ts`). */
+export interface TableCopy {
+  name: string;
+  savedAt: string;
+  /** Cena em que a mesa estava; vazio = não se sabe. */
+  scene: string;
+  characters: string[];
+}
+
 /** Ponte do app do mestre (Electron, `desktop/src/preload.ts`); `undefined` no navegador. */
 export interface DesktopBridge {
   guardClose(onRequest: () => void): void;
   confirmClose(): void;
   saveSession(json: string, fileName: string): Promise<{ ok: boolean }>;
+  /** `null` = o salvamento automático falhou. */
+  onAutosave(onSaved: (savedAt: string | null) => void): void;
+  listCopies(): Promise<{ untouched: boolean; copies: TableCopy[] }>;
+  restoreCopy(name: string): Promise<ActionResult>;
+  saveCopy(): Promise<boolean>;
   openSoundsFolder(): void;
   focusBigScreen(): void;
   findNewVersion(): Promise<NewVersion | null>;

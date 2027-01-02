@@ -8,6 +8,14 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+### Adicionado
+
+- **Salvamento automático:** o app do mestre salva a mesa sozinho a cada 5 minutos e ao fechar. Ao abrir, *Continuar de onde parou?* traz a mesa de volta, inclusive depois de uma queda. Os salvamentos anteriores ficam em *Salvamentos automáticos*, no painel *Sessão*.
+
+### Alterado
+
+- **Fechar o app do mestre:** não pergunta mais se você quer salvar, porque já salva. Pergunta só se não conseguir, se houver jogador na mesa ou se uma atualização estiver baixando. O botão *Salvar* continua igual, para guardar uma versão sua ou levar a mesa para outro computador.
+
 ### Corrigido
 
 - **Mapa no *Preparar*:** o convite para o tutorial e o aviso de versão nova não cobrem mais os últimos botões da barra de construção.

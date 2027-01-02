@@ -15,6 +15,7 @@ import {
   type JoinResult,
   type ScreenJoinPayload,
   type ScreenJoinResult,
+  type SessionFile,
   type MapPoint,
   type Ruler,
   type ServerToClientEvents,
@@ -84,6 +85,19 @@ export interface AppOptions {
   devPhotos?: string;
   /** Conexão com a IA do mestre (ADR-29); sem ela, a porta padrão e desligada. */
   mcp?: McpSettings;
+}
+
+/** A mesa no ar, para quem a hospeda guardar cópias dela (B-73, `desktop/src/tableCopies.ts`). */
+export interface RunningTable {
+  /** Conta as alterações do que vai no arquivo; 0 = mesa em que ninguém mexeu. */
+  revision(): number;
+  /** Quantas sessões já foram carregadas: outro número, outra mesa. */
+  loads(): number;
+  exportSession(): SessionFile;
+  /** A mesa até essa alteração está guardada. */
+  markSaved(revision: number): void;
+  /** Troca a mesa pela do arquivo, com o mestre que está nela. */
+  restore(file: unknown): ActionResult;
 }
 
 /** Nome de foto aceito: letras, números, hífen e sublinhado (nada de caminho). */
@@ -376,18 +390,28 @@ export function createApp(opts: AppOptions) {
     return applyAction(store, player, name, payload);
   }
 
+  function markSaved(revision: number) {
+    // só sobe: um aviso atrasado de um arquivo mais velho não apaga alterações feitas depois dele
+    if (!Number.isInteger(revision) || revision > store.revision || revision <= store.savedRevision) return;
+    store.savedRevision = revision;
+    broadcast();
+  }
+
+  let loads = 0;
+
   /** Troca a mesa pela do arquivo e avisa a todos. Devolve os ids das cenas. */
   function loadSession(gm: ServerPlayer, file: unknown): ActionResult {
     try {
       importSession(store, gm, file);
-      // a mesa agora é a do arquivo: nada a salvar
-      store.revision++;
-      store.savedRevision = store.revision;
     } catch (err) {
       if (err instanceof ActionError) return failure(err);
       console.error("[session:import]", err);
       return { ok: false, error: "Arquivo inválido." };
     }
+    // a mesa agora é a do arquivo: nada a salvar
+    store.revision++;
+    store.savedRevision = store.revision;
+    loads++;
     broadcast();
     return { ok: true, ids: store.game.scenes.map((scene) => scene.id) };
   }
@@ -481,11 +505,7 @@ export function createApp(opts: AppOptions) {
       if (typeof ack !== "function") return;
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Só o mestre salva a sessão." });
-      // só sobe: um aviso atrasado de um arquivo mais velho não apaga alterações feitas depois dele
-      if (Number.isInteger(revision) && revision <= store.revision && revision > store.savedRevision) {
-        store.savedRevision = revision;
-        broadcast();
-      }
+      markSaved(revision);
       ack({ ok: true });
     });
 
@@ -706,7 +726,19 @@ export function createApp(opts: AppOptions) {
     });
   });
 
+  const table: RunningTable = {
+    revision: () => store.revision,
+    loads: () => loads,
+    exportSession: () => exportSession(store),
+    markSaved,
+    restore(file) {
+      const gm = [...store.players.values()].find((player) => player.role === "gm" && player.sockets.size > 0);
+      return gm ? loadSession(gm, file) : { ok: false, error: "Só o mestre carrega uma sessão." };
+    },
+  };
+
   return {
+    table,
     app,
     httpServer,
     io,
