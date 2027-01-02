@@ -1,0 +1,94 @@
+# Gera e testa o instalador do Windows (ADR-36). Reaproveitado pelo CD prod e pelo Instalador DEV.
+# Deixa no artefato "instalador" o .exe e o latest.yml, que é onde o app instalado vê se há versão nova.
+name: Instalador
+
+on:
+  workflow_call:
+    inputs:
+      dev:
+        description: App marcado como DEV, com versão de teste
+        type: boolean
+        default: false
+      retention-days:
+        description: Dias que o instalador fica disponível como artefato
+        type: number
+        default: 3
+    outputs:
+      version:
+        description: Versão gravada no app
+        value: ${{ jobs.build.outputs.version }}
+
+jobs:
+  build:
+    name: Gera e testa
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Versão de teste
+        if: inputs.dev
+        run: node scripts/versao.ts dev "$GITHUB_REF_NAME" "$GITHUB_RUN_NUMBER" "$GITHUB_SHA"
+
+      - id: version
+        name: Qual versão
+        run: node -p '"version=" + require("./package.json").version' | tee -a "$GITHUB_OUTPUT"
+
+      - name: Gera o instalador
+        run: npm run package -- --instalador
+
+      - name: Instala, abre e desinstala
+        shell: pwsh
+        env:
+          # O nome do instalador e o da pasta do app (scripts/package.mjs).
+          SETUP: release\jamals-tabletop${{ inputs.dev && '-dev' || '' }}.exe
+          APP_FOLDER: ${{ inputs.dev && 'dev-' || '' }}jamals-tabletop
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $folder = "$env:LOCALAPPDATA\Programs\$env:APP_FOLDER"
+          $setup = Start-Process $env:SETUP -ArgumentList "/S" -PassThru
+          if (-not $setup.WaitForExit(180000) -or $setup.ExitCode -ne 0) { throw "O instalador falhou." }
+          if (-not (Test-Path "$folder\resources\app-update.yml")) { throw "O app instalado não sabe onde se atualizar." }
+          $table = Start-Process "$folder\jamals-tabletop.exe" -ArgumentList "--server-only", "--port", "3999" -PassThru
+          $health = Invoke-RestMethod http://localhost:3999/healthz -MaximumRetryCount 30 -RetryIntervalSec 1
+          Stop-Process -Id $table.Id -Force
+          if ($health.version -ne $env:VERSION) { throw "Abriu a versão $($health.version)." }
+          # Muda de pasta, atualiza sem telas e desinstala: o que não é do app fica.
+          $chosen = "$env:RUNNER_TEMP\pasta escolhida\$env:APP_FOLDER"
+          foreach ($arguments in "/S /D=$chosen", "--updated /S") {
+            $setup = Start-Process $env:SETUP -ArgumentList $arguments -PassThru
+            if (-not $setup.WaitForExit(180000) -or $setup.ExitCode -ne 0) { throw "O instalador falhou com $arguments." }
+            if (-not (Test-Path "$chosen\jamals-tabletop.exe")) { throw "O app não está na pasta escolhida." }
+            if (Test-Path "$folder\jamals-tabletop.exe") { throw "O app ficou também na pasta antiga." }
+            Set-Content "$chosen\sessao-do-mestre.json" "{}"
+          }
+          $folder = $chosen
+          # O desinstalador se copia para a pasta temporária e volta na hora: espera a pasta sumir.
+          Start-Process (Get-Item "$folder\Uninstall*.exe").FullName -ArgumentList "/S" -Wait
+          for ($second = 0; (Test-Path "$folder\jamals-tabletop.exe") -and $second -lt 60; $second++) { Start-Sleep 1 }
+          if (Test-Path "$folder\jamals-tabletop.exe") { throw "O desinstalador deixou o app." }
+          Start-Sleep 5
+          if ((Get-ChildItem $folder).Name -ne "sessao-do-mestre.json") { throw "O desinstalador deixou arquivos do app." }
+          if (-not (Test-Path "$folder\sessao-do-mestre.json")) { throw "O desinstalador apagou um arquivo que não é do app." }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalador
+          path: |
+            release/jamals-tabletop${{ inputs.dev && '-dev' || '' }}.exe
+            release/latest.yml
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: error

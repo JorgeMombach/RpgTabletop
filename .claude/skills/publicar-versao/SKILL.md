@@ -18,7 +18,7 @@ Versão nova na `master` publica sozinha (ADR-31). Passo a passo para pessoas, c
 ## Publicar (comandos para o dono)
 
 1. Push, PR para a `master`, checks verdes, merge com *merge commit* (squash faz a volta para a `develop` dar conflito).
-2. **CD prod** roda sozinho. Conferir no fim: Release com 3 executáveis + `SHA256SUMS.txt`, tag `vX.Y.Z`, imagem em `ghcr.io/jorgemombach/rpgtabletop`.
+2. **CD prod** roda sozinho. Conferir no fim: Release com 3 executáveis, o instalador (`jamals-tabletop.exe`), `latest.yml` e `SHA256SUMS.txt`, tag `vX.Y.Z`, imagem em `ghcr.io/jorgemombach/rpgtabletop`.
 3. Trazer a `master` para a `develop` (`git merge origin/master` na `develop`).
 
 Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *Re-run failed jobs* (o rascunho da release é refeito). Tag já existe em outro commit → apagar a tag e rodar o **CD prod** pelo botão, na `master`.
@@ -27,10 +27,11 @@ Falhou: nada foi ao ar antes de testes, apps e imagem passarem. Passageira → *
 
 | Arquivo | Papel |
 |---|---|
-| `workflows/prod.yml` | Push na `master` ou botão. `plan` compara o `package.json` com as releases publicadas; só com versão nova rodam `test`, `executables`, `docker` e, depois de todos, `publish` (rascunho → imagem `X.Y.Z` → release no ar → `X.Y` e `latest`, que não voltam para trás). A imagem publicada é a mesma que foi testada |
+| `workflows/prod.yml` | Push na `master` ou botão. `plan` compara o `package.json` com as releases publicadas; só com versão nova rodam `test`, `executables`, `installer`, `docker` e, depois de todos, `publish` (rascunho → imagem `X.Y.Z` → release no ar → `X.Y` e `latest`, que não voltam para trás). A imagem publicada é a mesma que foi testada |
 | `workflows/downloads.yml` | Depois do CD prod (ou pelo botão): copia a release e `publico/` para o repositório público (ADR-35) |
 | `workflows/dev.yml` | Só botão, qualquer branch: app DEV em Artifacts (7 dias) e, se pedido, imagem `:dev` |
-| `workflows/instalador-dev.yml` | Só botão: instalador DEV do Windows (`npm run package -- --instalador`, só com versão `-dev.`) na pré-release `instalador-dev` do repositório público, de onde o app instalado se atualiza (ADR-36) |
+| `workflows/instalador-dev.yml` | Só botão: instalador DEV do Windows na pré-release `instalador-dev` do repositório público, de onde o app instalado se atualiza (ADR-36) |
+| `workflows/instalador.yml` | Reusado por prod e pelo Instalador DEV (`dev`): `npm run package -- --instalador`, instala, abre, muda de pasta, atualiza e desinstala. O `latest.yml` é o que anuncia a versão ao app instalado: release sem ele, ninguém atualiza |
 | `workflows/pr-master.yml` | Check *Origem e versão do PR* |
 | `workflows/executables.yml` | Reusado por CI, prod e dev (`targets`, `dev`) |
 | `workflows/ci.yml` | PR: testes no Linux e no Windows; PR para a `master`: também os 3 apps. Push na `develop`: testes só no Linux |

@@ -47,7 +47,7 @@ npm install
 | `npm run build` | Gera `dist/server.cjs` (servidor num arquivo, via esbuild) e `dist/public/` (client) |
 | `npm start` | Roda `node dist/server.cjs` (precisa do `build` antes). A pasta `dist/` roda em qualquer máquina com Node, sem `npm install` |
 | `npm run app` | Compila e abre o app do mestre (Electron) sem empacotar — para testar a janela, o aviso ao fechar etc. |
-| `npm run package` | Gera o app do **sistema atual** em `release/` (electron-builder, ADR-18): `.exe` portátil, `.dmg` ou `.AppImage` |
+| `npm run package` | Gera o app do **sistema atual** em `release/` (electron-builder, ADR-18): `.exe` portátil, `.dmg` ou `.AppImage`. Com `-- --instalador`, o instalador do Windows |
 | `npm run versao` | Sobe a versão da branch: `package.json`, `package-lock.json` e `CHANGELOG.md` ([docs/git-flow.md](docs/git-flow.md)) |
 | `npm run traduzir-erro -- erro.txt` | Traduz um erro do app publicado, que vai compactado, para o arquivo e a linha do código |
 | `npm run logo` | Regera o logo a partir das letras da MedievalSharp: `client/src/components/logoPaths.ts`, o favicon no `client/index.html` e `assets/logo*.svg` |
