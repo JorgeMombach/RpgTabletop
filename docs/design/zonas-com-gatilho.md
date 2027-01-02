@@ -46,7 +46,7 @@ O jogador e o telão recebem as listas de zonas e de cartões sempre vazias, sem
 - Ações, só do mestre (`server/src/actions/zones.ts`): `zone:put`, `zone:remove`, `zone:arm`, `zone:show`, `zone:send` (à casa escolhida ou à entrada) e `zone:dismiss`. Revelar e tocar usam o que já existe: `group:hidden` e `sound:sfx`.
 - **Imagem:** o estado da cena vai inteiro a cada ação (ADR-05), então a imagem fica no servidor e o mestre recebe só `hasImage`. `zone:put` sem `image` mantém a que havia; `null` tira.
 - Apagar guarda a zona no `Store`, para o *Desfazer* trazer de volta com a imagem e o estado de armada.
-- Limites: 30 zonas por cena, 1.500 casas e 30 criaturas a revelar por zona, imagem de 1 milhão de caracteres (o arquivo de sessão inteiro tem que caber em 50 MB).
+- Limites: 30 zonas por cena, 1.500 casas e 30 criaturas a revelar por zona, imagem de 1 milhão de caracteres (o arquivo de sessão inteiro tem que caber em 250 MB).
 - Cena duplicada ou importada: as zonas voltam armadas, e *revelar* aponta para as criaturas da cópia.
 - A IA do mestre (MCP) não lê nem muda zonas.
 

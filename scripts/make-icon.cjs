@@ -1,5 +1,6 @@
 // Gera os ícones do app do mestre: assets/icon.ico (Windows), assets/icon.png 512 px (macOS/Linux) e
-// assets/splash.bmp (aparece enquanto o .exe portátil do Windows extrai o app).
+// assets/splash.bmp (aparece enquanto o .exe portátil do Windows extrai o app) e assets/instalador-lateral.bmp (faixa das
+// telas de começo e fim do instalador do Windows).
 // Desenho aprovado no B-33 (docs/design/logo-teste.html, bateria 5, D1): quadrado escuro liso com o escudo em
 // contorno que vira a cabeça do dragão e o J em MedievalSharp. Os caminhos vêm de assets/logo.svg e, de 32 px para
 // baixo, de assets/logo-pequeno.svg (traço mais grosso, sem o olho), os dois gerados por scripts/make-logo.mjs.
@@ -60,7 +61,7 @@ function pageCode(shapes) {
     return Array.from(ctx.getImageData(0, 0, n, n).data);
   };
 
-  // Tela de abertura do .exe portátil: o ícone no fundo tinta, com o brilho de bronze da tela de entrada.
+  // Tela de abertura do .exe portátil e faixa do instalador: o ícone no fundo tinta, com o brilho de bronze da tela de entrada.
   window.splashPixels = (w, h, size) => {
     const c = document.createElement("canvas");
     c.width = w;
@@ -68,7 +69,7 @@ function pageCode(shapes) {
     const ctx = c.getContext("2d");
     ctx.fillStyle = "#141218";
     ctx.fillRect(0, 0, w, h);
-    const glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w * 0.45);
+    const glow = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.45);
     glow.addColorStop(0, "rgba(169, 132, 79, 0.18)");
     glow.addColorStop(1, "rgba(169, 132, 79, 0)");
     ctx.fillStyle = glow;
@@ -168,5 +169,8 @@ app.whenReady().then(async () => {
 
   writeFileSync(path.join(dir, "splash.bmp"), bmp(320, 200, await pixels("splashPixels(320, 200, 128)")));
   console.log("✓ assets/splash.bmp (320 × 200 px)");
+
+  writeFileSync(path.join(dir, "instalador-lateral.bmp"), bmp(164, 314, await pixels("splashPixels(164, 314, 112)")));
+  console.log("✓ assets/instalador-lateral.bmp (164 × 314 px)");
   app.quit();
 });

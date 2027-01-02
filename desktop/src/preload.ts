@@ -1,6 +1,8 @@
 // Ponte entre a mesa (página) e o app do mestre (ADR-18). Só o que a página precisa, nada mais.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import type { ActionResult } from "@rpg/shared";
 import type { NewVersion } from "./newVersion";
+import type { TableCopy } from "./tableCopies";
 import { collectPreferences, parsePreferences, restorePreferences } from "./preferences";
 
 /** De quanto em quanto tempo ver se alguma configuração mudou: se o app cair, perde-se no máximo isto. */
@@ -40,6 +42,22 @@ contextBridge.exposeInMainWorld("desktop", {
   /** "Salvar como" do sistema, na pasta de sessões; `ok: false` se o mestre cancelar. */
   saveSession(json: string, fileName: string): Promise<{ ok: boolean }> {
     return ipcRenderer.invoke("save-session", json, fileName);
+  },
+  /** Salvamento automático (B-73): a hora do último, ou `null` se falhou. */
+  onAutosave(onSaved: (savedAt: string | null) => void) {
+    ipcRenderer.removeAllListeners("autosaved");
+    ipcRenderer.on("autosaved", (_event, savedAt: string | null) => onSaved(savedAt));
+  },
+  /** `untouched`: ninguém mexeu na mesa desde que o app abriu. */
+  listCopies(): Promise<{ untouched: boolean; copies: TableCopy[] }> {
+    return ipcRenderer.invoke("list-copies");
+  },
+  restoreCopy(name: string): Promise<ActionResult> {
+    return ipcRenderer.invoke("restore-copy", name);
+  },
+  /** Salva agora, para fechar; `false` = não conseguiu. */
+  saveCopy(): Promise<boolean> {
+    return ipcRenderer.invoke("save-copy");
   },
   /** Versão mais nova que a deste app, no repositório dos downloads; `null` = nenhuma, ou sem internet. */
   findNewVersion(): Promise<NewVersion | null> {

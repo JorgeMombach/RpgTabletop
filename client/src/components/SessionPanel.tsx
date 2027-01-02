@@ -1,14 +1,15 @@
 import { Badge, Button, Divider, FileButton, Group, Text } from "@mantine/core";
-import { IconBrush, IconDeviceFloppy, IconFolderOpen } from "@tabler/icons-react";
-import type { ActionResult, SessionFile } from "@rpg/shared";
+import { IconBrush, IconDeviceFloppy, IconFolderOpen, IconHistory } from "@tabler/icons-react";
+import { LIMITS, type SessionFile } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { confirmAction } from "../confirm";
-import { localizeError, t as tr, useLang, useT } from "../i18n";
+import { t as tr, useLang, useT } from "../i18n";
 import { toast } from "../notify";
-import { desktop, isUnsaved, markSaved } from "../sessionFile";
+import { gmKey } from "../session";
+import { desktop, fitsSession, isUnsaved, loadSessionFile } from "../sessionFile";
 import { openSceneInfo } from "../sessionFileInfo";
-import { socket } from "../socket";
 import { useApp } from "../store";
+import { openTableCopies, useTableCopies } from "../tableCopies";
 import { saveAndTell } from "../commands";
 import { ClearBattleDialog } from "./ClearBattleDialog";
 import { Panel } from "./Panel";
@@ -36,6 +37,7 @@ export function SessionPanel() {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const autosaveFailed = useTableCopies((copies) => copies.failed);
   const { unsaved, savedAt } = useApp(useShallow((s) => ({ unsaved: isUnsaved(s.state), savedAt: s.savedAt })));
 
   // Navegador: fechar a aba com alterações não salvas mostra o aviso padrão dele (o texto não é personalizável).
@@ -61,6 +63,10 @@ export function SessionPanel() {
 
   async function load(file: File | null) {
     if (!file) return;
+    if (!fitsSession(file)) {
+      const size = Math.ceil(file.size / 1e6);
+      return toast({ kind: "error", text: t("session.fileTooBig", { size, max: LIMITS.sessionFileBytes / 1e6 }) });
+    }
     let parsed: Partial<SessionFile>;
     try {
       parsed = JSON.parse(await file.text());
@@ -76,12 +82,10 @@ export function SessionPanel() {
     if (!ok) return;
     setBusy(true);
     try {
-      const res: ActionResult = await socket.timeout(60_000).emitWithAck("session:import", parsed);
-      // O servidor já conta a mesa carregada como salva; aqui só a hora do arquivo.
-      if (res.ok) markSaved(parsed.savedAt ? new Date(parsed.savedAt) : new Date());
-      toast(res.ok ? { kind: "success", text: t("session.loaded") } : { kind: "error", text: localizeError(res) });
-    } catch {
-      toast({ kind: "error", text: t("common.noServer") });
+      await loadSessionFile(file, parsed.savedAt ? new Date(parsed.savedAt) : new Date(), gmKey());
+      toast({ kind: "success", text: t("session.loaded") });
+    } catch (error) {
+      toast({ kind: "error", text: error instanceof Error ? error.message : t("common.noServer") });
     } finally {
       setBusy(false);
     }
@@ -93,7 +97,7 @@ export function SessionPanel() {
         title={t("session.title")}
         anchor="session"
         aside={
-          unsaved ? (
+          unsaved && (!desktop || autosaveFailed) ? (
             <Badge color="yellow" variant="light" size="sm">
               {t("session.unsaved")}
             </Badge>
@@ -119,6 +123,11 @@ export function SessionPanel() {
             )}
           </FileButton>
         </Group>
+        {desktop && (
+          <Button variant="subtle" leftSection={<IconHistory size={14} />} onClick={() => void openTableCopies()}>
+            {t("copies.title")}
+          </Button>
+        )}
         {/* Limpar campo (L8): saiu da barra do topo, onde ficava ao lado dos controles do dia a dia. */}
         <Divider />
         <Group justify="space-between" gap="xs" wrap="nowrap">

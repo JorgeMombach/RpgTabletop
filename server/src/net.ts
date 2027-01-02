@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+import type { IncomingHttpHeaders } from "node:http";
 import os from "node:os";
-import type { Socket } from "socket.io";
 import type { HostInfo, Role } from "@rpg/shared";
 import { usesLocalAddress } from "./origin";
 
@@ -9,14 +9,19 @@ export function isLoopback(address: string | undefined): boolean {
   return address === "::1" || address.startsWith("127.") || address.startsWith("::ffff:127.");
 }
 
+/** De onde veio o pedido: o `handshake` do socket ou um pedido HTTP. */
+export interface RequestSource {
+  address?: string;
+  headers: IncomingHttpHeaders;
+}
+
 /**
  * Endereço real do cliente. Em dev o Vite faz proxy (a conexão direta vem de
  * loopback), então só confiamos no X-Forwarded-For quando o par direto é loopback.
  */
-export function clientAddress(socket: Socket): string | undefined {
-  const direct = socket.handshake.address;
+export function clientAddress({ address: direct, headers }: RequestSource): string | undefined {
   if (isLoopback(direct)) {
-    const fwd = socket.handshake.headers["x-forwarded-for"];
+    const fwd = headers["x-forwarded-for"];
     if (typeof fwd === "string" && fwd.trim()) return fwd.split(",")[0].trim();
   }
   return direct;
@@ -38,9 +43,9 @@ export function sameKey(given: unknown, expected: string): boolean {
 }
 
 /** Mestre = quem acessa pela máquina do servidor, por um endereço dela (ADR-09), ou traz a chave de mestre (ADR-12). */
-export function roleOf(socket: Socket, rules: RoleRules, gmKey?: unknown): Role {
+export function roleOf(from: RequestSource, rules: RoleRules, gmKey?: unknown): Role {
   if (sameKey(gmKey, rules.gmKey)) return "gm";
-  const fromThisMachine = isLoopback(clientAddress(socket)) && usesLocalAddress(socket.handshake.headers);
+  const fromThisMachine = isLoopback(clientAddress(from)) && usesLocalAddress(from.headers);
   return rules.gmLoopback && fromThisMachine ? "gm" : "player";
 }
 

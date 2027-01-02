@@ -8,6 +8,22 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+## [0.30.0] - 2027-01-02
+
+### Adicionado
+
+- **Salvamento automático:** o app do mestre salva a mesa sozinho a cada 5 minutos e ao fechar. Ao abrir, *Continuar de onde parou?* traz a mesa de volta, inclusive depois de uma queda. Os salvamentos anteriores ficam em *Salvamentos automáticos*, no painel *Sessão*.
+- **Instalador para Windows:** `jamals-tabletop.exe` instala o app na pasta que você escolher, sem senha de administrador. Ele abre mais rápido que o portátil e se atualiza sozinho: você clica em *Atualizar*, continua jogando, e a versão nova entra quando você fecha. Usa as mesmas configurações e salvamentos do portátil, que continua disponível.
+
+### Alterado
+
+- **Fechar o app do mestre:** não pergunta mais se você quer salvar, porque já salva. Pergunta só se não conseguir, se houver jogador na mesa ou se uma atualização estiver baixando. O botão *Salvar* continua igual, para guardar uma versão sua ou levar a mesa para outro computador.
+
+### Corrigido
+
+- **Mapa no *Preparar*:** o convite para o tutorial e o aviso de versão nova não cobrem mais os últimos botões da barra de construção.
+- **Sessão grande:** um arquivo acima de 50 MB (umas 7 cenas com imagem de mapa pesada) era salvo, mas não carregava depois. Agora carrega, e os arquivos já salvos também abrem. O limite passou a ser de 250 MB, e o app avisa ao salvar e ao carregar se a sessão passar disso.
+
 ## [0.29.0] - 2027-01-01
 
 ### Adicionado
@@ -1057,7 +1073,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.29.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.28.0...v0.29.0
 [2.28.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.1...v2.28.0
 [2.27.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...v2.27.1

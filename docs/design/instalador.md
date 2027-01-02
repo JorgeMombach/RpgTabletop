@@ -1,6 +1,6 @@
 # Instalador, aviso de versão nova e repositório público (B-03)
 
-Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 5, que saem na 0.29.0. A 6 espera o dono testar a 5.
+Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 5, que saíram na 0.29.0, e a 6, que sai na 0.30.0.
 
 ## Por quê
 
@@ -17,8 +17,8 @@ Desenho aprovado pelo dono em 2026-12-31. Feitas: as fases 1 a 5, que saem na 0.
 | Instalador | Só no Windows. Linux e Mac seguem com `.AppImage` e `.dmg` |
 | Portátil | Continua nos três sistemas, com **aviso e link** de download. Não se troca sozinho |
 | Atualização automática | Só no instalador do Windows |
-| CI/CD de hoje | Não muda. O que é novo entra em fluxo próprio |
-| Primeiro instalador | Só DEV, para testar. Produção depois, se agradar |
+| CI/CD de hoje | Até a fase 5, não mudou. Na 6, o CD de prod ganhou o instalador |
+| Primeiro instalador | Só DEV, para testar. Aceito, o de produção veio na fase 6 |
 | Código do servidor | Compactado no build. Embaralhar, não por enquanto |
 | Configurações do mestre | Num arquivo próprio do app. As do jogador ficam no navegador |
 | Downloads | Um segundo repositório, público, só com os apps e um README de uso |
@@ -63,21 +63,23 @@ Cada uma cabe numa sessão e numa branch.
 - O app DEV não avisa das versões de produção.
 - **Depende da fase 3:** o endereço fica gravado no app, e se apontasse para o repositório de hoje pararia quando ele fechasse.
 
-### 5. Instalador DEV para Windows (M) · feito; falta rodar o fluxo no GitHub e o teste do dono ([ADR-36](../adr/ADR-36-instalador-do-windows-que-se-atualiza.md))
+### 5. Instalador DEV para Windows (M) · feito, aceito pelo dono em 2027-01-02 ([ADR-36](../adr/ADR-36-instalador-do-windows-que-se-atualiza.md))
 
-- NSIS do electron-builder, por usuário (sem administrador), com atalhos e desinstalador. Desinstalar não apaga as configurações nem as sessões.
+- NSIS do electron-builder, por usuário (sem administrador), com atalhos e desinstalador. Passo a passo com escolha da pasta, pedido pelo dono em 2027-01-02. Desinstalar não apaga as configurações nem as sessões.
 - `electron-updater`: baixa só com o sim do mestre e instala **ao fechar**, para não derrubar a mesa.
 - Fluxo próprio, só pelo botão. O app DEV já tem nome e pasta separados, então não mexe no de produção.
 - O DEV se atualiza de uma pré-release fixa do repositório público, a `instalador-dev`, refeita a cada execução do fluxo.
-- O cartão da fase 4 ganha *Atualizar*. O menu do nome mostra o andamento, e um aviso diz quando a versão está pronta ou se o download falhou, com *Tentar de novo*.
+- O cartão da fase 4 ganha *Atualizar*. O cartão mostra o andamento e fica até dizer que a versão está pronta (o menu do nome repete); se o download falhar, um aviso oferece *Tentar de novo*.
+- Fechar o app no meio do download o joga fora: o app pergunta antes, com *Esperar e fechar*. Veio do primeiro teste do dono (2027-01-01), que fechou aos 33 s, com 15% baixados e nada na tela dizendo isso.
 - Medido no notebook do dono: o instalado abre em 1,3 s; o instalador tem 153 MB e a atualização leva uns 12 s depois de fechar.
 - **Testar:** instalar por cima, atualizar de uma versão DEV para outra, queda da internet no meio, mesa aberta, desinstalar, e o portátil e o instalado no mesmo computador.
 - **Pronto quando:** o dono e os amigos atualizarem de uma versão para outra sem ajuda.
 
-### 6. Instalador de produção (P)
+### 6. Instalador de produção (P) · feito; roda de verdade na 0.30.0
 
-- Só com o aceite do dono depois da fase 5. Vai para o repositório público, ao lado do portátil.
-- O app já está pronto para isso; o que muda é `scripts/package.mjs` (hoje só aceita o DEV), o endereço das atualizações, o nome do pacote e o CD de prod.
+- Cada versão nova publica quatro apps: o instalador do Windows e os executáveis de Windows (portátil), Linux e Mac. Vão juntos para o repositório público, com o `latest.yml`, que anuncia a versão ao app instalado.
+- O portátil continua avisando com link para o próprio portátil. Quem quiser passar para o instalado baixa o instalador uma vez: configurações e salvamentos são os mesmos.
+- **Só dá para ver na versão seguinte:** a primeira atualização de produção será da 0.30.0 para a próxima.
 
 ## Fechar o repositório (quando o dono assinar o Pro)
 
@@ -107,7 +109,7 @@ Decidida no [ADR-34](../adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md): a ver
 
 ## Nomes dos arquivos
 
-Decididos pelo dono em 2026-12-31. Os três primeiros já valem a partir da 0.29.0; o instalador entra na fase 6.
+Decididos pelo dono em 2026-12-31. Os três primeiros já valem a partir da 0.29.0; o instalador, a partir da 0.30.0.
 
 | Arquivo | Até a 2.28.0 | Agora |
 |---|---|---|
@@ -118,6 +120,5 @@ Decididos pelo dono em 2026-12-31. Os três primeiros já valem a partir da 0.29
 
 - Só a versão no nome separa o portátil do instalador: o README e a página de download têm que dizer qual é qual, com o instalador primeiro.
 - Sem a versão no nome, o instalador ganha um link fixo de download, que sempre traz a última.
-- **Atenção na fase 6:** o CD de prod junta e conta os arquivos por `jamals-tabletop-*`, que não pega `jamals-tabletop.exe`.
 - Se um dia houver Mac Intel ou Linux ARM, só o novo leva a arquitetura no nome.
 - Os jobs da CI (`Executáveis / win-x64`…) não mudaram: são checks obrigatórios.

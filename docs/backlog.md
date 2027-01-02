@@ -26,22 +26,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 
 ## Fila
 
-**Próxima versão: 0.30.0** (ou 0.29.1, se só tiver correções), com itens a escolher pelo dono, depois da 0.29.0, fechada em 2027-01-01 com as fases 1 a 5 do B-03, que continua aqui por causa da 6. Entram nela as correções que saírem do teste do dono na 0.29, na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/0.29.md](testes/0.29.md), [testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. O próximo passo do B-03 é o dono testar o instalador DEV; com o aceite dele, a fase 6. A B-73 (salvamento automático) vem depois dele. **A ordem no arquivo é a prioridade**, não o número.
-
-### B-03 — Instalador, aviso de versão nova e repositório público (G) · em andamento (fases 1 a 5 feitas, v0.29.0; a 6 espera o dono testar a 5)
-- **Por quê (dono, 2026-12-31):** saber quando há versão nova e atualizar sem baixar tudo à mão, abrir mais rápido e poder fechar o repositório do código sem deixar ninguém sem download.
-- **Fases** (todas na mesma branch, a pedido do dono; detalhes e *Pronto quando* em [design/instalador.md](design/instalador.md)):
-  1. Compactar o servidor no build (P). **Feita.**
-  2. Configurações do mestre em arquivo próprio (P). **Feita.**
-  3. Repositório público com os apps e o README de uso (M). **Feita**; roda de verdade pela primeira vez na 0.29.0.
-  4. Aviso de versão nova nos três sistemas (M). **Feita.**
-  5. Instalador DEV para Windows, em fluxo próprio (M). **Feito**; falta rodar no GitHub e o teste do dono.
-  6. Instalador de produção (P). Só com o aceite do dono depois da 5.
-- **Decidido:** sem certificado pago; instalador só no Windows; o portátil continua e só avisa, com link; o CI/CD de hoje não muda.
-- **Pronto quando:** o mestre no Windows atualiza de uma versão para outra pelo próprio app, e os outros são avisados.
-- **Testes:** os de cada fase; no fim, atualizar de verdade entre duas versões, com mesa aberta e com a internet caindo.
-- **Onde mexer:** `scripts/build.mjs`, `scripts/package.mjs`, `desktop/`, `client/src/sessionFile.ts`, `.github/workflows/` (só arquivos novos); skill `publicar-versao`; [ADR-18](adr/ADR-18-app-do-mestre-com-electron.md) e [ADR-31](adr/ADR-31-git-flow-e-cd-por-ambiente.md). A fase 3 pede ADR novo.
-- **Notas:** **fase 5** (2027-01-01): `npm run package -- --instalador` (só com versão `-dev.`), `desktop/src/updater.ts`, `desktop/instalador.nsh` e `instalador-dev.yml`. Ensaiada no Windows com um servidor local no lugar do GitHub: instalar por cima, atualizar ao fechar, internet caindo, arquivo estragado, reabrir no meio, desinstalar e outro app aberto ao lado. **Para rodar no GitHub:** o arquivo do fluxo precisa estar na `master` (o botão só aparece para a branch padrão), o que acontece com a 0.29.0. O segredo `DOWNLOADS_TOKEN` já está nos ambientes `dev` e `prod` (o do `prod` só vale na `master`). **Fase 4** (2027-01-01): `desktop/src/newVersion.ts` (pergunta e leitura da resposta) e `client/src/components/VersionOffer.tsx` (cartão no canto do mapa e linha no menu do nome). Ensaiada no Electron com a resposta do GitHub trocada e uma cópia do app que se dizia 0.29.0: tutorial primeiro, combate, *Agora não*, reabrir, outra versão, sem internet. Não avisa em 1.x/2.x, que são maiores que 0.x na conta dela: por isso só dá para ver no app depois de subir o número. **Fase 3** (2027-01-01): `publico/`, `downloads.yml` e `release-notes.mjs --publico`; ensaiada com um GitHub simulado, falta rodar de verdade. O dono criou o repositório e guardou a chave em 2027-01-01; ela vence, e a data está com ele. **Fase 1** (2027-01-01): `scripts/compactar.mjs` (opções e mapa), usado por `build.mjs` e `package.mjs`; `scripts/traduzir-erro.mjs`; `server.cjs` de 7,2 para 5,2 MB. A suíte inteira passou também sobre o código compactado (testes empacotados com `minify` numa pasta temporária). Só o Windows foi gerado aqui; a imagem Docker e os outros sistemas ficam para a CI. O `falhas.log` passou a guardar por onde o erro passou, para o tradutor. **Fase 2** (2027-01-01): `desktop/src/preferences.ts`, `preferencesFile.ts` e o preload. Conferida no app: porta ocupada, arquivo estragado e mudança logo antes de fechar. Armadilha: ao fechar a janela, só o `beforeunload` consegue falar com o processo principal; `pagehide` e `unload` se perdem. A numeração 0.x já foi decidida e feita ([ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)). Os nomes curtos dos arquivos também estão feitos; o do instalador está decidido (seção *Nomes dos arquivos* do desenho).
+**Próxima versão: 0.31.0** (ou 0.30.1, se só tiver correções), com itens a escolher pelo dono, depois da 0.30.0, fechada em 2027-01-02 com o instalador de produção (B-03), o salvamento automático (B-73) e a sessão grande (B-109) ([historico/backlog-0.30.md](historico/backlog-0.30.md)). Entram nela as correções que saírem do teste do dono na 0.30, na 0.29, na 2.28, na 2.27, na 2.26, na 2.25, na 2.24, na 2.23 e na 2.22 ([testes/0.30.md](testes/0.30.md), [testes/0.29.md](testes/0.29.md), [testes/2.28.md](testes/2.28.md), [testes/2.27.md](testes/2.27.md), [testes/2.26.md](testes/2.26.md), [testes/2.25.md](testes/2.25.md), [testes/2.24.md](testes/2.24.md), [testes/2.23.md](testes/2.23.md), [testes/2.22.md](testes/2.22.md)), com o celular no iPhone entre elas, e os casos da B-71 (menus mais simples) que ele for trazendo. **A ordem no arquivo é a prioridade**, não o número.
 
 ### B-71 — Experiência de uso: menus mais simples (G) · em andamento, contínuo (caso a caso, conforme o dono encontra; não fecha com uma versão)
 - **Por quê (dono, 2026-12-22):** "nossa UI tá muito legal, mas a UX nem tanto: os menus seguem confusos e muito complexos". O visual fica; o que muda é achar e entender as coisas.
@@ -87,16 +72,6 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts`, `GroundLayer.tsx`; [design/renderizador-chao.md](design/renderizador-chao.md), [design/desempenho.md](design/desempenho.md).
 - **Notas:** fase 1 tentada em 2026-12-02 e **desfeita por decisão do dono** (o código não ficou; a cena `rpgDev.cena("terreno")` ficou): só o terreno em blocos presos ao mapa. `shared/src/groundTiles.ts` (degraus de √2 em pixels por casa, faixas de blocos; teste `server/test/groundTiles.test.ts`), `client/src/map/ground/terrainTiles.ts` (blocos de 256 px com borda de 1 px, teto 160, 6 blocos por desenho quando outro degrau cobre o lugar), `drawTerrain` no `GroundRenderer` montando a imagem do terreno com eles; chave `groundDiagnostics.skipTiles` (desenho antigo) e cena `rpgDev.cena("terreno")`. Visual igual (diferença média 0,37 e 0,18 em 255, sem emenda). **Medição A/B** (`docs/desempenho/2026-12-02-b21-fase1-ab.json`, notebook, cena pesada): zoom repetido, antigo p95 17 em 8 de 8; blocos p95 33 em 3 de 8. Arraste igual (p95 17 nos dois). Leitura: na cena pesada cada quadro animado já gasta quase todo o tempo da placa (água, luz, névoa, objetos, cópias), então espalhar os blocos novos depois do zoom empurra esses quadros para 33 ms; o desenho completo do terreno de hoje é um tranco só e cabe; e o arraste já era barato (gesto com menos pixels e o palco andando por CSS). Os blocos não pagam com o terreno de hoje; o gargalo por quadro é o do B-20. Se voltar: desenhar todos os blocos do degrau novo de uma vez (sem espalhar) ainda custa mais que o desenho de hoje (área com sobra e até 1,4× os pixels); só vale quando os passos por quadro (B-20) deixarem folga, ou para animar durante o gesto (B-09).
 
-### B-73 — Salvamento automático a cada 5 minutos (e talvez login simples) (M) · em espera (depende do B-03)
-- **Por quê (dono, 2026-12-22):** "quando houver instalador, seguir com autosave (a cada 5 min). Talvez login (simplificado por ora?)".
-- **Perguntas para o desenho:**
-  - **Salvamento:** precisa mesmo esperar o instalador? O app do mestre já grava o arquivo de sessão em disco quando o mestre salva, então a parte técnica não depende dele. Quantas cópias guardar, onde, e como oferecer a última ao abrir. No navegador e no Docker: fica de fora?
-  - **Login:** para quê (recuperar o personagem em outro aparelho, guardar sessões por pessoa, impedir que alguém entre com o nome de outro)? Hoje a entrada é só pelo nome (ADR-09) e login está fora do escopo na SPEC. Se for adiante, vira item próprio.
-- **Pronto quando:** com alteração não salva, o app do mestre grava uma cópia a cada 5 minutos sem travar o jogo e sem sobrescrever o arquivo que o mestre salvou; depois de uma queda, dá para abrir a última cópia.
-- **Testes:** unitário (só grava se houve alteração; guarda o número certo de cópias; a cópia não conta como sessão salva pelo mestre); no app do mestre, fechar à força e recuperar; desempenho de exportar numa cena pesada.
-- **Onde mexer:** `desktop/src/main.ts` e `preload.ts`, `client/src/sessionFile.ts`, contagem de alterações ([ADR-20](adr/ADR-20-alteracoes-nao-salvas-contadas-no-servidor.md)). Muda o [ADR-04](adr/ADR-04-estado-em-memoria-sem-persistencia.md) e o [ADR-17](adr/ADR-17-salvar-carregar-por-arquivo.md) (hoje nada é gravado sozinho): ADR novo e SPEC no mesmo PR.
-- **Notas:** —
-
 ### B-04 — Hospedagem sob demanda, sem VPN (G) · em espera (custo)
 - **Por quê:** a VPN incomoda, mas dá para jogar. Decisão já tomada: servidor ligado só durante a sessão (umas 5 horas), sem previsão de comercializar; o mestre salva o arquivo no fim e carrega na próxima, como hoje.
 - **Pronto quando:** a definir. Antes: comparar máquina paga por hora, planos gratuitos com conexão em tempo real e túnel a partir do PC do mestre, sem instalar nada nos jogadores; medir envio dos mapas e estabilidade contra a VPN; pesquisar preços na hora.
@@ -111,8 +86,25 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
 - **Notas:** —
 
+### B-110 — Menu do jogo no Esc (M) · protótipo antes de desenvolver
+- **Por quê (dono, 2027-01-02):** configurações, salvar, convidar, tutoriais, atalhos e *Sobre* estão espalhados entre abas, painéis e o menu do nome. Num jogo, Esc abre um menu com tudo isso num lugar só.
+- **O que faz:** Esc abre um menu no meio da tela com, por exemplo, *Continuar*, *Salvar*, *Carregar*, *Salvamentos automáticos*, *Convidar jogadores*, *Configurações*, *Tutoriais*, *Atalhos do teclado*, *Sobre* e *Sair*. A lista final sai do protótipo.
+- **Primeiro o protótipo (pedido do dono):** página de teste em `docs/design/`, com duas ou três versões navegáveis, para ele escolher antes de qualquer código no app.
+- **Perguntas para o protótipo:**
+  - O Esc já cancela ferramenta, limpa seleção e fecha janelas. Sugestão: o menu só abre quando não há nada para cancelar.
+  - O menu do nome sai, ou fica como atalho para o mesmo menu? E o painel *Sessão*?
+  - *Configurações* abre dentro do menu ou leva à aba de hoje?
+  - O jogador vê menos itens: sem salvar, carregar nem convidar. No celular, sem Esc, o que abre o menu?
+  - Abrir o menu não deve pausar o jogo dos outros. O app já tem pausa própria.
+- **Pronto quando:** protótipo aprovado; no app, tudo o que está no menu se alcança com Esc e um clique, e o Esc de hoje continua funcionando.
+- **Testes:** ordem do Esc (menu aberto, ferramenta, seleção, janela, menu do jogo); papel do jogador; em tela nos quatro temas, nas duas disposições e no celular; tutoriais (B-34) e busca (Ctrl+K) conferidos, porque apontam para esses botões.
+- **Onde mexer:** `client/src/components/shellParts.tsx` (menu do nome), `Shortcuts.tsx`, `SessionPanel.tsx`, `Settings.tsx`, `client/src/menuEscape.ts` e o Esc de `client/src/map/BattleMap.tsx`; skill `interface`.
+- **Notas:** é parente da B-71 (menus mais simples), mas grande para ser um caso dela.
+
 ## Ideias
 
 (soltas, sem decisão; sobem para a *Fila* quando o dono decidir)
+
+- **Tema em pixel art** (dono, 2027-01-02): um quinto tema, ao lado de Forja, Astrolábio, Biombo do mestre e Grimório. Hoje um tema muda só a interface, e o mapa e os tokens ficam iguais para todos ([ADR-33](adr/ADR-33-temas-por-variaveis-de-css.md)). Decidir antes: só painéis, letras, ícones e dados em pixel art (cabe no que existe, mais as letras e os ícones), ou também o mapa (refazer toda a arte; muito maior). Começa por protótipo.
 
 - **Sombra pela luz das tochas decidida por direção** (do B-08): hoje a marcha no mapa de alturas liga por tocha inteira quando há objeto ou token ao alcance; decidindo por intervalo de ângulo e distância visto da tocha, o pixel fora de todos os intervalos pula a marcha. No PC de mesa o mapa das tochas custa 8,3 ms na cena pesada; ganho estimado de ~4 ms nessa cena (~8% do desenho), só em cena noturna com tochas perto de objetos. **Conferido em 2026-12-29:** no notebook, a cena pesada (20 tochas, noite, chuva) arrasta e dá zoom com p95 de 16,8 ms em resolução cheia, dentro da meta de 17 ([medição](desempenho/2026-12-29-b88-fase1.json)). O dono só prioriza se pesar; por ora, não pesa.
