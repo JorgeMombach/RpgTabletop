@@ -11,6 +11,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 ### Adicionado
 
 - **Salvamento automático:** o app do mestre salva a mesa sozinho a cada 5 minutos e ao fechar. Ao abrir, *Continuar de onde parou?* traz a mesa de volta, inclusive depois de uma queda. Os salvamentos anteriores ficam em *Salvamentos automáticos*, no painel *Sessão*.
+- **Instalador para Windows:** `jamals-tabletop.exe` instala o app na pasta que você escolher, sem senha de administrador. Ele abre mais rápido que o portátil e se atualiza sozinho: você clica em *Atualizar*, continua jogando, e a versão nova entra quando você fecha. Usa as mesmas configurações e salvamentos do portátil, que continua disponível.
 
 ### Alterado
 

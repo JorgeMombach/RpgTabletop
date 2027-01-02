@@ -1,6 +1,6 @@
 # ADR-36 — Instalador do Windows que se atualiza
 
-- **Status:** aceito pelo dono para o app DEV (B-03, fase 5). O de produção (fase 6) depende do aceite dele depois do teste.
+- **Status:** aceito pelo dono: o DEV em 2027-01-01 (B-03, fase 5) e o de produção em 2027-01-02 (fase 6), depois de testar o DEV.
 - **Contexto:** o portátil extrai o app a cada abertura (uns 10 s), e cada versão nova é baixada à mão. O dono não vai pagar certificado nem servidor.
 - **Decisão:**
   - Instalador NSIS do electron-builder, por usuário e sem administrador. Só no Windows; o portátil continua nos três sistemas.
@@ -11,6 +11,9 @@
   - O app instalado se atualiza com o `electron-updater`: baixa só com o sim do mestre, confere o SHA-512 e instala **ao fechar**, nunca com a mesa aberta.
   - O app sabe que foi instalado pelo `app-update.yml`, que só o pacote do instalador leva. O portátil segue com o aviso da fase 4.
   - O DEV sai por um fluxo próprio (`instalador-dev.yml`), só pelo botão, e fica numa pré-release fixa do repositório dos downloads, a `instalador-dev`, refeita a cada execução.
+  - O de produção sai no **CD prod**, junto com os três executáveis, e nada é publicado se ele falhar. Vai para o repositório dos downloads com a mesma release, e o app instalado procura atualização na última versão de lá (`releases/latest/download`). A página só muda quando a release inteira está no ar.
+  - Os dois fluxos usam o mesmo `instalador.yml`, que gera, instala, abre, muda de pasta, atualiza e desinstala.
+  - O instalado e o portátil de produção dividem configurações e salvamentos; o DEV tem os dele.
 - **Alternativas:**
   - Uma pré-release por versão DEV: encheria a página que os usuários veem, e alguém teria que apagar as velhas.
   - Baixar só a diferença entre versões: economiza download, mas exige guardar os arquivos das versões antigas. Fica para quando o tamanho incomodar.

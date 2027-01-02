@@ -10,24 +10,31 @@ O app está em **alfa**: funciona, mas ainda muda bastante de uma versão para o
 
 ## Para quem vai mestrar
 
-Não precisa instalar nada além do app (os jogadores nem isso: só o navegador).
+Só o mestre baixa o app. Os jogadores usam o navegador.
 
 1. Na [página da última versão](https://github.com/JorgeMombach/jamals-tabletop/releases/latest), em **Assets**, baixe o arquivo do seu sistema:
 
    | Sistema | Arquivo |
    |---|---|
-   | Windows | `jamals-tabletop-<versão>.exe` (portátil: não instala) |
+   | Windows | `jamals-tabletop.exe` (instalador: recomendado) |
+   | Windows, sem instalar | `jamals-tabletop-<versão>.exe` (portátil) |
    | Linux | `jamals-tabletop-<versão>.AppImage` |
    | macOS (Apple Silicon) | `jamals-tabletop-<versão>.dmg` |
 
-2. **Dois cliques** no arquivo. Abre a janela do Jamal's Tabletop: o servidor sobe sozinho e a mesa aparece já como mestre (no Windows, o `.exe` leva alguns segundos para preparar o app a cada abertura: aparece um dado na tela enquanto isso; não precisa clicar de novo).
+2. **Dois cliques** no arquivo. Abre a janela do Jamal's Tabletop: o servidor sobe sozinho e a mesa aparece já como mestre.
+   - **Windows, instalador:** escolha a pasta e conclua; não pede senha de administrador. Depois, abra pelo atalho. Instalar por cima troca a versão, e as suas configurações e salvamentos continuam.
+   - **Windows, portátil:** leva alguns segundos para preparar o app a cada abertura, com um dado na tela; não precisa clicar de novo.
    - **Windows — "O Windows protegeu o computador"** (SmartScreen): o app não tem assinatura digital paga. Clique em **Mais informações → Executar assim mesmo**. Só na primeira vez.
    - **Windows — "Permitir acesso à rede?"** (Firewall): marque **Redes privadas** e clique em **Permitir**. Sem isso os jogadores não conseguem entrar. Atenção: a rede do **Tailscale** é sempre *Privada*, mesmo que a rede da sua casa apareça como *Pública* — se o Windows sugerir só "Redes públicas", marque também **Redes privadas**.
    - **macOS:** abra o `.dmg` e arraste o **Jamal's Tabletop** para *Aplicativos*. O app não tem assinatura da Apple, então o macOS bloqueia a primeira abertura ("não foi possível verificar" ou "está danificado"). Para liberar, rode no Terminal `xattr -cr "/Applications/Jamal's Tabletop.app"` e abra de novo; ou, depois da primeira tentativa, vá em *Ajustes do Sistema → Privacidade e Segurança* e clique em **Abrir Mesmo Assim** (o antigo "botão direito → Abrir" não funciona mais nas versões recentes do macOS).
    - **Linux:** `chmod +x jamals-tabletop-*.AppImage` e execute.
 3. Passe para os jogadores o endereço do painel **Convidar jogadores** (botão *Copiar*, ou o **QR code** para eles apontarem a câmera do celular). Jogando pela internet, todos precisam estar no mesmo Tailscale (veja abaixo).
 4. **Deixe o app aberto** durante o jogo. Fechar encerra a sessão para todos; se houver jogador na mesa, o app confirma antes. A mesa é **salva sozinha** a cada 5 minutos e ao fechar. Na próxima vez, o app pergunta *Continuar de onde parou?*: **Continuar** abre o último salvamento, e **Mesa nova** começa do zero. Se o app não conseguir salvar (disco cheio, por exemplo), ele avisa e oferece salvar num arquivo.
-5. **Saiu versão nova?** O app avisa o mestre ao abrir, com *O que mudou* e *Baixar*. Baixe, feche o app e abra o arquivo novo: as configurações continuam, e o antigo pode ser apagado. Para o aviso, o app consulta a página pública das versões; nada da sua mesa é enviado.
+5. **Saiu versão nova?** O app avisa o mestre ao abrir, com *O que mudou*.
+   - **Instalado no Windows:** clique em *Atualizar*. O app baixa a versão enquanto você joga e a instala quando você fecha; espere uns 15 segundos antes de abrir de novo.
+   - **Portátil, Linux e macOS:** clique em *Baixar*, feche o app e abra o arquivo novo. As configurações continuam, e o antigo pode ser apagado.
+
+   Para o aviso, o app consulta a página pública das versões; nada da sua mesa é enviado.
 
 **Link de mestre:** o painel *Convidar jogadores* tem, em *Abrir como mestre em outro dispositivo*, um link `…/?gm=<chave>`. Quem abre esse link entra como mestre de qualquer dispositivo (ex.: mestrar pelo tablet enquanto o app roda no PC da sala). **Não compartilhe com os jogadores.** A chave muda a cada execução, a menos que você fixe uma com `--gm-key` (veja *Opções*). Sem o link, o mestre é quem abre `http://localhost:3000` na própria máquina — pelo IP da rede, mesmo na própria máquina, entra como jogador.
 

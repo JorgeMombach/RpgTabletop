@@ -101,7 +101,7 @@ Ele se instala como *Jamal's Tabletop DEV* e divide as configurações com o app
    **A numeração voltou para 0.x** ([ADR-34](adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)): da 2.28.0, a próxima é a 0.29.0 em qualquer branch. As 1.x e 2.x contam como mais velhas que qualquer 0.x, e o comando as recusa. A 1.0.0 fica para quando o app começar a ser vendido.
 
 3. **Abra o PR para a `master`.** O check *Origem e versão do PR* recusa branch fora do fluxo e mudança no app sem versão nova. PR só de documentação, testes ou CI passa sem subir a versão, e não publica nada.
-4. **Faça o merge** com *Create a merge commit*. O workflow **CD prod** testa, gera os três apps e a imagem Docker e, se tudo passar, publica a release e cria a tag. Leva de 5 a 15 minutos.
+4. **Faça o merge** com *Create a merge commit*. O workflow **CD prod** testa, gera os três executáveis, o instalador do Windows e a imagem Docker e, se tudo passar, publica a release e cria a tag. Leva de 5 a 15 minutos.
 5. **Traga a `master` de volta para a `develop`**, para ela conhecer a versão nova:
 
    ```powershell
@@ -126,7 +126,7 @@ Não crie tags à mão: elas não publicam nada, e uma tag com o número da pró
 
 ## Se a publicação falhar
 
-Nada vai ao ar antes de os testes, os apps e a imagem passarem.
+Nada vai ao ar antes de os testes, os apps, o instalador e a imagem passarem.
 
 - **Falha passageira** (rede, máquina do GitHub): na página da execução, *Re-run failed jobs*. Depois de 3 dias os arquivos já gerados expiram; aí é *Re-run all jobs*.
 - **Defeito de verdade:** conserte por um `hotfix/…`. Como ele mexe no app, sai com o número seguinte, e o que falhou fica sem release.

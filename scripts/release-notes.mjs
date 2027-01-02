@@ -44,13 +44,14 @@ Baixe o app do seu sistema em **Assets** (abaixo) e abra com dois cliques: a mes
 
 | Sistema | Arquivo |
 |---|---|
-| Windows | \`${file}.exe\` (portátil: não instala) |
+| Windows | \`jamals-tabletop.exe\` (instalador: recomendado, abre mais rápido e se atualiza sozinho) |
+| Windows, sem instalar | \`${file}.exe\` (portátil) |
 | Linux | \`${file}.AppImage\` (rode \`chmod +x\` antes) |
 | macOS (Apple Silicon) | \`${file}.dmg\` |
 
 - **Windows:** na primeira vez, o SmartScreen avisa "O Windows protegeu o computador" (o app não tem assinatura paga): clique em **Mais informações → Executar assim mesmo**. No aviso do Firewall, permita em **Redes privadas**.
 - **macOS:** abra o \`.dmg\` e arraste o app para *Aplicativos*. Sem assinatura da Apple, a primeira abertura é bloqueada: rode \`xattr -cr "/Applications/Jamal's Tabletop.app"\` no Terminal (ou *Ajustes do Sistema → Privacidade e Segurança → Abrir Mesmo Assim*).
-- Deixe o app aberto durante o jogo; fechar encerra a sessão (com alterações não salvas, ele oferece **Salvar e sair**).
+- Deixe o app aberto durante o jogo; fechar encerra a sessão. A mesa é salva sozinha, e ao abrir ele oferece continuar.
 - Jogando pela internet: todos no mesmo Tailscale. Guia completo no [README](${guide}).
 
 Para conferir a integridade do download, compare com \`SHA256SUMS.txt\`.`);
