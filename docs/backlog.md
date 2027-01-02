@@ -86,7 +86,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
 - **Notas:** —
 
-### B-110 — Menu do jogo no Esc (M) · em andamento (`feat/menu-do-jogo`); protótipo pronto, espera a escolha do dono
+### B-110 — Menu do jogo no Esc (M) · em andamento (`feat/menu-do-jogo`); versão A escolhida, plano à espera do "segue"
 - **Por quê (dono, 2027-01-02):** configurações, salvar, convidar, tutoriais, atalhos e *Sobre* estão espalhados entre abas, painéis e o menu do nome. Num jogo, Esc abre um menu com tudo isso num lugar só.
 - **O que faz:** Esc abre um menu no meio da tela com, por exemplo, *Continuar*, *Salvar*, *Carregar*, *Salvamentos automáticos*, *Convidar jogadores*, *Configurações*, *Tutoriais*, *Atalhos do teclado*, *Sobre* e *Sair*. A lista final sai do protótipo.
 - **Primeiro o protótipo (pedido do dono):** página de teste em `docs/design/`, com duas ou três versões navegáveis, para ele escolher antes de qualquer código no app.
@@ -99,6 +99,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** protótipo aprovado; no app, tudo o que está no menu se alcança com Esc e um clique, e o Esc de hoje continua funcionando.
 - **Testes:** ordem do Esc (menu aberto, ferramenta, seleção, janela, menu do jogo); papel do jogador; em tela nos quatro temas, nas duas disposições e no celular; tutoriais (B-34) e busca (Ctrl+K) conferidos, porque apontam para esses botões.
 - **Onde mexer:** `client/src/components/shellParts.tsx` (menu do nome), `Shortcuts.tsx`, `SessionPanel.tsx`, `Settings.tsx`, `client/src/menuEscape.ts` e o Esc de `client/src/map/BattleMap.tsx`; skill `interface`.
+- **Escolhido (dono, 2027-01-02):** a **versão A**, menu no meio. O painel *Sessão* e a engrenagem saem; *Limpar campo* vai para a aba *Combate*.
+- **Fases** (todas na `feat/menu-do-jogo`; parar entre elas):
+  1. **O menu abre (M).** Esc sem nada para cancelar, e o clique no nome. Todas as telas abrem dentro dele, com volta. O que existe hoje continua no lugar. Testes: ordem do Esc, itens de cada papel. Fotos para o dono.
+  2. **Tirar o repetido (M).** Saem o painel *Sessão*, a engrenagem e a lista do nome. *Limpar campo* vai para o painel *Iniciativa*. Mudam junto: busca (Ctrl+K), tutoriais `m5` e `m6`, cartão *Preparar a mesa*, casas dos painéis (`gmLayout.ts`) e textos nos três idiomas.
+  3. **Celular e fechamento (P).** O ☰ do jogador abre o mesmo menu; quatro temas, duas disposições, tamanho mínimo; CHANGELOG, guia de uso e roteiro.
+- **Cuidados achados no código:**
+  - O aviso do navegador ao fechar a aba sem salvar mora dentro do `SessionPanel.tsx`: precisa mudar de lugar antes de o painel sair, senão some em silêncio.
+  - O menu de três pontos da *Iniciativa* é de combate, e *Limpar campo* se usa também fora dele: precisa de botão quando não há combate.
+  - Os tutoriais `m5` e `m6` apontam para painéis que saem: o destaque precisa funcionar dentro do menu.
+  - O Esc do `BattleMap.tsx` só vale com o mapa na tela e fora de campo de texto; os outros que ouvem o Esc (laço, menus, janelas) não podem abrir o menu na mesma tecla (`menuEscape.ts`, `escapesMap`).
+- **Sugestões à espera do dono:** o disquete do topo fica (com o ponto de *não salvo*, que importa no navegador e no Docker); o painel *Convidar jogadores* sai da aba *Mesa* e passa a morar só no menu.
 - **Notas:** é parente da B-71 (menus mais simples), mas grande para ser um caso dela. **Protótipo** (2027-01-02): `npm run paginas` e `menu-do-jogo-teste.html`, com as cores dos temas do app; nada mudou no app. Compara *Hoje* com três versões, como mestre ou jogador, no computador ou no celular:
   - **A, menu no meio:** lista de botões, como num jogo; cada tela abre no lugar da lista. O painel *Sessão* e a engrenagem saem. *Limpar campo* precisa de outro lugar (sugestão: painel *Combate*).
   - **B, janela única:** lista à esquerda e a tela à direita, tudo num lugar só, com *Limpar campo* em *Partida*. O painel *Sessão* e a engrenagem saem. É o que mais mexe no código.
