@@ -385,12 +385,19 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
       inside[index] = total > 0.5 ? 1 : 0;
       deep[index] = total > 0.01 ? Math.min(1, mix(darkness) / total) : 0;
       sea[index] = total > 0.01 ? Math.min(1, mix(seaFine) / total) : 0;
-      // costa: terra a até 2 casas do mar, pelo ponto fino mais perto
-      if (inside[index] === 0) {
-        const nearest = Math.min(fineRows - 1, Math.round(fy)) * fineCols + Math.min(fineCols - 1, Math.round(fx));
-        if (nearSea[nearest] > 0) shore[index] = landKind[nearest];
-        else if (landKind[nearest] === SHORE_ROCK) rockLand[index] = 1;
-      }
+    }
+  }
+  // Costa: terra a até 2 casas do mar, pelo ponto fino mais perto. Onde um rio ou lago está mais perto que o mar, a
+  // terra é margem dele: sem isso, o rio que chega ao mar trocava de margem num corte reto a 2 casas da foz.
+  const closerToFresh = freshCloser(inside, sea, width, height);
+  for (let py = 0; py < height; py++) {
+    const fineRow = Math.min(fineRows - 1, Math.round(((py + 0.5) / perCell) * TERRAIN_FINE));
+    for (let px = 0; px < width; px++) {
+      const index = py * width + px;
+      if (inside[index] === 1) continue;
+      const nearest = fineRow * fineCols + Math.min(fineCols - 1, Math.round(((px + 0.5) / perCell) * TERRAIN_FINE));
+      if (nearSea[nearest] > 0 && !closerToFresh(index)) shore[index] = landKind[nearest];
+      else if (landKind[nearest] === SHORE_ROCK) rockLand[index] = 1;
     }
   }
   // Dentro do mar, perto da costa (2 casas), o tipo da costa mais perto: é ali que a onda quebra e sobe na areia.
@@ -412,6 +419,17 @@ export function waterField(chunks: TerrainChunks, rect: CellRect, perCell: numbe
   const rock = boxBlur(waterHalfWidth(rockLand, width, height, ROCK_BANK_REACH_CELLS * perCell), width, height, Math.round(ROCK_BANK_BLUR_CELLS * perCell));
   for (let index = 0; index < rock.length; index++) if (sea[index] > 0.5 || shore[index] !== SHORE_NONE) rock[index] = 0;
   return { rect, perCell, width, height, sdf: signedDistance(inside, width, height), deep, sea, shore, rock };
+}
+
+/** Diz se a água mais perto do pixel é doce (rio, lago) e não o mar. Só mede quando o campo tem as duas. */
+function freshCloser(inside: Uint8Array, sea: Float32Array, width: number, height: number): (index: number) => boolean {
+  const isSea = (index: number) => inside[index] === 1 && sea[index] > 0.5;
+  const isFresh = (index: number) => inside[index] === 1 && sea[index] <= 0.5;
+  if (!inside.some((_, index) => isSea(index)) || !inside.some((_, index) => isFresh(index))) return () => false;
+  const fallback = width + height;
+  const toSea = exactDistance(isSea, width, height, fallback);
+  const toFresh = exactDistance(isFresh, width, height, fallback);
+  return (index) => toFresh[index] < toSea[index];
 }
 
 /** Média num quadrado de lado `2·radius + 1` (fora do campo conta como a borda), separável, em tempo linear. */

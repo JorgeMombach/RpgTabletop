@@ -320,6 +320,20 @@ describe("mar: campo da água", () => {
     assert.ok(field.rock.every((value) => value === 0));
   });
 
+  it("rio que chega ao mar entre pedras: a margem é a do rio até a foz, sem virar costa do mar no caminho", () => {
+    const chunks: TerrainChunks = {};
+    paint(chunks, "stone", (col, row) => row < 12 && (col < 8 || col >= 12), 20, 20);
+    paint(chunks, "water", (col, row) => row < 12 && col >= 8 && col < 12, 20, 20);
+    paint(chunks, "sea", (_, row) => row >= 12, 20, 20);
+    const { rect, field } = fieldOf(chunks);
+    const at = (col: number, row: number) => pixel(rect, field.width, col, row);
+    for (const row of [4, 8, 9, 10]) {
+      assert.equal(field.shore[at(7, row)], SHORE_NONE, `ao lado do rio, linha ${row}: não é costa do mar`);
+      assert.ok(field.rock[at(8, row)] > 0.5, `barranco de pedra na água, linha ${row}`);
+    }
+    assert.equal(field.shore[at(3, 11)], SHORE_ROCK, "longe do rio, a costa do mar continua");
+  });
+
   it("lago sozinho: sem mar e sem costa (igual a antes)", () => {
     const chunks = paint({}, "water", (col, row) => col >= 4 && col < 12 && row >= 4 && row < 12, 20, 20);
     const { field } = fieldOf(chunks);

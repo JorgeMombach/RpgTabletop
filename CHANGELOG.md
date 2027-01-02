@@ -18,6 +18,15 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 - **Configurações:** a engrenagem do topo saiu. Elas ficam no menu do jogo.
 - **Limpar campo** foi para o painel *Iniciativa*. Durante o combate, fica nos três pontos.
 
+### Corrigido
+
+- **Setas do teclado:** depois de clicar num seletor (como *Normal*, *Vantagem* e *Desvantagem*), as setas voltam a andar com o token escolhido, em vez de trocar a opção.
+- **Token voando:** não faz mais a sombra comprida de quem está no chão. Fica só a mancha embaixo dele.
+- **Rio que chega ao mar:** a margem vai inteira até a foz, sem a faixa solta com corte reto ao lado.
+- **Grade de ferro:** aparece de longe e ficou mais fácil de ver de perto.
+- **Porta secreta:** para o mestre, fechada, tem a espessura da parede, e é de madeira nas paredes de madeira.
+- **Penhasco:** de perto, os grãos da pedra não viram mais quadradinhos.
+
 ## [0.30.0] - 2027-01-02
 
 ### Adicionado

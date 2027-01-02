@@ -46,6 +46,11 @@ export function tokenCaster(id: string, center: { x: number; y: number }, span: 
   return { id, x: center.x, y: center.y, radius: span / 2, height: TOKEN_HEIGHT[size] };
 }
 
+/** Voando, o token não faz a sombra de quem está no chão: fica só a mancha embaixo dele (`drawGroundShadow`). */
+export function castsGroundShadow(token: { elevation?: number }): boolean {
+  return (token.elevation ?? 0) <= 0;
+}
+
 /** O token mostra a sombrinha fixa da arte enquanto a sombra nova não vale (sem o chão na placa ou sem luz de cena). */
 export function tokenGroundShadow(groundLit: boolean, lighting: boolean): boolean {
   return !(groundLit && lighting);

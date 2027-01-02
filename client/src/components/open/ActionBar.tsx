@@ -35,7 +35,6 @@ import {
 import { DieIcon } from "../DieIcon";
 import { CombatMenu } from "../InitiativePanel";
 import { JoinFightBanner } from "../JoinFightBanner";
-import { releaseMouseFocus } from "../releaseMouseFocus";
 import { PassTurn, TurnChips } from "../TurnControls";
 import { openGmPanel } from "../gmMode";
 import { fightComing, fightStep, owedInitiative } from "./fightStep";
@@ -242,7 +241,6 @@ function Loose({ dice }: { dice: Dice }) {
           data={MODES.map((option) => ({ value: option.value, label: t(option.label) }))}
           value={mode}
           onChange={(value) => setMode(value as RollMode)}
-          onClick={releaseMouseFocus}
           aria-label={t("dice.mode")}
         />
         <Tooltip label={eyeTip} multiline maw={260}>
