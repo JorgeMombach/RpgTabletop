@@ -2,6 +2,8 @@ import { Badge, Button, CloseButton, Group, Paper, Portal, Progress, Stack, Text
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useGmMode } from "../components/gmMode";
+import { useQuestionOpen } from "../confirm";
+import { useGameMenu } from "../gameMenu";
 import { showRightTabOf } from "../components/rightTab";
 import { useMobileLayout } from "../layout";
 import { useShallow } from "zustand/react/shallow";
@@ -67,11 +69,13 @@ const sameRect = (a: Rect | null, b: Rect | null) =>
 
 /**
  * Onde a caixa se encosta. Ferramenta da barra de construir: na barra inteira (ícones e a placa de opções), para a
- * caixa não cobrir as opções que o passo pede (a *Porta* de *Paredes*). O recorte continua só no ícone.
+ * caixa não cobrir as opções que o passo pede (a *Porta* de *Paredes*). No menu do jogo, na janela inteira, para não
+ * cobrir os outros botões. O recorte continua só no lugar.
  */
 function anchorRect(target: TourTarget, hole: Rect | null): Rect | null {
-  if (!hole || !target?.startsWith("build-")) return hole;
-  const parts = [...document.querySelectorAll<HTMLElement>(".build-rail, .build-options")].map(visibleRect).filter((part): part is Rect => part !== null);
+  const around = target?.startsWith("build-") ? ".build-rail, .build-options" : target?.startsWith("session-") ? ".game-menu" : null;
+  if (!hole || !around) return hole;
+  const parts = [...document.querySelectorAll<HTMLElement>(around)].map(visibleRect).filter((part): part is Rect => part !== null);
   if (parts.length === 0) return hole;
   const left = Math.min(hole.left, ...parts.map((part) => part.left));
   const top = Math.min(hole.top, ...parts.map((part) => part.top));
@@ -162,6 +166,10 @@ export function TourLayer() {
   const mark = useTour((tour) => tour.mark);
   // O store muda o tempo todo durante o jogo: só conta os pedaços com uma trilha aberta.
   const terrainChunks = useApp((app) => (trailId ? Object.keys(app.terrain).length : 0));
+  // O menu do jogo cobre a tela: o destaque sobe junto, menos com uma pergunta por cima dele.
+  const menuOpen = useGameMenu((menu) => menu.open);
+  const questionOpen = useQuestionOpen();
+  const overMenu = menuOpen && !questionOpen ? " over-menu" : "";
   const mobile = useMobileLayout(state?.self.role === "gm");
   const current = trailId ? currentStep() : null;
   // No celular, o passo pode apontar para outro lugar (com o normal de reserva) e falar de toque em vez de mouse.
@@ -205,11 +213,11 @@ export function TourLayer() {
     <Portal>
       {rect ? (
         <div
-          className={`tour-hole${step.light ? " light" : ""}`}
+          className={`tour-hole${step.light ? " light" : ""}${overMenu}`}
           style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2 }}
         />
       ) : (
-        !step.light && <div className="tour-dim" />
+        !step.light && <div className={`tour-dim${overMenu}`} />
       )}
       <Paper
         ref={boxRef}

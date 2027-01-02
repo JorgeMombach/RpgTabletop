@@ -1,4 +1,4 @@
-// Carregar uma sessão de um arquivo (ADR-17): confere, pergunta e avisa. Usado no painel *Sessão* e no menu do jogo.
+// Carregar uma sessão de um arquivo (ADR-17): confere, pergunta e avisa. Usado no menu do jogo.
 import { LIMITS, type SessionFile } from "@rpg/shared";
 import { confirmAction } from "./confirm";
 import { t, useLang } from "./i18n";

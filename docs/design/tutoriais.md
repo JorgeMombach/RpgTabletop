@@ -87,7 +87,7 @@ Não mexe na mesa.
 
 | # | Destaque | Texto (resumo) | Avança quando |
 |---|---|---|---|
-| 1 | Aba *Mesa*, painel *Convidar* | Os jogadores entram pelo navegador, com este link ou o QR. Nada de instalar. | *Entendi* |
+| 1 | Menu do jogo, tela *Convidar jogadores* | Os jogadores entram pelo navegador, com este link ou o QR. Nada de instalar. | *Entendi* |
 | 2 | *Copiar* | Copie e mande no grupo da mesa. | link copiado |
 | 3 | Aba *Cena*, painel *Na sessão* (modo *Jogar*) | Quem entrou aparece aqui. | *Entendi* |
 
@@ -95,8 +95,8 @@ Não mexe na mesa.
 
 | # | Destaque | Texto (resumo) | Avança quando |
 |---|---|---|---|
-| 1 | Aba *Mesa*, painel *Sessão* | O app não guarda nada sozinho. Salve a sessão num arquivo ao fim do jogo. | arquivo salvo |
-| 2 | *Carregar* | Na próxima vez, carregue o arquivo. Os jogadores reencontram os personagens entrando com o mesmo nome. | *Entendi* |
+| 1 | Menu do jogo, *Salvar* | Este é o menu do jogo (Esc ou o seu nome). Salve a sessão num arquivo ao fim do jogo. | arquivo salvo |
+| 2 | Menu do jogo, *Carregar* | Na próxima vez, carregue o arquivo. Os jogadores reencontram os personagens entrando com o mesmo nome. | *Entendi* |
 
 ## Trilhas do jogador
 

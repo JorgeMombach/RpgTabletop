@@ -9,7 +9,6 @@ import { closeGameMenu } from "../gameMenu";
 import { inviteReach, type InviteReach } from "../inviteReach";
 import { CAN_POP_OUT } from "../logWindow";
 import { NewAllyLink } from "./NewAllyLink";
-import { Panel } from "./Panel";
 import { useT, type MessageKey } from "../i18n";
 import { tourSignal } from "../tour/runTrail";
 import { useApp } from "../store";
@@ -128,16 +127,7 @@ function TypedAddress({ typed, onChange }: { typed: string; onChange: (typed: st
   );
 }
 
-export function InvitePanel({ host }: { host: HostInfo }) {
-  const t = useT();
-  return (
-    <Panel title={t("invite.title")} anchor="invite">
-      <InviteBody host={host} />
-    </Panel>
-  );
-}
-
-/** O convite em si: no painel e na tela do menu do jogo. */
+/** A tela *Convidar jogadores*, no menu do jogo. */
 export function InviteBody({ host }: { host: HostInfo }) {
   const t = useT();
   // Outro dispositivo não alcança o "localhost" daqui: usa o primeiro endereço de convite.

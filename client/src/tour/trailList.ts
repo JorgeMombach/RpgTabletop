@@ -54,9 +54,9 @@ export type TourGo =
   | "panelScenes"
   | "panelMap"
   | "panelBestiary"
-  | "panelInvite"
+  | "menuInvite"
   | "panelPlayers"
-  | "panelSession"
+  | "menuList"
   | "panelInitiative"
   | "openSearch"
   | "modePrepare"
@@ -168,7 +168,7 @@ export const TRAILS = [
     minutes: 1,
     done: "tour.m5.done",
     steps: [
-      { target: "panel:invite", text: "tour.m5.s1", go: "panelInvite" },
+      { target: "menu-invite", text: "tour.m5.s1", go: "menuInvite" },
       { target: "invite-copy", text: "tour.m5.s2", wait: "linkCopied" },
       { target: "panel:players", text: "tour.m5.s3", go: "panelPlayers" },
     ],
@@ -180,8 +180,8 @@ export const TRAILS = [
     minutes: 1,
     done: "tour.m6.done",
     steps: [
-      { target: "panel:session", text: "tour.m6.s1", go: "panelSession", wait: "sessionSaved" },
-      { target: "session-load", text: "tour.m6.s2" },
+      { target: "session-save", text: "tour.m6.s1", go: "menuList", wait: "sessionSaved" },
+      { target: "session-load", text: "tour.m6.s2", go: "menuList" },
     ],
   },
   // Jogador (docs/design/tutoriais.md): nada mexe na mesa além do que ele mesmo faria. Passo com a condição já

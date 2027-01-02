@@ -94,7 +94,7 @@ export function MobileShell({ state }: { state: ClientState }) {
           <PaletteButton />
           <HandoutButton compact />
           <JournalButton />
-          <SettingsButton gm={false} />
+          <SettingsButton />
           <Menu position="bottom-end" withinPortal>
             <Menu.Target>
               <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("mobile.menu")}>

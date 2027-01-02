@@ -5,7 +5,7 @@ import { act } from "../actions";
 import { confirmAction } from "../confirm";
 import { playerLabel } from "../format";
 import { useT } from "../i18n";
-import { openGmPanel } from "./gmMode";
+import { openGameMenu } from "../gameMenu";
 import { Panel } from "./Panel";
 import { useApp } from "../store";
 import { viewAs } from "../viewAs";
@@ -37,7 +37,7 @@ export function PlayersPanel({ state }: { state: ClientState }) {
             {t("players.count", { n: online, max: state.maxPlayers })}
           </Text>
           {gm && state.host && (
-            <Button size="compact-xs" variant="default" leftSection={<IconUserPlus size={14} />} onClick={() => openGmPanel("invite")}>
+            <Button size="compact-xs" variant="default" leftSection={<IconUserPlus size={14} />} onClick={() => openGameMenu("invite")}>
               {t("players.invite")}
             </Button>
           )}

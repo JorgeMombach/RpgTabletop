@@ -196,6 +196,7 @@ export const COMMANDS = [
   { id: "combat.reroll", label: "init.reroll", group: "combat", gm: true, covers: ["init:rerollAll"] },
   { id: "combat.rollMobs", label: "init.rollMobs", group: "combat", gm: true, covers: ["init:rollMobs"] },
   { id: "combat.clearFallen", label: "cmd.clearFallen", group: "combat", gm: true, covers: ["mob:remove"] },
+  { id: "combat.clearField", label: "top.clearField", group: "combat", gm: true, covers: ["battle:clear"] },
   { id: "combat.askRoll", label: "dice.ask", words: "words.askRoll", group: "combat", gm: true, covers: ["roll:request", "roll:cancel"] },
   { id: "combat.pass", label: "turn.pass", group: "combat", covers: ["combat:pass"] },
 
@@ -204,6 +205,8 @@ export const COMMANDS = [
   { id: "general.help", label: "keys.help", group: "general", keys: k("?") },
   { id: "general.undo", label: "keys.undoWall", group: "general", keys: k("Ctrl", "&", "Z"), hintOnly: true },
   { id: "general.escape", label: "keys.escape", group: "general", keys: k("Esc"), hintOnly: true },
+  { id: "general.menu", label: "menu.title", words: "words.gameMenu", group: "general" },
+  { id: "general.invite", label: "invite.title", group: "general", gm: true },
   {
     id: "general.settings",
     label: "settings.title",
@@ -297,8 +300,6 @@ export const COMMANDS = [
   { id: "panel.tables", label: "tables.title", group: "panels", gm: true, panel: { anchor: "tables" }, covers: ["table:upsert", "table:remove", "table:roll"] },
   { id: "panel.journal", label: "cmd.journalPanel", group: "panels", gm: true, panel: { anchor: "journal" } },
   { id: "panel.players", label: "players.title", group: "panels", panel: { anchor: "players" } },
-  { id: "panel.session", label: "session.title", group: "panels", gm: true, panel: { anchor: "session" }, covers: ["battle:clear"] },
-  { id: "panel.invite", label: "invite.title", group: "panels", gm: true, panel: { anchor: "invite" } },
   {
     id: "panel.selected",
     label: "selected.title",

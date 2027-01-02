@@ -1,6 +1,7 @@
 import { Anchor, Badge, Button, Group, Progress, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import type { ClientState } from "@rpg/shared";
+import { openGameMenu } from "../gameMenu";
 import { useT, type MessageKey } from "../i18n";
 import { openGmPanel } from "./gmMode";
 import { startTrail } from "../tour/runTrail";
@@ -13,12 +14,12 @@ interface Step {
   title: MessageKey;
   hint: MessageKey;
   done: boolean;
-  anchor: string;
+  go: () => void;
 }
 
 /**
  * Cartão "Preparar a mesa" (L8), só do mestre, no topo da aba Combate: Mapa → Monstros → Convidar jogadores.
- * Cada passo leva à aba e ao painel certos; os passos se marcam sozinhos pelo estado da mesa (convidar
+ * Cada passo leva à aba e ao painel certos (convidar, ao menu do jogo); os passos se marcam sozinhos pelo estado da mesa (convidar
  * conta feito se algum jogador entrou ou já existe personagem, de uma sessão carregada). Some quando os
  * três estão feitos, com "Pular" ou quando o combate começa (o topo da coluna fica para a iniciativa).
  */
@@ -27,20 +28,26 @@ export function SetupCard({ state }: { state: ClientState }) {
   const flags = useSetupFlags();
 
   const steps: Step[] = [
-    { id: "map", title: "setup.map", hint: "setup.mapHint", done: state.battle.map.hasImage || !!state.battle.map.frame || !!flags.gridOnly, anchor: "map" },
+    {
+      id: "map",
+      title: "setup.map",
+      hint: "setup.mapHint",
+      done: state.battle.map.hasImage || !!state.battle.map.frame || !!flags.gridOnly,
+      go: () => openGmPanel("map"),
+    },
     {
       id: "mobs",
       title: "setup.mobs",
       hint: "setup.mobsHint",
       done: state.battle.mobs.length > 0 || state.templates.length > 0,
-      anchor: "bestiary",
+      go: () => openGmPanel("bestiary"),
     },
     {
       id: "players",
       title: "setup.players",
       hint: "setup.playersHint",
       done: state.players.some((p) => p.role === "player") || state.allies.length > 0,
-      anchor: "invite",
+      go: () => openGameMenu("invite"),
     },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -60,7 +67,7 @@ export function SetupCard({ state }: { state: ClientState }) {
       <Progress value={(doneCount / steps.length) * 100} size={4} color="bronze" mt={-6} />
       <Stack gap={4}>
         {steps.map((s, i) => (
-          <UnstyledButton key={s.id} className={`setup-step${s.done ? " done" : ""}${s.id === next ? " next" : ""}`} onClick={() => openGmPanel(s.anchor)}>
+          <UnstyledButton key={s.id} className={`setup-step${s.done ? " done" : ""}${s.id === next ? " next" : ""}`} onClick={s.go}>
             <span className="setup-num" aria-hidden>
               {s.done ? <IconCheck size={15} stroke={3} /> : i + 1}
             </span>

@@ -217,9 +217,13 @@ const GOES: Record<TourGo, () => void> = {
     setTool("move");
     openGmPanel("bestiary");
   },
-  panelInvite: () => openGmPanel("invite"),
-  panelPlayers: () => openGmPanel("players"),
-  panelSession: () => openGmPanel("session"),
+  menuInvite: () => openGameMenu("invite"),
+  // O passo anterior estava no menu do jogo, que cobre os painéis.
+  panelPlayers: () => {
+    closeGameMenu();
+    openGmPanel("players");
+  },
+  menuList: () => openGameMenu(),
   // Quem pulou o passo da lupa, ou fechou a busca, cai no passo de digitar com ela aberta.
   openSearch: () => {
     if (!usePalette.getState().open) usePalette.setState({ open: true, query: "" });
@@ -348,6 +352,7 @@ export async function finishTrail(completed: boolean) {
   const { trailId, scene, done } = useTour.getState();
   const trail = trailId ? trailById(trailId) : undefined;
   if (!trail) return;
+  closeGameMenu();
   const nextDone = completed && !done.includes(trail.id) ? [...done, trail.id] : done;
   if (nextDone !== done) writeList(DONE_KEY, nextDone);
   useTour.setState({ trailId: null, step: 0, scene: null, done: nextDone, busy: !!scene, signals: [] });

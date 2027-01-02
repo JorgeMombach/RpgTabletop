@@ -9,6 +9,7 @@ import { useT } from "../i18n";
 import { desktop } from "../sessionFile";
 import { useApp } from "../store";
 import { AlliesPanel } from "./AlliesPanel";
+import { ClearBattleDialog } from "./ClearBattleDialog";
 import { CloseGuard } from "./CloseGuard";
 import { ContinueTable } from "./ContinueTable";
 import { Logo } from "./Logo";
@@ -30,7 +31,6 @@ import { PaletteButton, PaletteShortcut } from "../palette/CommandPalette";
 import { PlayersPanel } from "./PlayersPanel";
 import { SoundSync } from "./SoundSync";
 import { TurnClockChime } from "./TurnClock";
-import { SettingsButton } from "./Settings";
 import { TourOffer } from "../tour/TourLayer";
 import { VersionOffer } from "./VersionOffer";
 import { JoinFightBanner } from "./JoinFightBanner";
@@ -120,7 +120,7 @@ export const Chrome = {
   JournalButton: memo(JournalButton),
   WorldMapButton: memo(WorldMapButton),
   PaletteButton: memo(PaletteButton),
-  SettingsButton: memo(SettingsButton),
+  ClearBattleDialog: memo(ClearBattleDialog),
   HandoutModal: memo(HandoutModal),
   JournalWindow: memo(JournalWindow),
   SpellCatalogWindow: memo(SpellCatalogWindow),
@@ -178,7 +178,6 @@ export function TopBar({ state, children }: { state: ClientState; children?: Rea
           <Chrome.HandoutButton />
           <Chrome.JournalButton />
           <Chrome.WorldMapButton />
-          <Chrome.SettingsButton gm={gm} />
           {/* Nome e papel abrem o menu do jogo, o mesmo do Esc (B-110). */}
           <UnstyledButton className="top-name" aria-label={t("menu.title")} aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => openGameMenu()}>
             <Group gap={6} wrap="nowrap">
@@ -206,6 +205,7 @@ export function ShellWindows({ state }: { state: ClientState }) {
     <>
       {gm && <Chrome.CloseGuard />}
       {gm && desktop && <Chrome.ContinueTable />}
+      {gm && <Chrome.ClearBattleDialog />}
       <Shortcuts state={state} />
       <Chrome.PaletteShortcut />
       {logDetached && <FloatingLog />}

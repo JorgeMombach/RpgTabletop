@@ -164,7 +164,7 @@ function createWindow() {
     if (isMainFrame && !isInPlace) rendererGuardsClose = false;
   });
 
-  // Botão "Salvar" do painel Sessão: sugere a pasta de sessões salvas.
+  // Botão *Salvar* (topo e menu do jogo): sugere a pasta de sessões salvas.
   win.webContents.session.on("will-download", (_e, item) => {
     item.setSaveDialogOptions({ defaultPath: path.join(sessionsDir(), item.getFilename()) });
   });

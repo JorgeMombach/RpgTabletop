@@ -39,10 +39,11 @@ export function openSettings(tab: SettingsTab | null = null) {
   openGameMenu("settings");
 }
 
-export function SettingsButton({ gm }: { gm: boolean }) {
+/** A engrenagem do celular; no computador, quem leva às Configurações é o menu do jogo. */
+export function SettingsButton() {
   const t = useT();
   return (
-    <Tooltip label={t(gm ? "settings.tip" : "settings.tipPlayer")}>
+    <Tooltip label={t("settings.tipPlayer")}>
       <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("settings.title")} onClick={() => openSettings()}>
         <IconSettings size={18} />
       </ActionIcon>

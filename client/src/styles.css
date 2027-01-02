@@ -3690,6 +3690,11 @@ button[data-disabled] > .ability-cell {
   pointer-events: none;
 }
 
+/* Passo dentro do menu do jogo: acima da janela (200), abaixo das listas e avisos dela (300 em diante). */
+:is(.tour-hole, .tour-dim).over-menu {
+  z-index: 210;
+}
+
 .tour-hole {
   border-radius: 8px;
   box-shadow:

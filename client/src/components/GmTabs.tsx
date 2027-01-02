@@ -9,13 +9,11 @@ import { BestiaryPanel } from "./BestiaryPanel";
 import { EffectsPanel } from "./EffectsPanel";
 import { HandoutPanel } from "./Handout";
 import { InitiativePanel } from "./InitiativePanel";
-import { InvitePanel } from "./InvitePanel";
 import { MapPanel } from "./MapPanel";
 import { MobsPanel, NpcsPanel } from "./MobsPanel";
 import { PlayersPanel } from "./PlayersPanel";
 import { KitsPanel } from "./KitsPanel";
 import { ScenesPanel } from "./ScenesPanel";
-import { SessionPanel } from "./SessionPanel";
 import { SoundPanel } from "./SoundPanel";
 import { TablesPanel } from "./TablesPanel";
 import { JournalPanel } from "./JournalPanel";
@@ -98,8 +96,6 @@ const Panels = {
     PlayersPanel,
     readsOnly((s) => [s.players, s.maxPlayers, s.self, s.host, s.allies, s.screens]),
   ),
-  SessionPanel: memo(SessionPanel),
-  InvitePanel: memo(InvitePanel),
   // B-70: na aba Combate, curar um aliado não redesenha as listas de inimigos e NPCs (e vice-versa).
   MobsPanel: memo(MobsPanel),
   NpcsPanel: memo(NpcsPanel),
@@ -151,8 +147,6 @@ export function GmTabContent({ tab, state }: { tab: GmTab; state: ClientState })
         <>
           <Panels.TablesPanel tables={state.tables} />
           <Panels.JournalPanel />
-          <Panels.SessionPanel />
-          {state.host && <Panels.InvitePanel host={state.host} />}
         </>
       );
   }

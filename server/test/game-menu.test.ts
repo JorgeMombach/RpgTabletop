@@ -2,8 +2,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { escapeGameMenu, escapeStep, menuItems, openGameMenu, useGameMenu, type EscapeScene } from "../../client/src/gameMenu";
+import { PANEL_HOMES } from "../../client/src/components/gmLayout";
+import { COMMANDS } from "../../client/src/palette/commandList";
 import { letThrough } from "../../client/src/letThrough";
 import { closesMenu, spendEscape, watchMenuEscape } from "../../client/src/menuEscape";
+
+// Fase 2: o que foi para o menu não tem mais painel, e a busca continua achando.
+test("sessão e convite moram só no menu, com comando na busca", () => {
+  for (const anchor of ["session", "invite"]) assert.equal(PANEL_HOMES[anchor], undefined, anchor);
+  const ids = new Set<string>(COMMANDS.map((command) => command.id));
+  for (const id of ["general.menu", "general.invite", "general.save", "general.settings", "combat.clearField"]) assert.ok(ids.has(id), id);
+});
 
 const IDLE: EscapeScene = { aiming: false, tool: "move", waitingClick: false, selected: false };
 

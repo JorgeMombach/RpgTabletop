@@ -29,7 +29,7 @@ import { TourTrails } from "../tour/TourLayer";
 import { trailsFor } from "../tour/runTrail";
 import { AboutBody } from "./About";
 import { TableCopies } from "./ContinueTable";
-import { InviteBody } from "./InvitePanel";
+import { InviteBody } from "./Invite";
 import { openSettings, SettingsBody } from "./Settings";
 import { ShortcutsList } from "./Shortcuts";
 import { useVersionNotice } from "./VersionOffer";
@@ -118,7 +118,11 @@ function MenuScreenBody({ screen, state }: { screen: MenuScreen; state: ClientSt
     case "copies":
       return <TableCopies hint={t("copies.hint")} />;
     case "invite":
-      return <Stack gap="sm">{state.host && <InviteBody host={state.host} />}</Stack>;
+      return (
+        <Stack gap="sm" data-tour="menu-invite">
+          {state.host && <InviteBody host={state.host} />}
+        </Stack>
+      );
     case "settings":
       return <SettingsBody state={state} onClose={closeGameMenu} />;
     case "tours":
@@ -270,12 +274,14 @@ function SaveAndLoad({ savedTime }: { savedTime: string | undefined }) {
   return (
     <>
       <Group gap="xs" grow>
-        <Button size="md" variant="default" loading={busy} leftSection={<IconDeviceFloppy size={18} />} onClick={() => void save()}>
-          {t("common.save")}
-        </Button>
+        <Tooltip label={t(desktop ? "session.hintApp" : "session.hintTab")} multiline maw={320}>
+          <Button size="md" variant="default" data-tour="session-save" loading={busy} leftSection={<IconDeviceFloppy size={18} />} onClick={() => void save()}>
+            {t("common.save")}
+          </Button>
+        </Tooltip>
         <FileButton onChange={(file) => void load(file)} accept="application/json,.json">
           {(props) => (
-            <Button {...props} size="md" variant="default" loading={busy} leftSection={<IconFolderOpen size={18} />}>
+            <Button {...props} data-tour="session-load" size="md" variant="default" loading={busy} leftSection={<IconFolderOpen size={18} />}>
               {t("session.load")}
             </Button>
           )}

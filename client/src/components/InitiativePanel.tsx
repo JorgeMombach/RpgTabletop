@@ -1,5 +1,6 @@
 import { ActionIcon, Badge, Button, Checkbox, Divider, Group, Menu, NumberInput, Stack, Text, Tooltip, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import {
+  IconBrush,
   IconCaretRightFilled,
   IconChevronDown,
   IconChevronUp,
@@ -20,6 +21,7 @@ import { isPlaced, unplacedMobs } from "../combatants";
 import { allCombatants, fmtCondition, isDown } from "../format";
 import { openSheet, select, useApp, useInitHeld } from "../store";
 import { aimFromList } from "../map/storeys/storeyActions";
+import { openClearBattle } from "./ClearBattleDialog";
 import { CombatantAvatar } from "./CombatantAvatar";
 import { PlaceMobs } from "./PlaceMobs";
 import { DieIcon } from "./DieIcon";
@@ -184,6 +186,21 @@ export function InitiativePanel({ state, inDrawer = false }: { state: ClientStat
           </Stack>
         </>
       )}
+
+      {/* Em combate, fica nos três pontos, ao lado de *Encerrar o combate*. */}
+      {gm && !combat.active && (
+        <>
+          <Divider />
+          <Group justify="space-between" gap="xs" wrap="nowrap">
+            <Text size="xs" c="dimmed">
+              {t("top.clearFieldTip")}
+            </Text>
+            <Button variant="default" leftSection={<IconBrush size={14} />} onClick={openClearBattle} style={{ flex: "none" }}>
+              {t("top.clearField")}
+            </Button>
+          </Group>
+        </>
+      )}
     </Panel>
   );
 }
@@ -226,6 +243,9 @@ export function CombatMenu({ state }: { state: ClientState }) {
         <Menu.Divider />
         <Menu.Item color="red" leftSection={<IconFlagOff size={14} />} onClick={() => void confirmEndCombat()}>
           {t("init.endFull")}
+        </Menu.Item>
+        <Menu.Item color="red" leftSection={<IconBrush size={14} />} title={t("top.clearFieldTip")} onClick={openClearBattle}>
+          {t("top.clearField")}
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>

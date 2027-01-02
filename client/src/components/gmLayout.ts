@@ -43,8 +43,6 @@ export const PANEL_HOMES: Record<string, readonly PanelHome[]> = {
   map: [{ mode: "prepare", tab: "maps" }],
   bestiary: [{ mode: "prepare", tab: "bestiary" }],
   journal: [{ mode: "prepare", tab: "table" }],
-  session: [{ mode: "prepare", tab: "table" }],
-  invite: [{ mode: "prepare", tab: "table" }],
 };
 
 /** Onde abrir o painel: no modo aberto, se ele mora lá; senão, na primeira casa. Sem casa (painel de jogador): null. */
