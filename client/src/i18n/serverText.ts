@@ -554,6 +554,11 @@ export const SERVER_TEXT: Record<string, [string, string]> = {
     "This key comes from the server configuration (MCP_KEY): change it there.",
     "Esta clave viene de la configuración del servidor (MCP_KEY): cámbiala allí.",
   ],
+  "A sessão passou do limite de {max} MB por arquivo e não foi salva. Baixe em arquivo as cenas que não está usando, apague-as da mesa e salve de novo.": [
+    "The session is over the {max} MB file limit and was not saved. Download the scenes you aren't using to files, delete them from the table and save again.",
+    "La sesión supera el límite de {max} MB por archivo y no se guardó. Descarga en archivos las escenas que no estás usando, bórralas de la mesa y guarda de nuevo.",
+  ],
+  "O arquivo passa do limite de {max} MB por sessão.": ["The file is over the {max} MB session limit.", "El archivo supera el límite de {max} MB por sesión."],
   "Só o mestre carrega uma sessão.": ["Only the GM loads a session.", "Solo el máster carga una sesión."],
   "Só o mestre escreve notas do mestre.": ["Only the GM writes GM notes.", "Solo el máster escribe notas del máster."],
   "Só o mestre salva a sessão.": ["Only the GM saves the session.", "Solo el máster guarda la sesión."],

@@ -1002,6 +1002,7 @@ export const ptBR = {
   "session.saveTip": "Salvar a sessão num arquivo",
   "session.saveTipUnsaved": "Há alterações não salvas. Salvar a sessão num arquivo",
   "session.badJson": "Esse arquivo não é um JSON válido.",
+  "session.fileTooBig": "Esse arquivo tem {size} MB e passa do limite de {max} MB por sessão.",
   "session.loadTitle": "Carregar esta sessão?",
   "session.loadMessage": "Tudo o que está na mesa agora é substituído. Jogadores reencontram os personagens entrando com o mesmo nome.",
   "session.load": "Carregar",

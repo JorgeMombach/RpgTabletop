@@ -39,7 +39,8 @@ export async function continueFrom(copy: TableCopy): Promise<void> {
     toast({ kind: "error", text: result ? localizeError(result) : t("common.noServer") });
     return;
   }
-  markSaved(new Date(copy.savedAt));
+  // as cenas vêm na resposta, que pode chegar antes do estado
+  markSaved(new Date(copy.savedAt), result.ids);
   useTableCopies.setState({ window: "closed" });
   toast({ kind: "success", text: t("copies.continued") });
 }

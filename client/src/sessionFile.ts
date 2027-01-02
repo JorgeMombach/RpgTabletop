@@ -1,6 +1,6 @@
 // Salvar a sessão em arquivo (E18) e o controle de "alterações não salvas", usados pelo painel Sessão
 // e pelo aviso ao fechar o app do mestre (E12).
-import type { ActionResult, ClientState, SessionExportResult } from "@rpg/shared";
+import { LIMITS, SESSION_ROUTE, type ActionResult, type ClientState, type SessionExportResult } from "@rpg/shared";
 import { localizeError, t } from "./i18n";
 import { socket } from "./socket";
 import { useApp } from "./store";
@@ -58,10 +58,9 @@ export function isUnsaved(state: ClientState | null): boolean {
   return state?.unsaved ?? false;
 }
 
-/** A hora do último arquivo salvo ou carregado (o "Salvo às…" do painel Sessão). */
-export function markSaved(at = new Date()) {
+/** A hora do último arquivo salvo ou carregado (o "Salvo às…" do painel Sessão) e as cenas dele. */
+export function markSaved(at = new Date(), scenes = (useApp.getState().state?.scenes ?? []).map((scene) => scene.id)) {
   useApp.setState({ savedAt: at });
-  const scenes = (useApp.getState().state?.scenes ?? []).map((scene) => scene.id);
   try {
     sessionStorage.setItem(SAVED_KEY, JSON.stringify({ at: at.toISOString(), scenes }));
   } catch {
@@ -134,7 +133,8 @@ export async function saveJson(name: string, json: string): Promise<boolean> {
 export async function saveSessionFile(): Promise<string | false> {
   let res: SessionExportResult;
   try {
-    res = await socket.timeout(30_000).emitWithAck("session:export");
+    // perto do limite, a sessão leva dezenas de segundos para chegar
+    res = await socket.timeout(120_000).emitWithAck("session:export");
   } catch {
     throw new Error(t("common.noServer"));
   }
@@ -151,4 +151,34 @@ export async function saveSessionFile(): Promise<string | false> {
     // o arquivo foi gravado; só o servidor não soube
   }
   return saving;
+}
+
+/** Com folga para o mestre longe da mesa; o servidor também desiste de um envio nesse tempo. */
+const LOAD_TIMEOUT_MS = 300_000;
+
+/** O arquivo cabe no limite de sessão? Conferido antes de ler, para não travar a página com um arquivo enorme. */
+export function fitsSession(file: File): boolean {
+  return file.size <= LIMITS.sessionFileBytes;
+}
+
+/**
+ * Troca a mesa pela do arquivo. Por HTTP porque a sessão passa do limite de mensagem do socket. `savedAt`: a hora que o
+ * arquivo diz ter. Lança `Error` com mensagem pronta se o servidor recusar ou não responder.
+ */
+export async function loadSessionFile(file: File, savedAt: Date, gmKey?: string) {
+  let result: ActionResult;
+  try {
+    const response = await fetch(SESSION_ROUTE, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(gmKey && { "x-gm-key": gmKey }) },
+      body: file,
+      signal: AbortSignal.timeout(LOAD_TIMEOUT_MS),
+    });
+    result = await response.json();
+  } catch {
+    throw new Error(t("common.noServer"));
+  }
+  if (!result.ok) throw new Error(localizeError(result));
+  // O servidor já conta a mesa carregada como salva; aqui só a hora. As cenas vêm na resposta, que pode chegar antes do estado.
+  markSaved(savedAt, result.ids);
 }

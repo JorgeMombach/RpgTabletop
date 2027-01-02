@@ -8,7 +8,8 @@
   - Ao abrir, com a mesa intocada, o app oferece continuar da última. As outras ficam no painel *Sessão*. Abrir uma salva antes o que está na mesa.
   - Ficam as 3 mais novas da mesa aberta e a última de cada uma das 4 mesas anteriores, para uma mesa nova não apagar a campanha. Abrir o app ou carregar outra sessão começa outra mesa.
   - A cópia é um arquivo de sessão comum (ADR-17), sem token nem chave de mestre, na pasta `copias` dentro da pasta do app.
-  - Não toca nos arquivos do mestre. Abrir uma cópia é por dentro do app, sem passar pela conexão da página, que tem limite de tamanho.
+  - Não toca nos arquivos do mestre. Abrir uma cópia é por dentro do app, sem passar pela conexão da página.
+  - O limite de 250 MB por arquivo de sessão (B-109) não vale para o salvamento automático: acima dele, a mesa continua sendo salva sozinha e abre pelo *Continuar*, mas *Salvar* num arquivo é recusado, com aviso. Perder a mesa seria pior que o arquivo grande.
   - Só no app com janela. Linha de comando, `--server-only`, Docker e navegador seguem sem gravar nada.
 - **Alternativas:**
   - Gravar por cima do arquivo do mestre: uma alteração errada apagaria o que ele guardou.

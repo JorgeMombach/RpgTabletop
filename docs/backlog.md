@@ -87,7 +87,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts`, `GroundLayer.tsx`; [design/renderizador-chao.md](design/renderizador-chao.md), [design/desempenho.md](design/desempenho.md).
 - **Notas:** fase 1 tentada em 2026-12-02 e **desfeita por decisão do dono** (o código não ficou; a cena `rpgDev.cena("terreno")` ficou): só o terreno em blocos presos ao mapa. `shared/src/groundTiles.ts` (degraus de √2 em pixels por casa, faixas de blocos; teste `server/test/groundTiles.test.ts`), `client/src/map/ground/terrainTiles.ts` (blocos de 256 px com borda de 1 px, teto 160, 6 blocos por desenho quando outro degrau cobre o lugar), `drawTerrain` no `GroundRenderer` montando a imagem do terreno com eles; chave `groundDiagnostics.skipTiles` (desenho antigo) e cena `rpgDev.cena("terreno")`. Visual igual (diferença média 0,37 e 0,18 em 255, sem emenda). **Medição A/B** (`docs/desempenho/2026-12-02-b21-fase1-ab.json`, notebook, cena pesada): zoom repetido, antigo p95 17 em 8 de 8; blocos p95 33 em 3 de 8. Arraste igual (p95 17 nos dois). Leitura: na cena pesada cada quadro animado já gasta quase todo o tempo da placa (água, luz, névoa, objetos, cópias), então espalhar os blocos novos depois do zoom empurra esses quadros para 33 ms; o desenho completo do terreno de hoje é um tranco só e cabe; e o arraste já era barato (gesto com menos pixels e o palco andando por CSS). Os blocos não pagam com o terreno de hoje; o gargalo por quadro é o do B-20. Se voltar: desenhar todos os blocos do degrau novo de uma vez (sem espalhar) ainda custa mais que o desenho de hoje (área com sobra e até 1,4× os pixels); só vale quando os passos por quadro (B-20) deixarem folga, ou para animar durante o gesto (B-09).
 
-### B-73 — Salvamento automático a cada 5 minutos (M) · em andamento (`feat/salvamento-automatico`; as três fases feitas; falta entrar na `develop`)
+### B-73 — Salvamento automático a cada 5 minutos (M) · em andamento (`feat/salvamento-automatico`; as três fases feitas, já com a `develop` dentro; falta o PR)
 - **Por quê (dono, 2026-12-22):** "quando houver instalador, seguir com autosave (a cada 5 min)".
 - **Decidido (dono, 2027-01-01):** só no app do mestre, na pasta do app; **como num jogo**: a cópia conta como salva, o app salva também ao fechar e, ao abrir, oferece continuar; salvar à mão é para guardar uma versão específica. O login saiu daqui: se for adiante, vira item próprio.
 - **Fases:**
@@ -97,7 +97,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** o app do mestre salva sozinho a cada 5 minutos e ao fechar, sem travar o jogo nem tocar nos arquivos do mestre; ao abrir, inclusive depois de uma queda, dá para continuar de onde parou.
 - **Testes:** `server/test/desktop-table-copies.test.ts`; no app do mestre, fechar à força e recuperar.
 - **Onde mexer:** `desktop/src/tableCopies.ts`, `main.ts` e `preload.ts`; `RunningTable` em `server/src/app.ts`; `client/src/tableCopies.ts`, `components/ContinueTable.tsx`, `CloseGuard.tsx` e `SessionPanel.tsx`.
-- **Notas:** **fase 1** (2027-01-01): conferida no app empacotado, com o intervalo encurtado para 5 s: mesa parada não grava, não repete sem mudança, guarda 3, e a cópia sobra inteira ao matar o app à força. Pausa de 49 ms com 66 MB. **Fase 2** (2027-01-01): conferida no app empacotado: salvar ao fechar, continuar, morte à força, disco que falha, jogador na mesa, cópia estragada, tema Biombo e *Mapa aberto*. **Fase 3** (2027-01-01): app morto à força depois do salvamento real de 5 minutos, e a mesa voltou igual. **Ao juntar com a `develop`:** a B-109 (PR 61) mexeu nos mesmos trechos de `server/src/app.ts` e `SessionPanel.tsx`; fica um `loadSession` só, contando `loads`, e falta decidir o que o salvamento automático faz acima do limite novo de 250 MB.
+- **Notas:** **fase 1** (2027-01-01): conferida no app empacotado, com o intervalo encurtado para 5 s: mesa parada não grava, não repete sem mudança, guarda 3, e a cópia sobra inteira ao matar o app à força. Pausa de 49 ms com 66 MB. **Fase 2** (2027-01-01): conferida no app empacotado: salvar ao fechar, continuar, morte à força, disco que falha, jogador na mesa, cópia estragada, tema Biombo e *Mapa aberto*. **Fase 3** (2027-01-01): app morto à força depois do salvamento real de 5 minutos, e a mesa voltou igual. **Junção com a `develop`** (2027-01-01): a B-109 (PR 61) mexia nos mesmos trechos; ficou um `loadSession` só em `server/src/app.ts`, que conta `loads` e devolve as cenas. O limite de 250 MB não vale para o salvamento automático (ADR-37, com teste).
 
 ### B-04 — Hospedagem sob demanda, sem VPN (G) · em espera (custo)
 - **Por quê:** a VPN incomoda, mas dá para jogar. Decisão já tomada: servidor ligado só durante a sessão (umas 5 horas), sem previsão de comercializar; o mestre salva o arquivo no fim e carrega na próxima, como hoje.
@@ -113,12 +113,12 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
 - **Notas:** —
 
-### B-109 — Sessão com mais de 50 MB salva, mas não carrega (P) · pronto para fazer
+### B-109 — Sessão com mais de 50 MB salva, mas não carrega (P) · feito, na `develop` (PR 61); sai na próxima versão
 - **Por quê:** achado na B-73 (2027-01-01). Uma sessão de 44 MB abre; uma de 66 MB (9 cenas com mapa grande) derruba a conexão ao carregar, e a tela só diz que o servidor não respondeu. O mestre salva sem nenhum aviso e descobre na sessão seguinte.
 - **Pronto quando:** toda sessão que o app salva, ele abre; passou de um limite, a tela diz isso ao salvar e ao carregar.
 - **Testes:** exportar e importar uma sessão acima de 50 MB pela conexão de verdade.
 - **Onde mexer:** `maxHttpBufferSize` em `server/src/app.ts` (vale também para os jogadores: não é só subir o número), `session:import` e `client/src/components/SessionPanel.tsx`. Um caminho é carregar por uma rota HTTP só do mestre.
-- **Notas:** —
+- **Notas:** feito em 2027-01-01. Carregar vai por `POST /sessao` (`server/src/sessionRoute.ts`), só do mestre, conferido antes de ler o corpo; o limite do socket não mudou. Limite de 250 MB por arquivo (`LIMITS.sessionFileBytes`), avisado ao salvar e ao carregar. Testes em `server/test/session-size.test.ts`. Falta o dono conferir o roteiro *Sessão grande* (`docs/testes/0.29.md`).
 
 ## Ideias
 

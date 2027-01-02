@@ -1,9 +1,10 @@
 // Salvamento automático da mesa, feito pelo app do mestre (B-73).
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
+import { LIMITS } from "@rpg/shared";
 import { COPIES_KEPT, EARLIER_TABLES_KEPT, TableCopies } from "../../desktop/src/tableCopies";
 import type { RunningTable } from "../src/app";
 import { exportSession, importSession } from "../src/session-file";
@@ -209,7 +210,8 @@ describe("continuar de onde parou", () => {
     await act(socket, "prop:add", { kind: "boulder", col: 5, row: 5 });
 
     const back = stateWhere(socket, (state) => state.battle.props.length === 1 && state.unsaved === false);
-    assert.deepEqual(await copies.restore(first.name), { ok: true });
+    const scenes = ctx.server.store.game.scenes.map((scene) => scene.id);
+    assert.deepEqual(await copies.restore(first.name), { ok: true, ids: scenes });
     await back;
     assert.equal((await copies.list()).length, 2, "a mesa com os dois objetos também ficou");
     assert.equal(await copies.save(), null, "a mesa recém-aberta já está guardada");
@@ -232,6 +234,25 @@ describe("continuar de onde parou", () => {
     assert.deepEqual(await copies.restore(last.name), { ok: true });
     const [lyra] = store.game.allies;
     assert.equal(lyra.ownerId && store.players.get(lyra.ownerId)?.name, "Ana");
+  });
+
+  it("sessão acima do limite por arquivo: salva sozinha e abre, mesmo sem dar para salvar num arquivo", async () => {
+    const socket = await gm();
+    await act(socket, "prop:add", { kind: "boulder", col: 2, row: 2 });
+    // muitas notas de mesmo texto: o arquivo passa do limite sem ocupar a memória do teste
+    const note = "x".repeat(10_000_000);
+    const pieces = Math.ceil(LIMITS.sessionFileBytes / note.length) + 1;
+    Object.assign(ctx.server.store.game.scenes[0], { padding: Array.from({ length: pieces }, () => note) });
+    assert.equal((await socket.timeout(20_000).emitWithAck("session:export")).ok, false);
+
+    const folder = newFolder();
+    const copies = new TableCopies(folder, ctx.server.table);
+    assert.ok(await copies.save());
+    const [last] = await copies.list();
+    assert.ok(statSync(path.join(folder, last.name)).size > LIMITS.sessionFileBytes);
+    await act(socket, "prop:add", { kind: "boulder", col: 5, row: 5 });
+    assert.ok((await copies.restore(last.name)).ok);
+    assert.equal(ctx.server.store.game.battle.storeys[0].props.length, 1);
   });
 
   it("a cópia não leva token nem chave de mestre", async () => {

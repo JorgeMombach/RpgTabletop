@@ -24,6 +24,7 @@ Mapa denso do código para achar onde mexer sem ler tudo. Regras e definição d
 | `config.ts` | Opções (`--dev`, porta, `GM_KEY`, `PUBLIC_URLS`…) e `HELP` |
 | `app.ts` | Express + Socket.IO: entrada na sessão, ações, salvar/carregar, régua, ping, sons, rota de foto do dev |
 | `net.ts` | Quem é mestre (loopback ou chave, ADR-09/12) e endereços de convite |
+| `sessionRoute.ts` | Carregar a sessão por HTTP (`POST /sessao`), só o mestre, e o limite do arquivo ao salvar |
 | `origin.ts` | De que endereço veio a página: recusa a de outro site e diz se a mesa foi aberta por `localhost` (ADR-09) |
 | `actions/groups.ts` | Ações em lote (B-86): conferem todos e só então aplicam; reaproveitam as funções das ações de um só |
 | `view.ts` | Filtro por papel (jogador não recebe vida de mob, magias alheias, `host`, nem o `secret` do item não identificado) |
