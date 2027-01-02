@@ -86,7 +86,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
 - **Notas:** —
 
-### B-110 — Menu do jogo no Esc (M) · feito, na branch `feat/menu-do-jogo`; fase 3 à espera da conferência do dono
+### B-110 — Menu do jogo no Esc (M) · feito, na branch `feat/menu-do-jogo`; aprovado pelo dono em 2027-01-02, falta o PR para a `develop`
 - **Por quê (dono, 2027-01-02):** configurações, salvar, convidar, tutoriais, atalhos e *Sobre* estão espalhados entre abas, painéis e o menu do nome. Num jogo, Esc abre um menu com tudo isso num lugar só.
 - **O que faz:** Esc abre um menu no meio da tela com, por exemplo, *Continuar*, *Salvar*, *Carregar*, *Salvamentos automáticos*, *Convidar jogadores*, *Configurações*, *Tutoriais*, *Atalhos do teclado*, *Sobre* e *Sair*. A lista final sai do protótipo.
 - **Primeiro o protótipo (pedido do dono):** página de teste em `docs/design/`, com duas ou três versões navegáveis, para ele escolher antes de qualquer código no app.
