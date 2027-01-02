@@ -63,9 +63,9 @@ Cada uma cabe numa sessão e numa branch.
 - O app DEV não avisa das versões de produção.
 - **Depende da fase 3:** o endereço fica gravado no app, e se apontasse para o repositório de hoje pararia quando ele fechasse.
 
-### 5. Instalador DEV para Windows (M) · feito; falta rodar o fluxo no GitHub e o teste do dono ([ADR-36](../adr/ADR-36-instalador-do-windows-que-se-atualiza.md))
+### 5. Instalador DEV para Windows (M) · feito; falta o aceite do dono ([ADR-36](../adr/ADR-36-instalador-do-windows-que-se-atualiza.md))
 
-- NSIS do electron-builder, por usuário (sem administrador), com atalhos e desinstalador. Desinstalar não apaga as configurações nem as sessões.
+- NSIS do electron-builder, por usuário (sem administrador), com atalhos e desinstalador. Passo a passo com escolha da pasta, pedido pelo dono em 2027-01-02. Desinstalar não apaga as configurações nem as sessões.
 - `electron-updater`: baixa só com o sim do mestre e instala **ao fechar**, para não derrubar a mesa.
 - Fluxo próprio, só pelo botão. O app DEV já tem nome e pasta separados, então não mexe no de produção.
 - O DEV se atualiza de uma pré-release fixa do repositório público, a `instalador-dev`, refeita a cada execução do fluxo.

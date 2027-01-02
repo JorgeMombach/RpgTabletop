@@ -59,10 +59,23 @@ jobs:
           $health = Invoke-RestMethod http://localhost:3999/healthz -MaximumRetryCount 30 -RetryIntervalSec 1
           Stop-Process -Id $table.Id -Force
           if ($health.version -ne "${{ steps.version.outputs.version }}") { throw "Abriu a versão $($health.version)." }
+          # Muda de pasta, atualiza sem telas e desinstala: o que não é do app fica.
+          $chosen = "$env:RUNNER_TEMP\pasta escolhida\dev-jamals-tabletop"
+          foreach ($arguments in "/S /D=$chosen", "--updated /S") {
+            $setup = Start-Process release\jamals-tabletop-dev.exe -ArgumentList $arguments -PassThru
+            if (-not $setup.WaitForExit(180000) -or $setup.ExitCode -ne 0) { throw "O instalador falhou com $arguments." }
+            if (-not (Test-Path "$chosen\jamals-tabletop.exe")) { throw "O app não está na pasta escolhida." }
+            if (Test-Path "$folder\jamals-tabletop.exe") { throw "O app ficou também na pasta antiga." }
+            Set-Content "$chosen\sessao-do-mestre.json" "{}"
+          }
+          $folder = $chosen
           # O desinstalador se copia para a pasta temporária e volta na hora: espera a pasta sumir.
           Start-Process (Get-Item "$folder\Uninstall*.exe").FullName -ArgumentList "/S" -Wait
           for ($second = 0; (Test-Path "$folder\jamals-tabletop.exe") -and $second -lt 60; $second++) { Start-Sleep 1 }
           if (Test-Path "$folder\jamals-tabletop.exe") { throw "O desinstalador deixou o app." }
+          Start-Sleep 5
+          if ((Get-ChildItem $folder).Name -ne "sessao-do-mestre.json") { throw "O desinstalador deixou arquivos do app." }
+          if (-not (Test-Path "$folder\sessao-do-mestre.json")) { throw "O desinstalador apagou um arquivo que não é do app." }
 
       - uses: actions/upload-artifact@v7
         with:
@@ -104,7 +117,7 @@ jobs:
             echo "**Versão de teste, pode ter defeito.** Para jogar, use a [última versão](https://github.com/$DOWNLOADS_REPO/releases/latest)."
             echo
             echo "- Agora: \`$VERSION\`"
-            echo "- Windows: baixe \`jamals-tabletop-dev.exe\` e dê dois cliques. Ele instala o *Jamal's Tabletop DEV*, separado do app normal, e depois se atualiza por aqui."
+            echo "- Windows: baixe \`jamals-tabletop-dev.exe\` e dê dois cliques e escolha a pasta. Ele instala o *Jamal's Tabletop DEV*, separado do app normal, e depois se atualiza por aqui."
             echo "- **\"O Windows protegeu o computador\"**: clique em **Mais informações → Executar assim mesmo**."
           } > notas.md
           if ! gh release view "$RELEASE_TAG" -R "$DOWNLOADS_REPO" > /dev/null 2>&1; then

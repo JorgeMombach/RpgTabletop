@@ -4,7 +4,7 @@
 //   node scripts/package.mjs --run    → só compila e abre o app (teste local, sem empacotar)
 // Cada sistema gera o próprio pacote (a CI roda nos três).
 import { execSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,15 +26,20 @@ if (installer && !isDev) throw new Error("O instalador por enquanto é só do ap
 if (installer && process.platform !== "win32") throw new Error("O instalador é só do Windows.");
 
 /**
- * Instalador do Windows (NSIS): por usuário, sem pedir administrador nem fazer perguntas. O endereço do `publish` vai
+ * Instalador do Windows (NSIS): passo a passo com escolha da pasta, por usuário e sem administrador. As telas e a
+ * desinstalação são de desktop/instalador.nsh. O endereço do `publish` vai
  * dentro do app (app-update.yml) e é o que diz a ele que foi instalado (desktop/src/updater.ts); quem envia os arquivos
  * é o fluxo instalador-dev.yml.
  */
 const installerConfig = {
   nsis: {
     artifactName: "jamals-tabletop-dev.${ext}",
-    oneClick: true,
+    oneClick: false,
     perMachine: false,
+    allowElevation: false,
+    // Os idiomas do app; sem o do Windows entre eles, vale o primeiro.
+    installerLanguages: ["en_US", "pt_BR", "es_ES"],
+    installerSidebar: path.join(root, "assets/instalador-lateral.bmp"),
     // Sem administrador, o ajudante que pede a permissão não serve para nada.
     packElevateHelper: false,
     // O instalador vai inteiro a cada atualização: sem o arquivo de blocos.
@@ -48,6 +53,20 @@ const installerConfig = {
   // Dá nome à pasta do app em AppData\Local\Programs e à das atualizações: cada app na sua.
   name: "dev-jamals-tabletop",
 };
+
+/**
+ * O que o app põe na pasta dele, para o desinstalador tirar só isso: a pasta é escolhida pela pessoa e pode ter arquivos
+ * dela. Lido por desktop/instalador.nsh. Fica em desktop/dist, que já foi empacotada quando isto roda.
+ */
+function listInstalledParts({ appOutDir }) {
+  const parts = readdirSync(appOutDir);
+  const strange = parts.find((name) => !/^[\w .-]+$/.test(name));
+  if (strange) throw new Error(`Nome que o instalador não sabe apagar: ${strange}`);
+  writeFileSync(
+    path.join(out, "partes.nsh"),
+    ["!macro cadaParte FAZER", ...parts.map((name) => `  !insertmacro \${FAZER} "${name}"`), "!macroend", ""].join("\n"),
+  );
+}
 
 function step(label) {
   console.log(`\n▸ ${label}`);
@@ -144,7 +163,7 @@ await build({
       // O lançador extrai o app inteiro a cada abertura. Em 7z ele abria em ~19 s; em zip, ~10 s, com 50 MB a mais (B-107).
       useZip: true,
     },
-    ...(installer && { nsis: installerConfig.nsis, publish: installerConfig.publish }),
+    ...(installer && { nsis: installerConfig.nsis, publish: installerConfig.publish, afterPack: listInstalledParts }),
     // Sem assinatura (identity null): o Gatekeeper pede "botão direito → Abrir" na primeira vez (ver README).
     mac: { target: [{ target: "dmg", arch: ["arm64"] }], icon: path.join(assets, "icon.png"), category: "public.app-category.games", identity: null },
     dmg: { artifactName: "jamals-tabletop-${version}.${ext}", title: "${productName} ${version}" },
