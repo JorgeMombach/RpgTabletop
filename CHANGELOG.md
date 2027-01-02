@@ -8,6 +8,8 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 
 ## [Não lançado]
 
+## [0.30.0] - 2027-01-02
+
 ### Adicionado
 
 - **Salvamento automático:** o app do mestre salva a mesa sozinho a cada 5 minutos e ao fechar. Ao abrir, *Continuar de onde parou?* traz a mesa de volta, inclusive depois de uma queda. Os salvamentos anteriores ficam em *Salvamentos automáticos*, no painel *Sessão*.
@@ -1071,7 +1073,8 @@ Primeira versão jogável (E1–E7), rodando pelo código-fonte com Node.
 - Slots de magia e lista de magias de referência, com "recuperar slots" e "restaurar tudo".
 - Limpar o campo de batalha mantendo jogadores e personagens.
 
-[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.29.0...HEAD
+[Não lançado]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.28.0...v0.29.0
 [2.28.0]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.1...v2.28.0
 [2.27.1]: https://github.com/JorgeMombach/RpgTabletop/compare/v2.27.0...v2.27.1

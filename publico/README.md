@@ -141,7 +141,7 @@ No Docker ou pela linha de comando, defina `MCP_KEY` (veja *Opções*); a extens
 
 ## Opções
 
-Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-0.29.0.exe --port 4000`) ou como variável de ambiente; o argumento vence. `--help` lista tudo.
+Para quem quer ajustar algo. Passe como argumento ao app (ex.: `jamals-tabletop-0.30.0.exe --port 4000`) ou como variável de ambiente; o argumento vence. `--help` lista tudo.
 
 | Argumento | Variável | Padrão | Uso |
 |---|---|---|---|

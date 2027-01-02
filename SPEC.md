@@ -879,3 +879,10 @@ Mais nova que a 2.28.0: a numeração voltou para 0.x ([ADR-34](docs/adr/ADR-34-
 - **Configurações do mestre:** ficam num arquivo do app, e não mais presas à porta em que ele abriu.
 - **Código compactado:** o servidor e o app vão compactados no pacote; `scripts/traduzir-erro.mjs` traduz os erros.
 - **Arquivos:** o formato de sessão e de cena não mudou.
+
+### 0.30.0 — Instalador do Windows e salvamento automático (branch `release/0.30.0`)
+Itens no histórico em [docs/historico/backlog-0.30.md](docs/historico/backlog-0.30.md); roteiro de teste, para depois do lançamento, em [docs/testes/0.30.md](docs/testes/0.30.md).
+- **Instalador do Windows em produção ([ADR-36](docs/adr/ADR-36-instalador-do-windows-que-se-atualiza.md)):** passo a passo com escolha da pasta, sem administrador. Sai a cada versão, junto com os três executáveis, e se atualiza ao fechar. O portátil continua.
+- **Salvamento automático ([ADR-37](docs/adr/ADR-37-copias-automaticas-da-mesa.md)):** só no app do mestre, a cada 5 minutos e ao fechar; ao abrir, oferece continuar.
+- **Sessão grande (B-109):** carregar vai por rota HTTP só do mestre, com limite de 250 MB por arquivo.
+- **Arquivos:** o formato de sessão e de cena não mudou.
