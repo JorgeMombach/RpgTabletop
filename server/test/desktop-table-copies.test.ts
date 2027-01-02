@@ -6,7 +6,7 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { COPIES_KEPT, EARLIER_TABLES_KEPT, TableCopies } from "../../desktop/src/tableCopies";
 import type { RunningTable } from "../src/app";
-import { exportSession } from "../src/session-file";
+import { exportSession, importSession } from "../src/session-file";
 import { Store } from "../src/store";
 import { act, join, stateWhere, useServer } from "./helpers";
 
@@ -213,6 +213,25 @@ describe("continuar de onde parou", () => {
     await back;
     assert.equal((await copies.list()).length, 2, "a mesa com os dois objetos também ficou");
     assert.equal(await copies.save(), null, "a mesa recém-aberta já está guardada");
+  });
+
+  it("depois de uma queda, o jogador entra com o mesmo nome e reencontra o personagem", async () => {
+    const folder = newFolder();
+    await gm();
+    const ana = await client("10.0.0.7");
+    await join(ana, "Ana");
+    await act(ana, "ally:create", { name: "Lyra", hpMax: 18, dexMod: 3 });
+    await new TableCopies(folder, ctx.server.table).save();
+
+    // O app abre de novo: outro servidor, outro mestre, ninguém na mesa.
+    const store = new Store(6);
+    const newGm = store.createPlayer("Mestre", "gm");
+    const copies = new TableCopies(folder, { ...table().running, restore: (file) => (importSession(store, newGm, file), { ok: true }) });
+    const [last] = await copies.list();
+    assert.deepEqual(last.characters, ["Lyra"]);
+    assert.deepEqual(await copies.restore(last.name), { ok: true });
+    const [lyra] = store.game.allies;
+    assert.equal(lyra.ownerId && store.players.get(lyra.ownerId)?.name, "Ana");
   });
 
   it("a cópia não leva token nem chave de mestre", async () => {
