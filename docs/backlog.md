@@ -86,7 +86,7 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
 - **Notas:** —
 
-### B-110 — Menu do jogo no Esc (M) · protótipo antes de desenvolver
+### B-110 — Menu do jogo no Esc (M) · em andamento (`feat/menu-do-jogo`); protótipo pronto, espera a escolha do dono
 - **Por quê (dono, 2027-01-02):** configurações, salvar, convidar, tutoriais, atalhos e *Sobre* estão espalhados entre abas, painéis e o menu do nome. Num jogo, Esc abre um menu com tudo isso num lugar só.
 - **O que faz:** Esc abre um menu no meio da tela com, por exemplo, *Continuar*, *Salvar*, *Carregar*, *Salvamentos automáticos*, *Convidar jogadores*, *Configurações*, *Tutoriais*, *Atalhos do teclado*, *Sobre* e *Sair*. A lista final sai do protótipo.
 - **Primeiro o protótipo (pedido do dono):** página de teste em `docs/design/`, com duas ou três versões navegáveis, para ele escolher antes de qualquer código no app.
@@ -99,7 +99,11 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** protótipo aprovado; no app, tudo o que está no menu se alcança com Esc e um clique, e o Esc de hoje continua funcionando.
 - **Testes:** ordem do Esc (menu aberto, ferramenta, seleção, janela, menu do jogo); papel do jogador; em tela nos quatro temas, nas duas disposições e no celular; tutoriais (B-34) e busca (Ctrl+K) conferidos, porque apontam para esses botões.
 - **Onde mexer:** `client/src/components/shellParts.tsx` (menu do nome), `Shortcuts.tsx`, `SessionPanel.tsx`, `Settings.tsx`, `client/src/menuEscape.ts` e o Esc de `client/src/map/BattleMap.tsx`; skill `interface`.
-- **Notas:** é parente da B-71 (menus mais simples), mas grande para ser um caso dela.
+- **Notas:** é parente da B-71 (menus mais simples), mas grande para ser um caso dela. **Protótipo** (2027-01-02): `npm run paginas` e `menu-do-jogo-teste.html`, com as cores dos temas do app; nada mudou no app. Compara *Hoje* com três versões, como mestre ou jogador, no computador ou no celular:
+  - **A, menu no meio:** lista de botões, como num jogo; cada tela abre no lugar da lista. O painel *Sessão* e a engrenagem saem. *Limpar campo* precisa de outro lugar (sugestão: painel *Combate*).
+  - **B, janela única:** lista à esquerda e a tela à direita, tudo num lugar só, com *Limpar campo* em *Partida*. O painel *Sessão* e a engrenagem saem. É o que mais mexe no código.
+  - **C, gaveta:** abre do lado do nome, com o mapa à vista, e leva às janelas de hoje. O painel *Sessão* e a engrenagem ficam. É a mais barata, mas repete botões.
+  - **Nas três:** o Esc larga a ferramenta, depois solta a seleção, e só então abre o menu. O nome abre o mesmo menu (no celular, o botão ☰). O jogador não vê salvar, carregar nem convidar. O menu não pausa o jogo.
 
 ## Ideias
 
