@@ -10,6 +10,7 @@ import { startServer, type RunningServer } from "../../server/src/start";
 import { findNewVersion } from "./newVersion";
 import { parsePreferences } from "./preferences";
 import { readPreferences, writePreferences } from "./preferencesFile";
+import { copyRegularly, TableCopies } from "./tableCopies";
 import { downloadUpdate, findUpdate, isInstalled } from "./updater";
 
 const args = process.argv.slice(app.isPackaged ? 1 : 2);
@@ -17,6 +18,7 @@ const serverOnly = args.includes("--server-only");
 
 let server: RunningServer | null = null;
 let win: BrowserWindow | null = null;
+let copying: { stop: () => void } | null = null;
 /** A mesa (não a tela de abertura) registrou quem decide o fechamento: ver `close` abaixo. */
 let rendererGuardsClose = false;
 let allowClose = false;
@@ -97,6 +99,7 @@ async function openTable() {
   splash();
   try {
     const running = await bootServer();
+    copying ??= copyRegularly(new TableCopies(copiesDir(), running.table), (error) => logCrash(`não gravou a cópia da mesa: ${error.message}`));
     await win?.loadURL(running.local);
   } catch (err) {
     splash(err instanceof ConfigError ? `${err.message}\n${HELP}` : (err as Error).message);
@@ -180,6 +183,11 @@ function createWindow() {
 
 function sessionsDir(): string {
   return path.join(app.getPath("documents"), APP_IDENTITY.name);
+}
+
+/** Cópias automáticas da mesa: longe dos arquivos do mestre, para ninguém confundir uma com a outra. */
+function copiesDir(): string {
+  return path.join(app.getPath("userData"), "copias");
 }
 
 /** Configurações do mestre (preload.ts). O Electron exige uma resposta às mensagens que esperam por ela. */
@@ -282,6 +290,7 @@ if (!serverOnly && !app.requestSingleInstanceLock()) {
     if (!serverOnly) app.quit();
   });
   app.on("before-quit", () => {
+    copying?.stop();
     void server?.close();
   });
 }

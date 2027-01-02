@@ -15,6 +15,7 @@ import {
   type JoinResult,
   type ScreenJoinPayload,
   type ScreenJoinResult,
+  type SessionFile,
   type MapPoint,
   type Ruler,
   type ServerToClientEvents,
@@ -83,6 +84,13 @@ export interface AppOptions {
   devPhotos?: string;
   /** Conexão com a IA do mestre (ADR-29); sem ela, a porta padrão e desligada. */
   mcp?: McpSettings;
+}
+
+/** A mesa no ar, para quem a hospeda guardar cópias dela (B-73, `desktop/src/tableCopies.ts`). */
+export interface RunningTable {
+  /** A alteração mais nova que não está num arquivo salvo pelo mestre; `null` = nada a salvar. */
+  unsavedRevision(): number | null;
+  exportSession(): SessionFile;
 }
 
 /** Nome de foto aceito: letras, números, hífen e sublinhado (nada de caminho). */
@@ -691,7 +699,13 @@ export function createApp(opts: AppOptions) {
     });
   });
 
+  const table: RunningTable = {
+    unsavedRevision: () => (store.revision === store.savedRevision ? null : store.revision),
+    exportSession: () => exportSession(store),
+  };
+
   return {
+    table,
     app,
     httpServer,
     io,

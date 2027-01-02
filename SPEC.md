@@ -3,9 +3,9 @@
 ## 1. Objetivo
 Ferramenta para conduzir **combates** de RPG de mesa (base D&D 5e) entre o mestre e os jogadores, cada um na sua máquina. O sistema é um **registro compartilhado**, não um motor de regras: ele guarda vida, iniciativa, slots de magia, mapa e posição dos tokens. **Todo cálculo (dano, cura, movimento, alcance) é feito pelas pessoas**, conforme as fichas manuais.
 
-Sem persistência automática: o estado vive na memória do servidor e some quando ele é desligado; para continuar outro dia, o mestre salva e carrega um arquivo de sessão (ADR-17).
+O estado vive na memória do servidor e some quando ele é desligado; para continuar outro dia, o mestre salva e carrega um arquivo de sessão (ADR-17). O app do mestre guarda sozinho as últimas cópias da mesa, para o caso de uma queda (ADR-37).
 
-**Fora de escopo:** cálculo de ataque/dano, validação de movimento, login/senha, persistência automática em disco, hospedagem dedicada (por ora; ver B-04 no backlog). *(Na Fase 1 também ficavam de fora ficha, CA e névoa de guerra; vieram depois, sempre como registro: a mesa decide, o app guarda.)*
+**Fora de escopo:** cálculo de ataque/dano, validação de movimento, login/senha, banco de dados, hospedagem dedicada (por ora; ver B-04 no backlog). *(Na Fase 1 também ficavam de fora ficha, CA e névoa de guerra; vieram depois, sempre como registro: a mesa decide, o app guarda.)*
 
 ## 2. Conceitos
 - **Sessão:** o servidor rodando na máquina do mestre. Jogadores entram e ficam conectados enquanto ele estiver de pé — atravessa várias batalhas.
@@ -204,6 +204,7 @@ Cada ADR tem o próprio arquivo em [docs/adr/](docs/adr/README.md); os da Fase 2
 - [ADR-34 — Numeração 0.x até o app começar a ser vendido](docs/adr/ADR-34-numeracao-0-x-ate-comecar-a-vender.md)
 - [ADR-35 — Repositório público só para os downloads](docs/adr/ADR-35-repositorio-publico-so-para-os-downloads.md)
 - [ADR-36 — Instalador do Windows que se atualiza](docs/adr/ADR-36-instalador-do-windows-que-se-atualiza.md)
+- [ADR-37 — Cópias automáticas da mesa no app do mestre](docs/adr/ADR-37-copias-automaticas-da-mesa.md)
 
 ---
 

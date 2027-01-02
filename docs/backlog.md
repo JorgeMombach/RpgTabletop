@@ -87,15 +87,17 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Onde mexer:** `client/src/map/ground/GroundRenderer.ts`, `GroundLayer.tsx`; [design/renderizador-chao.md](design/renderizador-chao.md), [design/desempenho.md](design/desempenho.md).
 - **Notas:** fase 1 tentada em 2026-12-02 e **desfeita por decisão do dono** (o código não ficou; a cena `rpgDev.cena("terreno")` ficou): só o terreno em blocos presos ao mapa. `shared/src/groundTiles.ts` (degraus de √2 em pixels por casa, faixas de blocos; teste `server/test/groundTiles.test.ts`), `client/src/map/ground/terrainTiles.ts` (blocos de 256 px com borda de 1 px, teto 160, 6 blocos por desenho quando outro degrau cobre o lugar), `drawTerrain` no `GroundRenderer` montando a imagem do terreno com eles; chave `groundDiagnostics.skipTiles` (desenho antigo) e cena `rpgDev.cena("terreno")`. Visual igual (diferença média 0,37 e 0,18 em 255, sem emenda). **Medição A/B** (`docs/desempenho/2026-12-02-b21-fase1-ab.json`, notebook, cena pesada): zoom repetido, antigo p95 17 em 8 de 8; blocos p95 33 em 3 de 8. Arraste igual (p95 17 nos dois). Leitura: na cena pesada cada quadro animado já gasta quase todo o tempo da placa (água, luz, névoa, objetos, cópias), então espalhar os blocos novos depois do zoom empurra esses quadros para 33 ms; o desenho completo do terreno de hoje é um tranco só e cabe; e o arraste já era barato (gesto com menos pixels e o palco andando por CSS). Os blocos não pagam com o terreno de hoje; o gargalo por quadro é o do B-20. Se voltar: desenhar todos os blocos do degrau novo de uma vez (sem espalhar) ainda custa mais que o desenho de hoje (área com sobra e até 1,4× os pixels); só vale quando os passos por quadro (B-20) deixarem folga, ou para animar durante o gesto (B-09).
 
-### B-73 — Salvamento automático a cada 5 minutos (e talvez login simples) (M) · em espera (depende do B-03)
-- **Por quê (dono, 2026-12-22):** "quando houver instalador, seguir com autosave (a cada 5 min). Talvez login (simplificado por ora?)".
-- **Perguntas para o desenho:**
-  - **Salvamento:** precisa mesmo esperar o instalador? O app do mestre já grava o arquivo de sessão em disco quando o mestre salva, então a parte técnica não depende dele. Quantas cópias guardar, onde, e como oferecer a última ao abrir. No navegador e no Docker: fica de fora?
-  - **Login:** para quê (recuperar o personagem em outro aparelho, guardar sessões por pessoa, impedir que alguém entre com o nome de outro)? Hoje a entrada é só pelo nome (ADR-09) e login está fora do escopo na SPEC. Se for adiante, vira item próprio.
+### B-73 — Salvamento automático a cada 5 minutos (M) · em andamento (`feat/salvamento-automatico`; fase 1 feita)
+- **Por quê (dono, 2026-12-22):** "quando houver instalador, seguir com autosave (a cada 5 min)".
+- **Decidido (dono, 2027-01-01):** só no app do mestre; as 3 últimas cópias, na pasta do app; a cópia não conta como salva; oferecer a última só quando fizer falta (quem salvou ou escolheu *Sair sem salvar* não é perguntado). O login saiu daqui: se for adiante, vira item próprio.
+- **Fases:**
+  1. Gravar sozinho (P). **Feita** ([ADR-37](adr/ADR-37-copias-automaticas-da-mesa.md)).
+  2. Oferecer a última cópia ao abrir depois de uma queda (P/M), com o visual aprovado pelo dono.
+  3. Fechar: matar o app à força e recuperar pela tela, CHANGELOG, roteiro e README de uso (P).
 - **Pronto quando:** com alteração não salva, o app do mestre grava uma cópia a cada 5 minutos sem travar o jogo e sem sobrescrever o arquivo que o mestre salvou; depois de uma queda, dá para abrir a última cópia.
-- **Testes:** unitário (só grava se houve alteração; guarda o número certo de cópias; a cópia não conta como sessão salva pelo mestre); no app do mestre, fechar à força e recuperar; desempenho de exportar numa cena pesada.
-- **Onde mexer:** `desktop/src/main.ts` e `preload.ts`, `client/src/sessionFile.ts`, contagem de alterações ([ADR-20](adr/ADR-20-alteracoes-nao-salvas-contadas-no-servidor.md)). Muda o [ADR-04](adr/ADR-04-estado-em-memoria-sem-persistencia.md) e o [ADR-17](adr/ADR-17-salvar-carregar-por-arquivo.md) (hoje nada é gravado sozinho): ADR novo e SPEC no mesmo PR.
-- **Notas:** —
+- **Testes:** `server/test/desktop-table-copies.test.ts`; no app do mestre, fechar à força e recuperar.
+- **Onde mexer:** `desktop/src/tableCopies.ts`, `main.ts` e `preload.ts`; `RunningTable` em `server/src/app.ts`; `client/src/components/SessionPanel.tsx` (carregar).
+- **Notas:** **fase 1** (2027-01-01): conferida no app empacotado, com o intervalo encurtado para 5 s: mesa parada não grava, não repete sem mudança, guarda 3, e a cópia sobra inteira ao matar o app à força. Pausa de 49 ms com 66 MB. **Para a fase 2:** recuperar por dentro do app, sem passar a cópia pelo socket (limite de 50 MB, B-109); saber se o app fechou por escolha do mestre; e não deixar a mesa nova empurrar para fora as cópias da que caiu antes de o mestre responder.
 
 ### B-04 — Hospedagem sob demanda, sem VPN (G) · em espera (custo)
 - **Por quê:** a VPN incomoda, mas dá para jogar. Decisão já tomada: servidor ligado só durante a sessão (umas 5 horas), sem previsão de comercializar; o mestre salva o arquivo no fim e carrega na próxima, como hoje.
@@ -109,6 +111,13 @@ Tamanho: P = uma sessão curta; M = uma sessão; G = dividir em fases (cada fase
 - **Pronto quando:** a definir quando houver certificado.
 - **Testes:** release na CI com os executáveis assinados.
 - **Onde mexer:** workflow de release, `scripts/package.mjs`; skill `publicar-versao`.
+- **Notas:** —
+
+### B-109 — Sessão com mais de 50 MB salva, mas não carrega (P) · pronto para fazer
+- **Por quê:** achado na B-73 (2027-01-01). Uma sessão de 44 MB abre; uma de 66 MB (9 cenas com mapa grande) derruba a conexão ao carregar, e a tela só diz que o servidor não respondeu. O mestre salva sem nenhum aviso e descobre na sessão seguinte.
+- **Pronto quando:** toda sessão que o app salva, ele abre; passou de um limite, a tela diz isso ao salvar e ao carregar.
+- **Testes:** exportar e importar uma sessão acima de 50 MB pela conexão de verdade.
+- **Onde mexer:** `maxHttpBufferSize` em `server/src/app.ts` (vale também para os jogadores: não é só subir o número), `session:import` e `client/src/components/SessionPanel.tsx`. Um caminho é carregar por uma rota HTTP só do mestre.
 - **Notas:** —
 
 ## Ideias
