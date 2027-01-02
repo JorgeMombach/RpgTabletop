@@ -7,6 +7,7 @@ import { PinIconGrid, ReadJournal } from "../components/PinFields";
 import { escapesMap } from "../components/Shortcuts";
 import { useTypedTexts } from "../components/useTypedTexts";
 import { useT } from "../i18n";
+import { spendEscape } from "../menuEscape";
 import { useApp } from "../store";
 import { removeMarker, updateMarker } from "./mapHistory";
 import { pickMarker, useMarkerName, useMarkers } from "./SceneMarkers";
@@ -24,7 +25,7 @@ export function MarkerCard({ markers, gm, compact }: { markers: readonly SceneMa
     if (!open) return;
     const close = (event: KeyboardEvent) => {
       if (!escapesMap(event)) return;
-      event.stopPropagation();
+      spendEscape(event);
       pickMarker(null);
     };
     window.addEventListener("keydown", close, true);

@@ -1,6 +1,7 @@
 // O gesto do laço (B-86): Ctrl (Cmd no Mac) + arrastar o fundo. Desenhado direto no Konva, sem redesenhar o mapa no
 // React a cada movimento; ouve a janela inteira, para soltar fora do mapa valer e nada ficar preso.
 import type Konva from "konva";
+import { spendEscape } from "../menuEscape";
 import type { LassoRect } from "./groupSelection";
 import type { Point } from "./geometry";
 
@@ -68,7 +69,7 @@ export function startLasso({ stage, shape, event, onDrag, onSelect, onEnd }: Las
   const key = (pressed: KeyboardEvent) => {
     if (pressed.key !== "Escape") return;
     pressed.preventDefault();
-    pressed.stopPropagation();
+    spendEscape(pressed);
     stop();
   };
   const stop = () => {

@@ -1,10 +1,9 @@
 import { closesMenu } from "../menuEscape";
-import { Badge, Group, Kbd, Modal, SimpleGrid, Stack, Text } from "@mantine/core";
-import { IconKeyboard } from "@tabler/icons-react";
+import { Badge, Group, Kbd, SimpleGrid, Stack, Text } from "@mantine/core";
 import type { ClientState } from "@rpg/shared";
-import { Fragment, memo, useEffect } from "react";
-import { create } from "zustand";
+import { Fragment, useEffect } from "react";
 import { act } from "../actions";
+import { closeGameMenu, openGameMenu, useGameMenu } from "../gameMenu";
 import { useT, type MessageKey } from "../i18n";
 import { COMMANDS, requireHotkey, type CommandGroup, type KeyPart } from "../palette/commandList";
 import { KeyCaps } from "../palette/KeyCaps";
@@ -13,9 +12,6 @@ import { KeyCaps } from "../palette/KeyCaps";
 const HELP_KEY = requireHotkey("general.help").key;
 const NEXT_KEY = requireHotkey("combat.next");
 const PREV_KEY = requireHotkey("combat.prev");
-
-/** A janela de ajuda dos atalhos (`?` ou o botão da barra do topo). */
-export const useShortcutsHelp = create<{ open: boolean }>(() => ({ open: false }));
 
 /** Peças que andam com as setas quando têm o foco (abas, controle deslizante, divisor das colunas, listas, menus). */
 const ARROW_WIDGET =
@@ -60,7 +56,9 @@ export function Shortcuts({ state }: { state: ClientState }) {
         const el = e.target as HTMLElement | null;
         if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
         e.preventDefault();
-        useShortcutsHelp.setState((s) => ({ open: !s.open }));
+        const { open, screen } = useGameMenu.getState();
+        if (open && screen === "keys") closeGameMenu();
+        else openGameMenu("keys");
         return;
       }
       if (typingOrDialog(e) || e.repeat) return;
@@ -77,11 +75,8 @@ export function Shortcuts({ state }: { state: ClientState }) {
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
   }, [gm, active]);
-  return <ShortcutsHelp gm={gm} />;
+  return null;
 }
-
-/** A ajuda monta todas as linhas: em `memo`, para não refazer tudo (fechada) a cada envio do servidor. */
-const ShortcutsHelp = memo(ShortcutsHelpWindow);
 
 /** Grupos da ajuda, na ordem da tela; as linhas vêm do registro de comandos (as que têm tecla). */
 const HELP_GROUPS: { group: CommandGroup; title: MessageKey }[] = [
@@ -92,9 +87,9 @@ const HELP_GROUPS: { group: CommandGroup; title: MessageKey }[] = [
   { group: "general", title: "keys.groupGeneral" },
 ];
 
-function ShortcutsHelpWindow({ gm }: { gm: boolean }) {
+/** A tela *Atalhos de teclado*, no menu do jogo. */
+export function ShortcutsList({ gm }: { gm: boolean }) {
   const t = useT();
-  const open = useShortcutsHelp((s) => s.open);
   const groups = HELP_GROUPS.map(({ group, title }) => ({
     title: t(title),
     rows: COMMANDS.filter((command): command is typeof command & { keys: readonly KeyPart[] } => command.group === group && "keys" in command).map(
@@ -108,55 +103,42 @@ function ShortcutsHelpWindow({ gm }: { gm: boolean }) {
   }));
 
   return (
-    <Modal
-      opened={open}
-      onClose={() => useShortcutsHelp.setState({ open: false })}
-      size={760}
-      title={
-        <Group gap={8}>
-          <IconKeyboard size={20} />
-          {t("keys.title")}
-        </Group>
-      }
-      classNames={{ content: "plaque keys-modal" }}
-    >
-      <Stack gap="sm">
-        <Text size="sm" c="dimmed">
-          {t("keys.lead")}
+    <Stack gap="sm">
+      <Text size="sm" c="dimmed">
+        {t("keys.lead")}
+      </Text>
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xs">
+        {[groups.slice(0, 1), groups.slice(1)].map((col, i) => (
+          <Stack key={i} gap="sm">
+            {col.map((g) => (
+              <div key={g.title}>
+                <div className="keys-group">{g.title}</div>
+                {g.rows.map((r) => (
+                  <Fragment key={r.id}>
+                    <Group justify="space-between" wrap="nowrap" gap="xs" className="keys-row" data-dimmed={r.gm && !gm ? true : undefined}>
+                      <Text component="div" size="sm" style={{ minWidth: 0 }}>
+                        {r.label}
+                        {r.gm && (
+                          <Badge ml={6} size="xs" variant="outline" color="bronze">
+                            {t("keys.gmOnly")}
+                          </Badge>
+                        )}
+                      </Text>
+                      <KeyCaps parts={r.keys} />
+                    </Group>
+                  </Fragment>
+                ))}
+              </div>
+            ))}
+          </Stack>
+        ))}
+      </SimpleGrid>
+      <Group gap={6} className="keys-foot">
+        <Kbd className="game-kbd">{HELP_KEY}</Kbd>
+        <Text size="xs" c="dimmed">
+          {t("keys.footer")}
         </Text>
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="xs">
-          {[groups.slice(0, 1), groups.slice(1)].map((col, i) => (
-            <Stack key={i} gap="sm">
-              {col.map((g) => (
-                <div key={g.title}>
-                  <div className="keys-group">{g.title}</div>
-                  {g.rows.map((r) => (
-                    <Fragment key={r.id}>
-                      <Group justify="space-between" wrap="nowrap" gap="xs" className="keys-row" data-dimmed={r.gm && !gm ? true : undefined}>
-                        <Text size="sm" style={{ minWidth: 0 }}>
-                          {r.label}
-                          {r.gm && (
-                            <Badge ml={6} size="xs" variant="outline" color="bronze">
-                              {t("keys.gmOnly")}
-                            </Badge>
-                          )}
-                        </Text>
-                        <KeyCaps parts={r.keys} />
-                      </Group>
-                    </Fragment>
-                  ))}
-                </div>
-              ))}
-            </Stack>
-          ))}
-        </SimpleGrid>
-        <Group gap={6} className="keys-foot">
-          <Kbd className="game-kbd">{HELP_KEY}</Kbd>
-          <Text size="xs" c="dimmed">
-            {t("keys.footer")}
-          </Text>
-        </Group>
-      </Stack>
-    </Modal>
+      </Group>
+    </Stack>
   );
 }

@@ -42,7 +42,7 @@ import { openWorldGen, openWorldGenAt, openWorldImport } from "../components/wor
 import { openWorldMap } from "../components/worldMapStore";
 import { openJournal, openSessionRecap } from "../components/JournalWindow";
 import { openSettings } from "../components/Settings";
-import { useShortcutsHelp } from "../components/Shortcuts";
+import { openGameMenu } from "../gameMenu";
 import { allCombatants, currentGroup, isDown } from "../format";
 import { t, useLang, type MessageKey } from "../i18n";
 import { effectLabel, soundLabel, weatherLabel } from "../labels";
@@ -250,7 +250,7 @@ const RUNNERS: Record<CommandId, Runner | null> = {
   },
 
   "general.palette": null,
-  "general.help": { run: () => useShortcutsHelp.setState({ open: true }) },
+  "general.help": { run: () => openGameMenu("keys") },
   "general.undo": null,
   "general.escape": null,
   "general.settings": { run: () => openSettings() },

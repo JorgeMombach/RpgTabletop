@@ -1336,7 +1336,7 @@ export const ptBR = {
   "clear.otherStorey": "O outro andar, inteiro",
   "clear.otherStoreys": "Os outros {n} andares, inteiros",
   "undo.nothing": "Nada para desfazer nesta cena. A lista recomeça ao trocar de cena.",
-  "keys.escape": "Fechar menu, cancelar ferramenta",
+  "keys.escape": "Cancelar; sem nada para cancelar, abrir o menu",
   "setup.title": "Preparar a mesa",
   "setup.progress": "{n} de 3",
   "setup.map": "Mapa",
@@ -2839,6 +2839,11 @@ export const ptBR = {
   "mobile.tab.combat": "Combate",
   "mobile.sections": "Seções",
   "mobile.menu": "Menu",
+  "menu.title": "Menu do jogo",
+  "menu.continue": "Continuar",
+  "menu.back": "Voltar ao menu",
+  "menu.leave": "Sair da mesa",
+  "menu.keepsGoing": "A mesa continua para os outros.",
   "mobile.desktopLayout": "Usar a tela de computador",
 
   // Atributos (siglas e nomes)

@@ -1,23 +1,9 @@
-import {
-  ActionIcon,
-  Button,
-  Checkbox,
-  Modal,
-  NumberInput,
-  Radio,
-  SegmentedControl,
-  Select,
-  SimpleGrid,
-  Slider,
-  Stack,
-  Switch,
-  Text,
-  Tooltip,
-} from "@mantine/core";
+import { ActionIcon, Button, Checkbox, NumberInput, Radio, SegmentedControl, Select, SimpleGrid, Slider, Stack, Switch, Text, Tooltip } from "@mantine/core";
 import { IconGauge, IconSettings } from "@tabler/icons-react";
 import { LIMITS, MAP_QUALITIES, parseMapQuality, type ClientState, type MapQuality, type OutsideRolls, type TableRules } from "@rpg/shared";
 import type { ReactNode } from "react";
 import { act } from "../actions";
+import { openGameMenu } from "../gameMenu";
 import { LANGS, setLang, useLang, useT, type Lang, type MessageKey } from "../i18n";
 import { setDicePrefs, setVolume, useApp, useVolume } from "../store";
 import { useMobileLayout } from "../layout";
@@ -45,33 +31,30 @@ const OUTSIDE: readonly OutsideRolls[] = ["free", "request", "locked"];
  * Os atalhos de sempre (idioma e volume no topo, efeitos na barra do mapa, animação no log) continuam onde estão.
  */
 
-/** Janela de Configurações aberta, fora do componente para a busca Ctrl+K abrir (B-32). */
-export const useSettingsOpen = create<{ open: boolean; tab: SettingsTab | null }>(() => ({ open: false, tab: null }));
-/** `tab`: em qual parte abrir; sem ela, a primeira de quem pede. */
-export const openSettings = (tab: SettingsTab | null = null) => useSettingsOpen.setState({ open: true, tab });
-const closeSettings = () => useSettingsOpen.setState({ open: false });
+/** A parte aberta, fora do componente para a busca Ctrl+K escolher (B-32). */
+const useSettingsTab = create<{ tab: SettingsTab | null }>(() => ({ tab: null }));
+/** Abre o menu do jogo nas Configurações. `tab`: em qual parte; sem ela, a primeira de quem pede. */
+export function openSettings(tab: SettingsTab | null = null) {
+  useSettingsTab.setState({ tab });
+  openGameMenu("settings");
+}
 
-export function SettingsButton({ state, size = "lg" }: { state: ClientState; size?: "md" | "lg" }) {
+export function SettingsButton({ gm }: { gm: boolean }) {
   const t = useT();
-  const open = useSettingsOpen((s) => s.open);
   return (
-    <>
-      <Tooltip label={t(state.self.role === "gm" ? "settings.tip" : "settings.tipPlayer")}>
-        <ActionIcon variant="subtle" color="gray" size={size} aria-label={t("settings.title")} onClick={() => openSettings()}>
-          <IconSettings size={18} />
-        </ActionIcon>
-      </Tooltip>
-      <Modal opened={open} onClose={closeSettings} title={t("settings.title")} size="md">
-        <SettingsBody state={state} onClose={closeSettings} />
-      </Modal>
-    </>
+    <Tooltip label={t(gm ? "settings.tip" : "settings.tipPlayer")}>
+      <ActionIcon variant="subtle" color="gray" size="lg" aria-label={t("settings.title")} onClick={() => openSettings()}>
+        <IconSettings size={18} />
+      </ActionIcon>
+    </Tooltip>
   );
 }
 
-function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => void }) {
+/** A tela de Configurações, dentro do menu do jogo. */
+export function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => void }) {
   const t = useT();
   const gm = state.self.role === "gm";
-  const asked = useSettingsOpen((s) => s.tab);
+  const asked = useSettingsTab((settings) => settings.tab);
   // A parte escolhida fica na store: trocar a disposição da tela monta a janela de novo, e ela tem que voltar no mesmo lugar.
   const tab: SettingsTab = gm ? (asked ?? "table") : "device";
   return (
@@ -85,7 +68,7 @@ function SettingsBody({ state, onClose }: { state: ClientState; onClose: () => v
             { value: "ai", label: t("settings.ai") },
           ]}
           value={tab}
-          onChange={(v) => useSettingsOpen.setState({ tab: v as SettingsTab })}
+          onChange={(v) => useSettingsTab.setState({ tab: v as SettingsTab })}
           aria-label={t("settings.title")}
         />
       )}

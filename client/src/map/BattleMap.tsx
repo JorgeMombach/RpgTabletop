@@ -95,6 +95,8 @@ import { BuildDock, closeBuildDock, isBuildTool, openBuildDock, useBuildDockShow
 import { useGmMode } from "../components/gmMode";
 import { useOpenView } from "../components/open/openView";
 import { escapesMap, typingOrDialog } from "../components/Shortcuts";
+import { escapeStep, openGameMenu } from "../gameMenu";
+import { spendEscape } from "../menuEscape";
 import { removeCombatant, removeGroup, toggleGroupHidden } from "../commands";
 import { COMMANDS, TOOL_KEYS, hotkeyOf, requireHotkey } from "../palette/commandList";
 import { registerMapBridge } from "../palette/mapBridge";
@@ -647,7 +649,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!arrival && !taking) return;
     const esc = (e: KeyboardEvent) => {
       if (!escapesMap(e)) return;
-      e.stopPropagation();
+      spendEscape(e);
       void (arrival ? endArrival() : cancelTaking());
     };
     window.addEventListener("keydown", esc, true);
@@ -670,7 +672,7 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     if (!kitOpen) return;
     const esc = (e: KeyboardEvent) => {
       if (!escapesMap(e)) return;
-      e.stopPropagation();
+      spendEscape(e);
       closeKit();
     };
     window.addEventListener("keydown", esc, true);
@@ -2836,6 +2838,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
     });
     return () => registerMapBridge(null);
   }, [readOnly]);
+  // Vendo como jogador não há o que cancelar: Esc só abre o menu do jogo (B-110).
+  const previewing = readOnly && !compact && !bigScreen && !photoArea;
+  useEffect(() => {
+    if (!previewing) return;
+    const esc = (e: KeyboardEvent) => !e.repeat && !typingOrDialog(e) && escapesMap(e) && openGameMenu();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [previewing]);
   useEffect(() => {
     if (compact || readOnly) return;
     const down = (e: KeyboardEvent) => {
@@ -2867,10 +2877,14 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
       const taken = (key === TOKEN_KEYS.conditions && tokenPicked) || (gm && key === TOKEN_KEYS.nextTurn && state.battle.combat.active);
       if (keyTool && !e.repeat && !taken) return (done(), setTool(tool === keyTool && keyTool !== "move" ? "move" : keyTool));
       if (key === "Escape") {
+        const { aiming, placing, gathering } = useApp.getState();
+        const step = escapeStep({ aiming, tool, waitingClick: !!placing || gathering, selected: !!selectedId });
         // Mira do ataque (B-30): Esc sai da mira (os alvos já escolhidos ficam).
-        if (useApp.getState().aiming) useApp.setState({ aiming: false });
-        else if (tool !== "move") setTool("move");
-        else select(null);
+        if (step === "aim") useApp.setState({ aiming: false });
+        else if (step === "tool") setTool("move");
+        else if (step === "selection") select(null);
+        // Segurar o Esc não emenda no menu; quem espera o clique se cancela no próprio aviso, acima.
+        else if (step === "menu" && !e.repeat) openGameMenu();
         return;
       }
       // Token selecionado.

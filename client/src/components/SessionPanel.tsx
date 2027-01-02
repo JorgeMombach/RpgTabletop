@@ -1,36 +1,15 @@
 import { Badge, Button, Divider, FileButton, Group, Text } from "@mantine/core";
 import { IconBrush, IconDeviceFloppy, IconFolderOpen, IconHistory } from "@tabler/icons-react";
-import { LIMITS, type SessionFile } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
-import { confirmAction } from "../confirm";
-import { t as tr, useLang, useT } from "../i18n";
-import { toast } from "../notify";
-import { gmKey } from "../session";
-import { desktop, fitsSession, isUnsaved, loadSessionFile } from "../sessionFile";
-import { openSceneInfo } from "../sessionFileInfo";
+import { useLang, useT } from "../i18n";
+import { loadAndTell } from "../loadSession";
+import { desktop, isUnsaved } from "../sessionFile";
 import { useApp } from "../store";
 import { openTableCopies, useTableCopies } from "../tableCopies";
 import { saveAndTell } from "../commands";
 import { ClearBattleDialog } from "./ClearBattleDialog";
 import { Panel } from "./Panel";
 import { useShallow } from "zustand/react/shallow";
-
-/** Resumo do arquivo para a confirmação (o servidor valida tudo de novo ao carregar). */
-function summary(f: Partial<SessionFile>): string {
-  const g = f.game;
-  const n = (list: unknown) => (Array.isArray(list) ? list.length : 0);
-  const openScene = openSceneInfo(g?.battle);
-  const saved = f.savedAt ? new Date(f.savedAt).toLocaleString(useLang.getState().lang) : tr("session.unknownDate");
-  const parts = [
-    tr("session.characters", { n: n(g?.allies) }),
-    tr("session.mobs", { n: n(g?.battle?.mobs) }),
-    tr("session.npcs", { n: n(g?.battle?.npcs) }),
-    tr("session.templates", { n: n(g?.templates) }),
-    tr("session.effects", { n: openScene.effects }),
-    openScene.hasImage ? tr("session.withImage") : tr("session.noImage"),
-  ];
-  return tr("session.savedAt", { when: saved, parts: parts.join(", ") });
-}
 
 /** Mestre: salvar a sessão num arquivo e carregar depois (ADR-17, E18). */
 export function SessionPanel() {
@@ -62,33 +41,9 @@ export function SessionPanel() {
   }
 
   async function load(file: File | null) {
-    if (!file) return;
-    if (!fitsSession(file)) {
-      const size = Math.ceil(file.size / 1e6);
-      return toast({ kind: "error", text: t("session.fileTooBig", { size, max: LIMITS.sessionFileBytes / 1e6 }) });
-    }
-    let parsed: Partial<SessionFile>;
-    try {
-      parsed = JSON.parse(await file.text());
-    } catch {
-      return toast({ kind: "error", text: t("session.badJson") });
-    }
-    const ok = await confirmAction({
-      title: t("session.loadTitle"),
-      message: `${summary(parsed)} ${t("session.loadMessage")}`,
-      confirmLabel: t("session.load"),
-      danger: true,
-    });
-    if (!ok) return;
     setBusy(true);
-    try {
-      await loadSessionFile(file, parsed.savedAt ? new Date(parsed.savedAt) : new Date(), gmKey());
-      toast({ kind: "success", text: t("session.loaded") });
-    } catch (error) {
-      toast({ kind: "error", text: error instanceof Error ? error.message : t("common.noServer") });
-    } finally {
-      setBusy(false);
-    }
+    await loadAndTell(file);
+    setBusy(false);
   }
 
   return (

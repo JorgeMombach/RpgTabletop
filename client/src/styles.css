@@ -357,7 +357,7 @@ body {
   min-width: 0;
 }
 
-/* Nome e papel no topo: abrem o menu com Sobre e Sair (B-32). */
+/* Nome e papel no topo: abrem o menu do jogo (B-110). */
 .top-name {
   padding: 4px 8px;
   border-radius: var(--mantine-radius-sm);
@@ -3139,6 +3139,15 @@ button[data-disabled] > .ability-cell {
 .mantine-Modal-content.plaque::after {
   bottom: 0;
   right: 0;
+}
+
+/* Menu do jogo (B-110): o nome do app no meio, na lista; nas telas, o *Voltar* e o título à esquerda. */
+.game-menu:not(:has([data-menu-back])) .mantine-Modal-title {
+  flex: 1;
+  /* o X do canto, para o título ficar no meio da placa */
+  padding-left: 28px;
+  font-size: 24px;
+  text-align: center;
 }
 
 .game-toast {
