@@ -236,7 +236,7 @@ import { isArrowKey } from "./arrowSteps";
 import { useTokenWalk } from "./useTokenWalk";
 import { LastSeenOverlay } from "./LastSeen";
 import { screenLights, tokenCenter, TorchGlowLayer } from "./Torch";
-import { tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
+import { castsGroundShadow, tokenCaster, tokenGroundShadow } from "./ground/shadowCasters";
 import { MapTorchLayer, placeTorch, SconcePreview, TORCH_DRAG_MIME } from "./MapTorches";
 import { ChestEditor, MapChestLayer } from "./MapChests";
 import { MarkerCard } from "./MarkerCard";
@@ -2493,15 +2493,15 @@ function BattleMapView({ state, compact = false, offscreen = false, readOnly = f
   const tokens = [...state.battle.mobs, ...state.battle.npcs, ...state.allies].filter((c) => c.pos);
   const grouped = new Set(groupIds);
   const tokenKey = tokenSpots(tokens);
-  // Tokens que fazem sombra (docs/design/sombras.md): disco em casas, refeito só quando um token anda ou muda de tamanho.
+  // Tokens que fazem sombra (docs/design/sombras.md): disco em casas, refeito só quando um token anda, muda de tamanho ou de altura.
   const tokenCasters = useMemo(
     () =>
-      tokens.map((c) => {
+      tokens.filter(castsGroundShadow).map((c) => {
         const center = tokenCenter(c, grid);
         return tokenCaster(c.id, { x: (center.x - grid.offsetX) / grid.cellPx, y: (center.y - grid.offsetY) / grid.cellPx }, center.span, c.size ?? "medium");
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tokenKey resume onde os tokens estão
-    [tokenKey, tokens.map((c) => c.size).join("|"), grid],
+    [tokenKey, tokens.map((c) => `${c.size}${castsGroundShadow(c)}`).join("|"), grid],
   );
   // Token dentro de efeito com dano (B-59): a marca no token. Só refaz quando um token anda ou os efeitos mudam.
   const hazardByToken = useMemo(() => {

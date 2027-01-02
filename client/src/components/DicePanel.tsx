@@ -50,7 +50,6 @@ import { attacksOf } from "../weapons";
 import { fieldsAtHand, type PickedAttack } from "../attackPick";
 import { mainDie } from "../dieShapes";
 import { LiveRollLog } from "./RollLog";
-import { releaseMouseFocus } from "./releaseMouseFocus";
 import { ChatBar } from "./ChatBar";
 import { DieIcon } from "./DieIcon";
 import { AimButton, MarkedAreaHint } from "./AimButton";
@@ -642,8 +641,6 @@ export function useDicePanel(state: ClientState, turnFirst = false) {
               ]}
               value={heals ? "heal" : "damage"}
               onChange={(kind) => latest.current.chooseKind(kind === "heal")}
-              // Na janelinha o foco fica: sem ele, o Esc não a fecharia.
-              onClick={floating ? undefined : releaseMouseFocus}
               aria-label={t("dice.damageOrHeal")}
             />
           </Tooltip>

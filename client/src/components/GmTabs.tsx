@@ -19,7 +19,6 @@ import { TablesPanel } from "./TablesPanel";
 import { JournalPanel } from "./JournalPanel";
 import { ClockPanel } from "./ClockPanel";
 import { GM_TABS, MODE_TABS, type GmTab } from "./gmLayout";
-import { releaseMouseFocus } from "./releaseMouseFocus";
 import { openGmPanel, setGmMode, showGm, useGmMode, useGmView } from "./gmMode";
 
 export const TAB_INFO: Record<GmTab, { label: MessageKey; icon: typeof IconSwords }> = {
@@ -41,7 +40,6 @@ export function GmModeSwitch() {
         size="xs"
         value={mode}
         onChange={(value) => setGmMode(value === "prepare" ? "prepare" : "play")}
-        onClick={releaseMouseFocus}
         aria-label={t("gmMode.label")}
         data-tour="gm-mode"
         data={[

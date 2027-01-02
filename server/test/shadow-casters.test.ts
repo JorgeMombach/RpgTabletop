@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { CANOPY_BOTTOM, HELD_TORCH_ABOVE, tokenCaster, tokenGroundShadow, TOKEN_HEIGHT, TORCH_HEIGHT } from "../../client/src/map/ground/shadowCasters";
+import {
+  CANOPY_BOTTOM,
+  castsGroundShadow,
+  HELD_TORCH_ABOVE,
+  tokenCaster,
+  tokenGroundShadow,
+  TOKEN_HEIGHT,
+  TORCH_HEIGHT,
+} from "../../client/src/map/ground/shadowCasters";
 
 /** Sombra por objeto (docs/design/sombras.md): alturas de tokens e tochas no mapa de alturas. */
 
@@ -24,6 +32,13 @@ describe("alturas da sombra por objeto", () => {
 
   it("o disco do token tem o raio da metade do span e a altura do tamanho", () => {
     assert.deepEqual(tokenCaster("a", { x: 2, y: 3 }, 2, "large"), { id: "a", x: 2, y: 3, radius: 1, height: 2 });
+  });
+
+  it("quem está voando não faz a sombra de quem está no chão; escavando, continua como no chão", () => {
+    assert.equal(castsGroundShadow({ elevation: 30 }), false);
+    assert.equal(castsGroundShadow({}), true);
+    assert.equal(castsGroundShadow({ elevation: 0 }), true);
+    assert.equal(castsGroundShadow({ elevation: -10 }), true);
   });
 
   it("a copa começa acima da tocha de um token médio e das tochas fixas (não apaga a tocha embaixo dela)", () => {

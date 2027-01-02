@@ -21,6 +21,7 @@ import {
   type CSSVariablesResolver,
   type MantineColorsTuple,
 } from "@mantine/core";
+import { releaseMouseFocus } from "./components/releaseMouseFocus";
 
 /** Aparelho só de toque (celular, tablet): sem mouse para passar por cima. */
 const TOUCH_ONLY = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
@@ -99,7 +100,7 @@ export const theme = createTheme({
     Textarea: Textarea.extend({ defaultProps: { size: "xs", autosize: true, minRows: 2 } }),
     Select: Select.extend({ defaultProps: { size: "xs", allowDeselect: false } }),
     Checkbox: Checkbox.extend({ defaultProps: { size: "xs" } }),
-    SegmentedControl: SegmentedControl.extend({ defaultProps: { size: "xs", fullWidth: true } }),
+    SegmentedControl: SegmentedControl.extend({ defaultProps: { size: "xs", fullWidth: true, onClick: releaseMouseFocus } }),
     Slider: Slider.extend({ defaultProps: { size: "sm", label: null } }),
     Text: Text.extend({ defaultProps: { size: "sm" } }),
     // Tela de toque (E23): sem dica flutuante, que gruda na tela depois do toque. Os botões têm texto ou aria-label.

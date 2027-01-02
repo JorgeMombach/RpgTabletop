@@ -282,12 +282,14 @@ const STYLE_ART: Record<WallStyle, StyleArt> = {
     height: `
     float postAt = abs(fract(w.x + 0.5) - 0.5);
     if (postAt < t * 0.18 && abs(w.y) < t * 0.18) return 0.75;
+    // de longe, barra e travessa não ficam mais finas que um traço na tela (com menos de um pixel, a grade sumia)
+    float px = pixelCells();
     float barAt = abs(fract(w.x / (t * 0.45) + 0.5) - 0.5) * t * 0.45;
-    if (length(vec2(barAt, w.y)) < t * 0.06) return 0.62;
-    if (abs(w.y) < t * 0.03) return 0.55;
+    if (length(vec2(barAt, w.y)) < max(t * 0.09, px * 1.4)) return 0.62;
+    if (abs(w.y) < max(t * 0.05, px * 1.2)) return 0.55;
     return 0.0;`,
     color: `
-    return vec3(0.2, 0.2, 0.22) * (0.9 + 0.3 * fbm(p * 30.0));`,
+    return vec3(0.31, 0.31, 0.34) * (0.9 + 0.3 * fbm(p * 30.0));`,
   },
   barbed: {
     lotA: false,
@@ -490,8 +492,10 @@ vec2 scene(vec2 q) {
   }
   if (O.kind == 1) {
     float len = LEN - inset * (double_ ? 1.0 : 2.0);
-    vec3 l = leaf(q, vec2(inset, 0.0), len, angle, LEAF);
-    if (flag(8)) put(l.x, 0.6, 1.0); else doorLeaf(q, vec2(inset, 0.0), len, angle);
+    // Secreta e fechada, a folha tem a espessura e o material da parede; aberta, é uma folha como as outras.
+    bool hidden = flag(8) && !flag(1);
+    vec3 l = leaf(q, vec2(inset, 0.0), len, angle, hidden ? t * 0.5 : LEAF);
+    if (flag(8)) put(l.x, 0.6, jambMaterial() > 5.0 ? 6.0 : 1.0); else doorLeaf(q, vec2(inset, 0.0), len, angle);
     markKind = flag(4) ? 1.0 : flag(8) ? 2.0 : 0.0;
     mark = l.x;
     return best;

@@ -185,6 +185,12 @@ float hashCell(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45
 float valueNoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(hashCell(i), hashCell(i + vec2(1, 0)), u.x), mix(hashCell(i + vec2(0, 1)), hashCell(i + vec2(1, 1)), u.x), u.y); }
 float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5 + uNoUnroll; i++) { s += a * valueNoise(p); p *= 2.03; a *= 0.5; } return s; }
 vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+// Um grão redondo de borda macia, fora do centro, nos quadradinhos sorteados (1 no miolo do grão, 0 fora).
+float speck(vec2 p, float chance) {
+  vec2 id = floor(p);
+  vec2 center = 0.5 + (vec2(hashCell(id + 17.0), hashCell(id + 31.0)) - 0.5) * 0.3;
+  return step(chance, hashCell(id)) * (1.0 - smoothstep(0.15, 0.42, length(fract(p) - center)));
+}
 // Blocos de rocha (Voronoi): id do bloco e distância até a borda (racha).
 vec3 voronoi(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -243,8 +249,9 @@ void main() {
   painted = mix(painted, texture(uStoneLight, c * 0.31).rgb, 0.35) * vec3(1.02, 0.95, 0.86);
   vec3 col = painted * (0.82 + 0.3 * smoothstep(0.2, 0.6, strata));
   col *= 0.84 + 0.32 * fbm(c * 13.0);
-  col = mix(col, col * 1.35, step(0.95, hashCell(floor(c * 52.0))) * 0.7);
-  col *= 1.0 - step(0.965, hashCell(floor(c * 37.0) + 3.0)) * 0.35;
+  // salpicado: grãos claros e escuros, redondos e de borda macia
+  col = mix(col, col * 1.35, speck(c * 52.0, 0.9) * 0.7);
+  col *= 1.0 - speck(c * 37.0 + 3.0, 0.93) * 0.35;
   // Luz da face (relativa, como acima) e os traços do teste.
   float shade = (uAmbientLum + uSunLum * 0.8 * max(dot(rn, uLightDir), 0.0) / flatLit) / flatLight;
   col *= clamp(mix(1.0, shade, max(uLightAmount, 0.5)), 0.3, 1.6);

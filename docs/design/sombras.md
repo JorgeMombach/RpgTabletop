@@ -30,7 +30,7 @@ Um **mapa de alturas** na placa de vídeo, refeito a cada desenho da luz: a altu
 - Paredes e relevo continuam como estão (recorte das tochas pelas paredes, sombra do sol das paredes, máscara do relevo).
 - Névoa, efeitos e clima: etapas 3 e 4.
 - O desenho do token não muda (continua no Konva); só a sombrinha fixa da arte sai quando a sombra nova está valendo.
-- Token voando (elevação): faz sombra como se estivesse no chão *(chamada minha: o mapa de alturas guarda só o topo; a sombra deslocada pela altura do voo fica para depois)*.
+- Token voando (elevação): não entra no mapa de alturas; fica só a mancha embaixo dele *(desde a 0.31; antes fazia sombra como se estivesse no chão)*.
 - Sombra do objeto no patamar do relevo descendo o penhasco: continua a da etapa 1 (o mapa de alturas não soma o relevo).
 
 ### Anti-metas
