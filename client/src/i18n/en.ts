@@ -1000,6 +1000,7 @@ export const en: Partial<Messages> = {
   "session.saveTip": "Save the session to a file",
   "session.saveTipUnsaved": "There are unsaved changes. Save the session to a file",
   "session.badJson": "That file is not valid JSON.",
+  "session.fileTooBig": "That file is {size} MB, over the {max} MB session limit.",
   "session.loadTitle": "Load this session?",
   "session.loadMessage": "Everything on the table now is replaced. Players get their characters back by joining with the same name.",
   "session.load": "Load",

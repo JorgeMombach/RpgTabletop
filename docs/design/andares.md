@@ -87,7 +87,7 @@ Em combate, o andar de quem está na vez, se a mesa puder ver essa pessoa; se n�
 - **Alcance:** cerca de 240 acessos ao mapa da cena em `server/src`. Primeiro uma troca sem mudança de comportamento, com todos os testes de hoje passando com um andar só; depois, os andares.
 - **Envio:** cada pessoa recebe um andar, então o estado do jogador deve ter o tamanho de hoje. O mestre recebe o andar à vista e um resumo dos outros.
 - **Desenho:** um andar por vez, com o mesmo renderizador. Trocar de andar refaz o chão, como trocar de cena.
-- **Arquivo de sessão:** arquivo antigo abre com um andar só, igual ao que era. Baixar, abrir e duplicar cena levam todos os andares. O teto do arquivo continua em 50 MB.
+- **Arquivo de sessão:** arquivo antigo abre com um andar só, igual ao que era. Baixar, abrir e duplicar cena levam todos os andares. O teto do arquivo de sessão é de 250 MB.
 - **Conjuntos** (B-89): entram no andar à vista.
 - **IA do mestre** (MCP): na primeira versão, só o andar de entrada *(minha)*.
 
@@ -106,7 +106,7 @@ O desenho é de antes da 2.25. O que a leitura do código mudou ou acrescentou:
 - **Régua, ping e área** saem na hora, sem passar pelo filtro de `view.ts`. São três caminhos a mais onde um andar pode vazar, e precisam de teste próprio.
 - **Lugar fechado** hoje é um campo do clima. Ele e a luz que sai dele passam para o andar; tempo, hora e lua ficam na cena.
 - **Efeito que anda com o token** não estava no desenho: quando a pessoa muda de andar, ele vai junto. O efeito fixo fica onde está.
-- **Tamanho do arquivo:** cada imagem de mapa pode ter até 8 MB, e a sessão inteira cabe em 50 MB. Cinco andares com imagem grande quase enchem isso; é o mesmo que cinco cenas hoje.
+- **Tamanho do arquivo:** cada imagem de mapa pode ter até 8 MB, e a sessão inteira, 250 MB. Cinco andares com imagem grande pesam o mesmo que cinco cenas.
 
 ## Escolhas confirmadas pelo dono (2026-12-29)
 

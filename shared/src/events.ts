@@ -868,7 +868,10 @@ export type ClientToServerEvents = ActionEvents & {
   "session:leave": () => void;
   /** Mestre: estado atual em formato de arquivo (E18). */
   "session:export": (ack: (res: SessionExportResult) => void) => void;
-  /** Mestre: substitui o estado atual pelo do arquivo (validado inteiro antes). */
+  /**
+   * Mestre: substitui o estado atual pelo do arquivo (validado inteiro antes). Limitado ao tamanho de mensagem do socket:
+   * o app carrega por `SESSION_ROUTE`, que faz o mesmo.
+   */
   "session:import": (file: unknown, ack: (res: ActionResult) => void) => void;
   /** Mestre: o arquivo de `session:export` foi gravado (não cancelado); a mesa até essa alteração conta como salva. */
   "session:saved": (revision: number, ack: (res: ActionResult) => void) => void;
@@ -978,6 +981,9 @@ export const NAME_MAX_LENGTH = 32;
 
 /** *Ver como jogador* sem escolher ninguém (B-71, caso 11): o que vê quem entra na mesa sem personagem. Os ids são UUID. */
 export const ANY_PLAYER = "any-player";
+
+/** Rota HTTP (`POST`, só o mestre) que carrega o arquivo de sessão; a chave de mestre, se houver, vai em `x-gm-key`. */
+export const SESSION_ROUTE = "/sessao";
 
 export const LIMITS = {
   hpMax: { min: 1, max: 9999 },
@@ -1172,6 +1178,8 @@ export const LIMITS = {
   areaTargets: 30,
   /** Tamanho máximo do dataURL (caracteres). */
   mapImageChars: 8_000_000,
+  /** Arquivo de sessão, ao salvar e ao carregar. Com folga para as 20 cenas com a maior imagem de mapa. */
+  sessionFileBytes: 250_000_000,
   avatarChars: 300_000,
   /** Lado máximo da imagem do mapa e do avatar após redução no cliente. */
   mapImageSide: 4096,

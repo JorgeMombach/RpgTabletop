@@ -28,6 +28,7 @@ import { applyAction, failure } from "./actions/apply";
 import { hostInfo, isLoopback, roleOf, type RoleRules } from "./net";
 import { isTableOrigin, usesLocalAddress } from "./origin";
 import { exportSession, importSession } from "./session-file";
+import { requireSavable, serveSessionRoute } from "./sessionRoute";
 import { exportKit } from "./actions/kits";
 import { exportScene } from "./actions/sceneFiles";
 import { checkSheets } from "./actions/sheetFiles";
@@ -109,7 +110,8 @@ export function createApp(opts: AppOptions) {
   const app = express();
   const httpServer = createServer(app);
   const io: AppServer = new Server(httpServer, {
-    // Imagens de mapa e avatares viajam pelo socket; o arquivo de sessão (E18) leva tudo junto.
+    // Imagens de mapa, sons e arquivos de cena viajam pelo socket. Vale também para os jogadores: a sessão inteira, que
+    // passa disto, carrega por HTTP (`sessionRoute.ts`).
     maxHttpBufferSize: 50e6,
     // O client do Socket.IO já vai no bundle do front; não servimos o arquivo avulso.
     serveClient: false,
@@ -194,6 +196,7 @@ export function createApp(opts: AppOptions) {
     });
   });
 
+  serveSessionRoute(app, { store, rules, publicUrls: opts.publicUrls, load: loadSession });
   serveClient(app, opts.clientDist);
 
   /** Sala com todos os sockets que já entraram na sessão. */
@@ -339,7 +342,7 @@ export function createApp(opts: AppOptions) {
     const name = cleanName(payload?.name);
     if (!name) return { ok: false, error: "invalid_name" };
 
-    const role = roleOf(socket, rules, payload?.gmKey);
+    const role = roleOf(socket.handshake, rules, payload?.gmKey);
     detach(socket);
 
     let player: ServerPlayer | undefined;
@@ -373,9 +376,25 @@ export function createApp(opts: AppOptions) {
     return applyAction(store, player, name, payload);
   }
 
+  /** Troca a mesa pela do arquivo e avisa a todos. Devolve os ids das cenas. */
+  function loadSession(gm: ServerPlayer, file: unknown): ActionResult {
+    try {
+      importSession(store, gm, file);
+      // a mesa agora é a do arquivo: nada a salvar
+      store.revision++;
+      store.savedRevision = store.revision;
+    } catch (err) {
+      if (err instanceof ActionError) return failure(err);
+      console.error("[session:import]", err);
+      return { ok: false, error: "Arquivo inválido." };
+    }
+    broadcast();
+    return { ok: true, ids: store.game.scenes.map((scene) => scene.id) };
+  }
+
   io.on("connection", (socket: AppSocket) => {
     socket.on("session:probe", (payload, ack) => {
-      if (typeof ack === "function") ack({ role: roleOf(socket, rules, payload?.gmKey) });
+      if (typeof ack === "function") ack({ role: roleOf(socket.handshake, rules, payload?.gmKey) });
     });
 
     socket.on("session:join", (payload, ack) => {
@@ -448,7 +467,14 @@ export function createApp(opts: AppOptions) {
       if (typeof ack !== "function") return;
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Só o mestre salva a sessão." });
-      ack({ ok: true, file: exportSession(store), revision: store.revision });
+      const file = exportSession(store);
+      try {
+        requireSavable(file);
+      } catch (err) {
+        if (err instanceof ActionError) return ack(failure(err));
+        throw err;
+      }
+      ack({ ok: true, file, revision: store.revision });
     });
 
     socket.on("session:saved", (revision, ack) => {
@@ -467,18 +493,7 @@ export function createApp(opts: AppOptions) {
       if (typeof ack !== "function") return;
       const player = socket.data.playerId ? store.players.get(socket.data.playerId) : undefined;
       if (player?.role !== "gm") return ack({ ok: false, error: "Só o mestre carrega uma sessão." });
-      try {
-        importSession(store, player, file);
-        // a mesa agora é a do arquivo: nada a salvar
-        store.revision++;
-        store.savedRevision = store.revision;
-      } catch (err) {
-        if (err instanceof ActionError) return ack(failure(err));
-        console.error("[session:import]", err);
-        return ack({ ok: false, error: "Arquivo inválido." });
-      }
-      broadcast();
-      ack({ ok: true });
+      ack(loadSession(player, file));
     });
 
     // A terra de um mundo, para a janela *Mapa do mundo* (é pesada: só vai a quem abre). O jogador só recebe a do mundo
