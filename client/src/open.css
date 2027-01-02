@@ -80,6 +80,11 @@
   transform: none;
 }
 
+/* Ao lado da barra de construção, sem cobrir os últimos botões dela. */
+.shell.open .map-area:has(.build-dock) .tour-offer {
+  left: calc(var(--open-left) + 50px);
+}
+
 /* O convite do tutorial usa o canto das últimas linhas do log: elas esperam. */
 .shell.open .map-area:has(.tour-offer) .last-lines {
   display: none;

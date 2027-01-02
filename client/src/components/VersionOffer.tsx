@@ -1,4 +1,4 @@
-import { Button, Group, Menu, Paper, Text } from "@mantine/core";
+import { Button, Group, Menu, Paper, Progress, Text } from "@mantine/core";
 import { IconDownload } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -27,9 +27,17 @@ interface NewVersionState {
   /** Só no app instalado, depois do sim do mestre. */
   update: "none" | "downloading" | "ready";
   percent: number;
+  /** Escondeu o cartão do andamento; ele volta quando a versão fica pronta. */
+  hidden: boolean;
 }
 
-const useNewVersion = create<NewVersionState>(() => ({ found: null, dismissed: readDismissed(), update: "none", percent: 0 }));
+export const useNewVersion = create<NewVersionState>(() => ({
+  found: null,
+  dismissed: readDismissed(),
+  update: "none",
+  percent: 0,
+  hidden: false,
+}));
 
 function dismiss(version: string) {
   useNewVersion.setState({ dismissed: version });
@@ -53,31 +61,31 @@ function readable(found: NewVersion): string {
 /** App instalado: baixa enquanto a mesa continua; quem instala é o app, ao fechar. */
 async function updateOnClose(found: NewVersion) {
   if (!desktop || useNewVersion.getState().update !== "none") return;
-  useNewVersion.setState({ update: "downloading", percent: 0 });
+  useNewVersion.setState({ update: "downloading", percent: 0, hidden: false });
   const downloaded = await desktop.downloadUpdate((percent) => useNewVersion.setState({ percent }));
-  useNewVersion.setState({ update: downloaded ? "ready" : "none" });
+  useNewVersion.setState({ update: downloaded ? "ready" : "none", hidden: false });
+  // Pronta: quem avisa é o cartão, que fica até ser fechado. Um aviso rápido poderia passar sem ninguém ver.
+  if (downloaded) return;
   const version = readable(found);
-  if (downloaded) {
-    toast({ kind: "success", text: translate("version.ready", { version }) });
-    return;
-  }
   const retry = { label: translate("version.retry"), run: () => void updateOnClose(found), onward: true };
   toast({ kind: "error", text: translate("version.failed", { version }), action: retry }, 12_000);
 }
 
 /**
  * Aviso de versão nova (B-03), no canto do mapa: só no app do mestre, uma vez por versão, fora de combate e depois do
- * convite para o tutorial, que usa o mesmo lugar.
+ * convite para o tutorial, que usa o mesmo lugar. Aceita a atualização, mostra o andamento: fechar antes do fim a perde.
  */
 export function VersionOffer() {
   const t = useT();
-  const { found, dismissed, update } = useNewVersion();
+  const { found, dismissed, update, hidden } = useNewVersion();
   const inCombat = useApp((app) => app.state?.battle.combat.active ?? false);
   const tourBusy = useTour((tour) => !tour.offered.includes("gm") || tour.trailId !== null || tour.listOpen);
   useEffect(() => {
     void desktop?.findNewVersion().then((version) => useNewVersion.setState({ found: version }));
   }, []);
-  if (!found || found.version === dismissed || update !== "none" || inCombat || tourBusy) return null;
+  if (!found || inCombat || tourBusy) return null;
+  if (update !== "none") return hidden ? null : <UpdateProgress version={readable(found)} />;
+  if (found.version === dismissed) return null;
   return (
     <Paper className="tour-offer plaque" p="sm" shadow="md" role="status">
       <Text ff="heading" fw={700} size="sm" c="bronze.4" mb={4}>
@@ -105,6 +113,34 @@ export function VersionOffer() {
             {t(found.installsOnClose ? "version.install" : "version.download")}
           </Button>
         </Group>
+      </Group>
+    </Paper>
+  );
+}
+
+/** O que acontece depois do *Atualizar*: baixando, e então pronta para entrar quando o app fechar. */
+function UpdateProgress({ version }: { version: string }) {
+  const t = useT();
+  const { update, percent } = useNewVersion();
+  const ready = update === "ready";
+  return (
+    <Paper className="tour-offer plaque" p="sm" shadow="md" role="status">
+      <Text ff="heading" fw={700} size="sm" c="bronze.4" mb={4}>
+        {t(ready ? "version.readyTitle" : "version.downloadingTitle", { version })}
+      </Text>
+      {!ready && (
+        <Group gap="sm" wrap="nowrap" mb={4}>
+          <Progress value={percent} flex={1} aria-label={t("version.downloadingTitle", { version })} />
+          <Text size="sm">{percent}%</Text>
+        </Group>
+      )}
+      <Text size="sm" mb="xs">
+        {t(ready ? "version.ready" : "version.downloadingText")}
+      </Text>
+      <Group justify="flex-end">
+        <Button size="compact-sm" variant="default" onClick={() => useNewVersion.setState({ hidden: true })}>
+          {t(ready ? "version.gotIt" : "version.hide")}
+        </Button>
       </Group>
     </Paper>
   );
