@@ -37,7 +37,7 @@ npm run package      # app do SO atual em release/ (electron-builder)
 - **Filtro por papel em `server/src/view.ts`**: jogador nunca recebe vida (`hp`/`hpMax`) de mob, nem magias de outro jogador, nem `host` (tem a chave de mestre). Dado sensível novo passa por esse filtro, com teste.
 - **Quem é mestre (ADR-09/12):** conexão loopback (`localhost`) **ou** a chave de mestre (`?gm=`). No Docker o loopback fica desligado (`GM_LOOPBACK=0`).
 - **Links "para outro dispositivo" nunca usam `localhost`**: use `host.addresses[0]`. Esse bug já apareceu duas vezes.
-- O servidor não grava nada da partida em disco (ADR-04); salvar é por arquivo de sessão (ADR-17). Exceção: as cópias automáticas do app do mestre (ADR-37).
+- O servidor não grava nada da partida em disco (ADR-04); salvar é por arquivo de sessão (ADR-17). Exceção: o salvamento automático do app do mestre (ADR-37).
 
 ## Skills (carregue antes de mexer no assunto)
 

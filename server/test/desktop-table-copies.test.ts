@@ -1,12 +1,12 @@
-// Cópias automáticas da mesa, gravadas pelo app do mestre (B-73).
+// Salvamento automático da mesa, feito pelo app do mestre (B-73).
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
-import { COPIES_KEPT, TableCopies } from "../../desktop/src/tableCopies";
+import { COPIES_KEPT, EARLIER_TABLES_KEPT, TableCopies } from "../../desktop/src/tableCopies";
 import type { RunningTable } from "../src/app";
-import { exportSession, importSession } from "../src/session-file";
+import { exportSession } from "../src/session-file";
 import { Store } from "../src/store";
 import { act, join, stateWhere, useServer } from "./helpers";
 
@@ -14,48 +14,70 @@ const root = mkdtempSync(path.join(tmpdir(), "copias-"));
 after(() => rmSync(root, { recursive: true, force: true }));
 let folders = 0;
 const newFolder = () => path.join(root, `mesa-${++folders}`);
+const copiesIn = (folder: string) =>
+  readdirSync(folder)
+    .filter((name) => name.startsWith("copia-"))
+    .sort();
 
-/** Uma mesa de verdade, sem rede: `change()` é o que uma ação aceita faz na contagem. */
+/** Uma mesa sem rede: `change()` é o que uma ação aceita faz na contagem, e `load()`, carregar outra sessão. */
 function table() {
   const store = new Store(6);
+  let loads = 0;
   const running: RunningTable = {
-    unsavedRevision: () => (store.revision === store.savedRevision ? null : store.revision),
+    revision: () => store.revision,
+    loads: () => loads,
     exportSession: () => exportSession(store),
+    markSaved: (revision) => void (store.savedRevision = revision),
+    restore: () => ({ ok: true }),
   };
-  return { store, running, change: () => void store.revision++, save: () => void (store.savedRevision = store.revision) };
+  return { store, running, change: () => void store.revision++, load: () => void (loads++, store.revision++) };
 }
 
-/** Relógio que anda um minuto a cada cópia. */
+/** Relógio que anda um minuto a cada consulta. */
 function clock(start = Date.UTC(2027, 0, 1, 20)) {
   let minute = 0;
   return () => new Date(start + minute++ * 60_000);
 }
 
-describe("cópias automáticas da mesa", () => {
-  it("só grava quando há alteração não salva, e não repete a mesma", async () => {
+describe("salvamento automático da mesa", () => {
+  it("mesa em que ninguém mexeu não gera arquivo; a mesma mesa não é gravada duas vezes", async () => {
     const folder = newFolder();
-    const { running, change, save } = table();
+    const { running, change } = table();
     const copies = new TableCopies(folder, running, clock());
-    assert.equal(await copies.save(), false, "mesa recém-aberta");
-
+    assert.equal(await copies.save(), null);
     change();
-    assert.equal(await copies.save(), true);
-    assert.equal(await copies.save(), false, "nada mudou desde a cópia");
-
-    change();
-    save();
-    assert.equal(await copies.save(), false, "o mestre acabou de salvar");
-    assert.equal(readdirSync(folder).length, 1);
+    assert.ok(await copies.save());
+    assert.equal(await copies.save(), null);
+    assert.equal(copiesIn(folder).length, 1);
   });
 
-  it("a cópia não conta como salva: o aviso ao fechar continua", async () => {
-    const { running, change } = table();
+  it("conta como salva", async () => {
+    const { store, running, change } = table();
     change();
     await new TableCopies(newFolder(), running).save();
-    assert.equal(running.unsavedRevision(), 1);
+    assert.equal(store.savedRevision, store.revision);
   });
 
-  it("guarda só as últimas", async () => {
+  it("o que mudou enquanto gravava continua não salvo", async () => {
+    const { store, running, change } = table();
+    change();
+    const saving = new TableCopies(newFolder(), running).save();
+    await Promise.resolve().then(() => undefined);
+    change();
+    await saving;
+    assert.equal(store.revision - store.savedRevision, 1);
+  });
+
+  it("o mestre salvou num arquivo: a cópia é feita assim mesmo, para continuar do ponto certo", async () => {
+    const folder = newFolder();
+    const { store, running, change } = table();
+    change();
+    store.savedRevision = store.revision;
+    assert.ok(await new TableCopies(folder, running).save());
+    assert.equal(copiesIn(folder).length, 1);
+  });
+
+  it("guarda só as últimas da mesa aberta", async () => {
     const folder = newFolder();
     const { running, change } = table();
     const copies = new TableCopies(folder, running, clock());
@@ -63,31 +85,66 @@ describe("cópias automáticas da mesa", () => {
       change();
       await copies.save();
     }
-    const names = readdirSync(folder).sort();
+    const names = copiesIn(folder);
     assert.equal(names.length, COPIES_KEPT);
-    assert.match(names[0], /20-02-00/, "as duas primeiras saíram");
+    assert.match(names[0], /20-03-00/, "as duas primeiras saíram");
+    assert.deepEqual(
+      (await copies.list()).map(({ name }) => name),
+      names.reverse(),
+      "a mais nova primeiro",
+    );
+  });
+
+  it("mesa nova não empurra para fora as de antes: fica a última de cada", async () => {
+    const folder = newFolder();
+    const now = clock();
+    for (let opening = 0; opening < EARLIER_TABLES_KEPT + 2; opening++) {
+      const { running, change } = table();
+      const copies = new TableCopies(folder, running, now);
+      for (let copy = 0; copy < COPIES_KEPT; copy++) {
+        change();
+        await copies.save();
+      }
+    }
+    assert.equal(copiesIn(folder).length, COPIES_KEPT + EARLIER_TABLES_KEPT);
+  });
+
+  it("carregar outra sessão com o app aberto também é outra mesa", async () => {
+    const folder = newFolder();
+    const { running, change, load } = table();
+    const copies = new TableCopies(folder, running, clock());
+    change();
+    await copies.save();
+    const before = copiesIn(folder)[0];
+    load();
+    for (let copy = 0; copy < COPIES_KEPT + 1; copy++) {
+      change();
+      await copies.save();
+    }
+    assert.ok(copiesIn(folder).includes(before));
   });
 
   it("relógio do computador atrasado: a cópia recém-gravada nunca é a apagada", async () => {
     const folder = newFolder();
     const { running, change } = table();
-    const ahead = new TableCopies(folder, running, clock(Date.UTC(2030, 0, 1)));
+    let ahead = true;
+    const copies = new TableCopies(folder, running, () => new Date(Date.UTC(ahead ? 2030 : 2027, 0, 1, 0, 0, running.revision())));
     for (let copy = 0; copy < COPIES_KEPT; copy++) {
       change();
-      await ahead.save();
+      await copies.save();
     }
+    ahead = false;
     change();
-    await new TableCopies(folder, running, clock()).save();
-    const names = readdirSync(folder);
-    assert.equal(names.length, COPIES_KEPT);
-    assert.ok(names.some((name) => name.includes("2027")));
+    await copies.save();
+    assert.equal(copiesIn(folder).length, COPIES_KEPT);
+    assert.ok(copiesIn(folder).some((name) => name.includes("2027")));
   });
 
   it("não mexe em arquivo que não é dela, e limpa o que uma queda deixou pela metade", async () => {
     const folder = newFolder();
     mkdirSync(folder);
     writeFileSync(path.join(folder, "jamals-tabletop-2026-12-31-2100.json"), "do mestre");
-    writeFileSync(path.join(folder, "copia-2026-12-31T20-00-00-000Z.json.novo"), "pela met");
+    writeFileSync(path.join(folder, "copia-2026-12-31T20-00-00-000Z_abc-0.json.novo"), "pela met");
     const { running, change } = table();
     change();
     await new TableCopies(folder, running).save();
@@ -96,46 +153,94 @@ describe("cópias automáticas da mesa", () => {
     assert.equal(names.filter((name) => name.endsWith(".novo")).length, 0);
   });
 
-  it("falhou ao gravar: avisa quem chamou e tenta de novo na próxima", async () => {
+  it("falhou ao gravar: avisa quem chamou, continua não salva e tenta de novo na próxima", async () => {
     const folder = newFolder();
     writeFileSync(folder, "um arquivo no lugar da pasta");
-    const { running, change } = table();
+    const { store, running, change } = table();
     change();
     const copies = new TableCopies(folder, running);
     await assert.rejects(copies.save());
+    assert.equal(store.savedRevision, 0);
     rmSync(folder);
-    assert.equal(await copies.save(), true);
+    assert.ok(await copies.save());
   });
 
-  it("duas ao mesmo tempo: a segunda espera a vez seguinte", async () => {
+  it("fechar no meio de uma gravação: a segunda espera a primeira e não repete", async () => {
     const folder = newFolder();
     const { running, change } = table();
     change();
     const copies = new TableCopies(folder, running);
-    assert.deepEqual(await Promise.all([copies.save(), copies.save()]), [true, false]);
-    assert.equal(readdirSync(folder).length, 1);
+    const [first, second] = await Promise.all([copies.save(), copies.save()]);
+    assert.ok(first);
+    assert.equal(second, null);
+    assert.equal(copiesIn(folder).length, 1);
+  });
+
+  it("sem os resumos, a cópia ainda aparece, com a data", async () => {
+    const folder = newFolder();
+    const { running, change } = table();
+    change();
+    const copies = new TableCopies(folder, running, clock());
+    await copies.save();
+    writeFileSync(path.join(folder, "resumos.json"), "estragado");
+    const [copy] = await copies.list();
+    assert.deepEqual([copy.savedAt, copy.scene, copy.characters], ["2027-01-01T20:01:00Z", "", []]);
   });
 });
 
-describe("a mesa no ar entrega o que copiar", () => {
+describe("continuar de onde parou", () => {
   const { client, ctx } = useServer();
 
-  it("a cópia tem o que foi feito na mesa e abre como arquivo de sessão, sem chave nem token", async () => {
+  async function gm() {
     const socket = await client();
     const ready = stateWhere(socket, () => true);
     await join(socket, "Mestre");
     await ready;
-    assert.equal(ctx.server.table.unsavedRevision(), null);
-    assert.ok((await act(socket, "prop:add", { kind: "boulder", col: 2, row: 2 })).ok);
+    return socket;
+  }
 
+  it("a mesa volta como estava, já salva; o que havia nela é guardado antes", async () => {
+    const socket = await gm();
+    const copies = new TableCopies(newFolder(), ctx.server.table);
+    await act(socket, "prop:add", { kind: "boulder", col: 2, row: 2 });
+    await copies.save();
+    const [first] = await copies.list();
+    assert.ok(first.scene, "a lista diz a cena");
+    await act(socket, "prop:add", { kind: "boulder", col: 5, row: 5 });
+
+    const back = stateWhere(socket, (state) => state.battle.props.length === 1 && state.unsaved === false);
+    assert.deepEqual(await copies.restore(first.name), { ok: true });
+    await back;
+    assert.equal((await copies.list()).length, 2, "a mesa com os dois objetos também ficou");
+    assert.equal(await copies.save(), null, "a mesa recém-aberta já está guardada");
+  });
+
+  it("a cópia não leva token nem chave de mestre", async () => {
+    const socket = await gm();
+    await act(socket, "prop:add", { kind: "boulder", col: 2, row: 2 });
     const folder = newFolder();
-    assert.equal(await new TableCopies(folder, ctx.server.table).save(), true);
-    const text = readFileSync(path.join(folder, readdirSync(folder)[0]), "utf8");
-    assert.equal(/gmKey|token"/.test(text), false);
+    await new TableCopies(folder, ctx.server.table).save();
+    const text = readFileSync(path.join(folder, copiesIn(folder)[0]), "utf8");
+    assert.equal(text.includes(ctx.server.rules.gmKey), false);
+    for (const { token } of ctx.server.store.players.values()) assert.equal(text.includes(token), false);
+  });
 
-    const reopened = new Store(6);
-    const gm = reopened.createPlayer("Mestre", "gm");
-    importSession(reopened, gm, JSON.parse(text));
-    assert.equal(reopened.game.battle.storeys[0].props.length, 1);
+  it("só abre arquivo feito pelo salvamento automático, daquela pasta", async () => {
+    await gm();
+    const folder = newFolder();
+    mkdirSync(folder);
+    writeFileSync(path.join(root, "fora.json"), "{}");
+    const copies = new TableCopies(folder, ctx.server.table);
+    for (const name of ["../fora.json", "copia-../../fora.json", "resumos.json", ""]) assert.equal((await copies.restore(name)).ok, false, name);
+  });
+
+  it("cópia estragada é recusada e a mesa fica como está", async () => {
+    const socket = await gm();
+    await act(socket, "prop:add", { kind: "boulder", col: 2, row: 2 });
+    const folder = newFolder();
+    mkdirSync(folder);
+    writeFileSync(path.join(folder, "copia-2026-12-31T20-00-00-000Z_abc-0.json"), '{"app":"outro"}');
+    assert.equal((await new TableCopies(folder, ctx.server.table).restore("copia-2026-12-31T20-00-00-000Z_abc-0.json")).ok, false);
+    assert.equal(ctx.server.store.game.battle.storeys[0].props.length, 1);
   });
 });

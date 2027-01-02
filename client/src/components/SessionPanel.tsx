@@ -1,5 +1,5 @@
 import { Badge, Button, Divider, FileButton, Group, Text } from "@mantine/core";
-import { IconBrush, IconDeviceFloppy, IconFolderOpen } from "@tabler/icons-react";
+import { IconBrush, IconDeviceFloppy, IconFolderOpen, IconHistory } from "@tabler/icons-react";
 import type { ActionResult, SessionFile } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { confirmAction } from "../confirm";
@@ -9,6 +9,7 @@ import { desktop, isUnsaved, markSaved } from "../sessionFile";
 import { openSceneInfo } from "../sessionFileInfo";
 import { socket } from "../socket";
 import { useApp } from "../store";
+import { openTableCopies, useTableCopies } from "../tableCopies";
 import { saveAndTell } from "../commands";
 import { ClearBattleDialog } from "./ClearBattleDialog";
 import { Panel } from "./Panel";
@@ -36,6 +37,7 @@ export function SessionPanel() {
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const autosaveFailed = useTableCopies((copies) => copies.failed);
   const { unsaved, savedAt } = useApp(useShallow((s) => ({ unsaved: isUnsaved(s.state), savedAt: s.savedAt })));
 
   // Navegador: fechar a aba com alterações não salvas mostra o aviso padrão dele (o texto não é personalizável).
@@ -93,7 +95,7 @@ export function SessionPanel() {
         title={t("session.title")}
         anchor="session"
         aside={
-          unsaved ? (
+          unsaved && (!desktop || autosaveFailed) ? (
             <Badge color="yellow" variant="light" size="sm">
               {t("session.unsaved")}
             </Badge>
@@ -119,6 +121,11 @@ export function SessionPanel() {
             )}
           </FileButton>
         </Group>
+        {desktop && (
+          <Button variant="subtle" leftSection={<IconHistory size={14} />} onClick={() => void openTableCopies()}>
+            {t("copies.title")}
+          </Button>
+        )}
         {/* Limpar campo (L8): saiu da barra do topo, onde ficava ao lado dos controles do dia a dia. */}
         <Divider />
         <Group justify="space-between" gap="xs" wrap="nowrap">

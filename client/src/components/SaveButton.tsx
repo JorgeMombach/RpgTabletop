@@ -3,14 +3,17 @@ import { IconDeviceFloppy } from "@tabler/icons-react";
 import { useState } from "react";
 import { saveAndTell } from "../commands";
 import { useT } from "../i18n";
-import { isUnsaved } from "../sessionFile";
+import { desktop, isUnsaved } from "../sessionFile";
+import { useTableCopies } from "../tableCopies";
 import { useApp } from "../store";
 import { TopButton } from "./TopButton";
 
 /** Salvar no topo (B-84), só do mestre: em *Jogar* nada lembrava que a mesa não está salva. O ponto marca isso. */
 export function SaveButton() {
   const t = useT();
-  const unsaved = useApp((s) => isUnsaved(s.state));
+  const autosaveFailed = useTableCopies((copies) => copies.failed);
+  // No app, que salva sozinho, a marca só acende se ele não conseguir.
+  const unsaved = useApp((s) => isUnsaved(s.state)) && (!desktop || autosaveFailed);
   const [busy, setBusy] = useState(false);
   const label = t(unsaved ? "session.saveTipUnsaved" : "session.saveTip");
 

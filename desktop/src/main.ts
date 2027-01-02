@@ -3,7 +3,7 @@
 import { app, BrowserWindow, crashReporter, dialog, ipcMain, Menu, shell } from "electron";
 import fs from "node:fs";
 import path from "node:path";
-import { APP_IDENTITY, APP_VERSION } from "@rpg/shared";
+import { APP_IDENTITY, APP_VERSION, type ActionResult } from "@rpg/shared";
 import { ConfigError, HELP, parseConfig, type Config } from "../../server/src/config";
 import { fileMemory } from "../../server/src/mcp/memory";
 import { startServer, type RunningServer } from "../../server/src/start";
@@ -18,6 +18,8 @@ const serverOnly = args.includes("--server-only");
 
 let server: RunningServer | null = null;
 let win: BrowserWindow | null = null;
+/** Salvamento automático (B-73): nasce com a mesa. */
+let copies: TableCopies | null = null;
 let copying: { stop: () => void } | null = null;
 /** A mesa (não a tela de abertura) registrou quem decide o fechamento: ver `close` abaixo. */
 let rendererGuardsClose = false;
@@ -99,7 +101,8 @@ async function openTable() {
   splash();
   try {
     const running = await bootServer();
-    copying ??= copyRegularly(new TableCopies(copiesDir(), running.table), (error) => logCrash(`não gravou a cópia da mesa: ${error.message}`));
+    copies ??= new TableCopies(copiesDir(), running.table);
+    copying ??= copyRegularly(copies, { saved: (at) => win?.webContents.send("autosaved", at.toISOString()), failed: autosaveFailed });
     await win?.loadURL(running.local);
   } catch (err) {
     splash(err instanceof ConfigError ? `${err.message}\n${HELP}` : (err as Error).message);
@@ -185,7 +188,7 @@ function sessionsDir(): string {
   return path.join(app.getPath("documents"), APP_IDENTITY.name);
 }
 
-/** Cópias automáticas da mesa: longe dos arquivos do mestre, para ninguém confundir uma com a outra. */
+/** Salvamento automático: longe dos arquivos do mestre, para ninguém confundir um com o outro. */
 function copiesDir(): string {
   return path.join(app.getPath("userData"), "copias");
 }
@@ -213,6 +216,29 @@ ipcMain.handle("download-update", async (event) => {
     return true;
   } catch (error) {
     logCrash(`não baixou a atualização: ${(error as Error).message.split("\n")[0]}`);
+    return false;
+  }
+});
+function autosaveFailed(error: Error) {
+  logCrash(`não salvou a mesa sozinho: ${error.message}`);
+  win?.webContents.send("autosaved", null);
+}
+ipcMain.handle("list-copies", async () => ({ untouched: server?.table.revision() === 0, copies: (await copies?.list()) ?? [] }));
+ipcMain.handle("restore-copy", async (_event, name: unknown): Promise<ActionResult> => {
+  try {
+    return (await copies?.restore(String(name))) ?? { ok: false, error: "Arquivo inválido." };
+  } catch (error) {
+    logCrash(`não abriu o salvamento automático: ${(error as Error).message}`);
+    return { ok: false, error: "Arquivo inválido." };
+  }
+});
+// Ao fechar: `false` = não conseguiu, e a mesa pergunta se o mestre quer salvar num arquivo.
+ipcMain.handle("save-copy", async () => {
+  try {
+    await copies?.save();
+    return true;
+  } catch (error) {
+    autosaveFailed(error as Error);
     return false;
   }
 });

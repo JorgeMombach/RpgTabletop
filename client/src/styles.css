@@ -3802,6 +3802,13 @@ button[data-disabled] > .ability-cell {
   width: 290px;
 }
 
+/* Salvamentos automáticos (B-73): o último, em destaque. */
+.table-copy.latest {
+  padding: 12px;
+  border: 1px solid var(--mantine-color-bronze-7);
+  background: var(--mantine-color-dark-6);
+}
+
 /* Ao lado da barra de construção, sem cobrir os últimos botões dela. */
 .shell:not(.open) .map-area:has(.build-dock) .tour-offer {
   left: 62px;
