@@ -1,13 +1,13 @@
 import { Badge, Button, Divider, FileButton, Group, Text } from "@mantine/core";
 import { IconBrush, IconDeviceFloppy, IconFolderOpen } from "@tabler/icons-react";
-import type { ActionResult, SessionFile } from "@rpg/shared";
+import { LIMITS, type SessionFile } from "@rpg/shared";
 import { useEffect, useRef, useState } from "react";
 import { confirmAction } from "../confirm";
-import { localizeError, t as tr, useLang, useT } from "../i18n";
+import { t as tr, useLang, useT } from "../i18n";
 import { toast } from "../notify";
-import { desktop, isUnsaved, markSaved } from "../sessionFile";
+import { gmKey } from "../session";
+import { desktop, fitsSession, isUnsaved, loadSessionFile } from "../sessionFile";
 import { openSceneInfo } from "../sessionFileInfo";
-import { socket } from "../socket";
 import { useApp } from "../store";
 import { saveAndTell } from "../commands";
 import { ClearBattleDialog } from "./ClearBattleDialog";
@@ -61,6 +61,10 @@ export function SessionPanel() {
 
   async function load(file: File | null) {
     if (!file) return;
+    if (!fitsSession(file)) {
+      const size = Math.ceil(file.size / 1e6);
+      return toast({ kind: "error", text: t("session.fileTooBig", { size, max: LIMITS.sessionFileBytes / 1e6 }) });
+    }
     let parsed: Partial<SessionFile>;
     try {
       parsed = JSON.parse(await file.text());
@@ -76,12 +80,10 @@ export function SessionPanel() {
     if (!ok) return;
     setBusy(true);
     try {
-      const res: ActionResult = await socket.timeout(60_000).emitWithAck("session:import", parsed);
-      // O servidor já conta a mesa carregada como salva; aqui só a hora do arquivo.
-      if (res.ok) markSaved(parsed.savedAt ? new Date(parsed.savedAt) : new Date());
-      toast(res.ok ? { kind: "success", text: t("session.loaded") } : { kind: "error", text: localizeError(res) });
-    } catch {
-      toast({ kind: "error", text: t("common.noServer") });
+      await loadSessionFile(file, parsed.savedAt ? new Date(parsed.savedAt) : new Date(), gmKey());
+      toast({ kind: "success", text: t("session.loaded") });
+    } catch (error) {
+      toast({ kind: "error", text: error instanceof Error ? error.message : t("common.noServer") });
     } finally {
       setBusy(false);
     }

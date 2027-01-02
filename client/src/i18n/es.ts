@@ -1007,6 +1007,7 @@ export const es: Partial<Messages> = {
   "session.saveTip": "Guardar la sesión en un archivo",
   "session.saveTipUnsaved": "Hay cambios sin guardar. Guardar la sesión en un archivo",
   "session.badJson": "Ese archivo no es un JSON válido.",
+  "session.fileTooBig": "Ese archivo tiene {size} MB y supera el límite de {max} MB por sesión.",
   "session.loadTitle": "¿Cargar esta sesión?",
   "session.loadMessage": "Todo lo que hay en la mesa ahora se reemplaza. Los jugadores recuperan sus personajes entrando con el mismo nombre.",
   "session.load": "Cargar",

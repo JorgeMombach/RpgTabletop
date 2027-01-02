@@ -56,7 +56,8 @@ function captureGmKey() {
 
 captureGmKey();
 
-function gmKey(): string | undefined {
+/** Chave de mestre guardada neste navegador (ADR-12). */
+export function gmKey(): string | undefined {
   return read(GM_KEY) ?? undefined;
 }
 

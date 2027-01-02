@@ -11,6 +11,7 @@ A seção da versão vira o texto da GitHub Release. Escreva as mudanças em *N�
 ### Corrigido
 
 - **Mapa no *Preparar*:** o convite para o tutorial e o aviso de versão nova não cobrem mais os últimos botões da barra de construção.
+- **Sessão grande:** um arquivo acima de 50 MB (umas 7 cenas com imagem de mapa pesada) era salvo, mas não carregava depois. Agora carrega, e os arquivos já salvos também abrem. O limite passou a ser de 250 MB, e o app avisa ao salvar e ao carregar se a sessão passar disso.
 
 ## [0.29.0] - 2027-01-01
 
